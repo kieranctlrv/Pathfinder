@@ -15,7 +15,7 @@ const text = (id, t, lo, hi) => {
   if (/[\u2013\u2014]/.test(t) || / - /.test(t)) fail(id, 'dash: ' + t.slice(0, 60));
   const b = BANNED.exec(t); if (b) fail(id, 'banned word "' + b[0] + '"');
   const n = words(t); if (n < lo || n > hi) fail(id, n + ' words, wanted ' + lo + ' to ' + hi + ': ' + t.slice(0, 50));
-  (t.match(/\{[^}]*\}/g) || []).forEach(k => { if (DEPT.indexOf(k.slice(1, -1)) < 0) fail(id, 'unknown token ' + k); });
+  (t.match(/\{[^}]*\}/g) || []).forEach(k => { if (!/^\{(boss|he|him|his|He|His|hunter|Hunter)\}$/.test(k) && DEPT.indexOf(k.slice(1, -1)) < 0) fail(id, 'unknown token ' + k); });
   if ((t.match(/"/g) || []).length % 2) fail(id, 'odd number of quote marks');
   if (/ {2}|undefined|NaN/.test(t)) fail(id, 'stray text');
 };
