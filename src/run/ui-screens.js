@@ -43,7 +43,7 @@ function r2GateButtons(host){
   host.appendChild(r2Choice('+2 TORPEDOES',[['COSTS 3 SALVAGE','bad']],()=>r2Do(RM.refit(R,'torpedoes')),sh.salvage<3,'salmon'));
   host.appendChild(r2Choice('+4 LUMITE',[['COSTS 3 SALVAGE','bad']],()=>r2Do(RM.refit(R,'lumite')),sh.salvage<3,'blue'));
   Object.keys(sh.fitted).forEach(sl=>{
-    const f=sh.fitted[sl],pt=r2Part(f.part);if(!pt)return;const c=5*f.tier;
+    const f=sh.fitted[sl],pt=r2Part(f.part);if(!pt)return;const c=RM.tierCost(R,sl);if(c==null&&f.tier<3)return;   /* nothing to strengthen */
     host.appendChild(r2Choice('RAISE '+r2U(pt.name)+' MK '+R2_MK[f.tier-1]+(f.tier<3?' TO MK '+R2_MK[f.tier]:' (MAX)'),f.tier<3?[['COSTS '+c+' SALVAGE','bad']]:[],()=>r2Do(RM.refit(R,'tier',sl)),f.tier>=3||sh.salvage<c,'peri'));
   });
 }
@@ -82,7 +82,7 @@ function r2Enc(){
     else if(O.shop||O.trader)line('SPEND SALVAGE: YOU HAVE '+R.ship.salvage+'. THE HOLD HAS '+R.ship.hold.length+' OF '+r2Stat('holdSlots',0)+' SLOTS USED.');
     else line(O.taken?'YOU TOOK ONE.':'TAKE ONE. ORANGE IS SAFE, RED HAS A COST.');
     ch.appendChild(r2Choice(O.auto?'CONTINUE':'LEAVE',[],()=>{const r=RM.leave(R);r2Do(r);},false,'orange'));
-    if(O.shop)ch.appendChild(r2Choice('NEW STOCK',[[RM.rerollCost(O)+' SALVAGE','info']],()=>{const r=RM.reroll(R);r2Do(r);},R.ship.salvage<RM.rerollCost(O),'lav'));
+    if(O.shop)ch.appendChild(r2Choice('NEW STOCK',[[RM.rerollCost(O)+' DATA','info']],()=>{const r=RM.reroll(R);r2Do(r);},R.data<RM.rerollCost(O),'lav'));
     if(!O.auto)r2OfferChoices(ch);
     r2HoldCards(ch);
     return;

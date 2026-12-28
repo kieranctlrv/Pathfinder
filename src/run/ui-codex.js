@@ -54,7 +54,7 @@ const cdxEvent=id=>cdxEvents().find(e=>e.id===id)||(RM.ANOMALIES||[]).find(e=>e.
 const CDX_PLACE={
   wreck:{name:'Wreck',t:'A dead ship with its cargo still aboard. Two finds are safe to take. Two are better, and cost you something.',node:'derelict'},
   outpost:{name:'Outpost',t:'A small trader. Two things on the shelf, a little cheaper than the big shops.',node:'base'},
-  shop:{name:'Shop',t:'The big trader, once a sector. Parts, supplies and hull plate, and new stock if you pay to see it.',node:'base'},
+  shop:{name:'Shop',t:'The big trader, once a sector. Parts, supplies and hull plate, and new stock in exchange for data.',node:'base'},
   trace:{name:'Kael trace',t:'Where Kael has been. Data from his logs, and whatever he left behind in a hurry.',node:'mystery'},
   gate:{name:'Refit gate',t:'The end of a sector. Repairs, supplies and better marks for your parts, all for salvage.',node:'gate'}
 };

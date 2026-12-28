@@ -1,6 +1,8 @@
 /* The test bot: plays one seeded Run and times it. Used by balance.js (numbers) and engine.js (asserts).
    skill 'simple' (default): fires the best ready weapon, braces a blow it has been warned about, scans when nothing is loaded. No officer orders, no range work.
    skill 'good': the same, plus officer orders and range changes. The simple bot is a floor for a person, the good one is closer to a careful player. */
+/* skill 'skilled' and 'careless' live in bot-skilled.js. opt.noise: chance of taking the second-best option, drawn from opt.nseed (the Run's own dice are untouched). */
+const POL = require('./bot-skilled.js');
 const M = require('../src/run/run-map.js'), C = require('../src/run/run-core.js'), D = require('../src/run/run-data.js');
 /* seconds of real play per thing, for the minutes estimate */
 const T = { turn: 8, fight: 14, scan: 9, pick: 6, arrive: 5, wreck: 20, trace: 20, outpost: 25, shop: 45, event: 30, drop: 6, gate: 60 };
@@ -44,12 +46,31 @@ function manage(R) {
 function play(seed, opt) {
   opt = opt || {};
   const crew = opt.crew === 'max' ? { drill: { accuracy: 9, dodge: 9, casualty: -6, scanRange: 1.5, 'reroute.boost': 15 }, academy: { engineering: 2, operations: 2, science: 2, security: 2, medical: 2 } } : null;
-  const R = M.newRun({ seed, crew }), out = { seed, fights: [], mix: {}, secs: 0, secSector: {}, order: [], quiet: 0 };
+  const R = M.newRun({ seed, crew: opt.crewData || crew }), out = { seed, fights: [], mix: {}, secs: 0, secSector: {}, order: [], quiet: 0, use: {}, spent: {}, eco: [] };
+  if (opt.setup) opt.setup(R);
+  let nr = (opt.nseed || 0) * 7919 + 17; const nrnd = () => { nr = (nr * 16807 + 11) % 2147483647; return nr / 2147483647; }; for (let i = 0; i < 5; i++) nrnd();
+  const P = POL[opt.skill] || null, x = { opt, st: {}, noise: k => opt.noise ? nrnd() < opt.noise * k : false, note: (k, id) => { const u = out.use[k] = out.use[k] || {}; u[id] = (u[id] || 0) + 1; }, spend: (k, n) => { out.spent[k] = (out.spent[k] || 0) + n; } };
+  let ecoAt = 0; const eco = () => { if (R.sector !== ecoAt) { ecoAt = R.sector; out.eco[R.sector] = { salvage: R.ship.salvage, lumite: R.ship.lumite, torpedoes: R.ship.torpedoes, data: R.data, hull: R.ship.hull }; } };
   const add = s => { out.secs += s; out.secSector[R.sector] = (out.secSector[R.sector] || 0) + s; };
   const note = t => { const m = out.mix[R.sector] = out.mix[R.sector] || {}; m[t] = (m[t] || 0) + 1; };
   let g = 0, seenFight = null, dirs = [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], ds = 0, hint = null, scanned = 0;
   while (!R.over && g++ < 6000) {
     if (opt.step) opt.step(R);
+    eco();
+    if (P && R.phase !== 'fight') {
+      if (R.phase === 'choose') {
+        P.manage(R, x); const a = P.choose(R, x);
+        if (a.stuck) { M.endRun(R, 'lost', 'STRANDED'); break; }
+        if (a.scan) { const r = M.scan(R, a.scan); x.st.hint = r && r.hint || null; if (!(r && r.intercept)) { add(T.scan); note('scan'); } continue; }
+        const c = R.cards[a.fold], ic = M.meetIntercept(R, { kind: 'fold', ix: a.fold, factor: a.factor }); if (ic && !ic.slipped) continue;
+        const mins = foldMin(R, c.d || 5, a.factor); M.passTime(R, mins, false); M.passTime(R, 3, true); add(T.pick + T.arrive + mins / 0.4125);
+        x.note('card', c.type); const r = M.fold(R, a.fold, { factor: a.factor, noIntercept: true }); if (!r.ok) throw new Error('fold refused: ' + r.why);
+        if (c.type !== 'contact' && c.type !== 'guardian') { note(c.type); add(T[c.type] || (c.type === 'anomaly' ? T.event : 0)); } out.order.push(c.type);
+      } else if (R.phase === 'offers') P.offers(R, x);
+      else if (R.phase === 'event') { if (R.event.done) M.eventNext(R); else { const i = P.event(R, x), toll = R.event.toll; if (M.eventChoice(R, i).ok === false) throw new Error('choice refused: ' + R.event.id + ' ' + i); if (toll) x.note('toll', i === 2 ? 'fight' : 'pay'); } }
+      else if (R.phase === 'refit') { P.refit(R, x); M.leaveGate(R); } else break;
+      continue;
+    }
     if (R.phase === 'choose') {
       manage(R);
       const seen = R.cards.filter(c => c.found).length, fixed = R.cards.some(c => c.type === 'gate' || c.type === 'guardian');
@@ -74,14 +95,15 @@ function play(seed, opt) {
       out.order.push(c.type);
     } else if (R.phase === 'fight') {
       const f = R.fight;
+      if (P && !f.botSeen) { f.botSeen = 1; f.meta.ammo = f.ship.torpedoes; P.prep(R); }
       if (f !== seenFight && !f.botSeen) { f.botSeen = 1; if ((opt.power || 'offence') === 'offence' && R.power.weapons < 40) M.setPower(R, { propulsion: 10, shields: 20, sensors: 10, weapons: 60 }); }
       if (f.over) {
         const kind = f.meta.guardian ? 'guardian' : f.meta.hunt != null ? 'intercept' : 'contact'; note(kind === 'intercept' ? 'intercept' : kind);
-        out.fights.push({ s: R.sector, kind, foe: f.enemyId, turns: f.turn, over: f.over, hull: Math.round(100 * f.ship.hull / f.ship.hullMax), lost: Math.round(f.meta.hull0 - f.ship.hull), name: f.enemy.name || f.enemyId, phase: f.enemy.phase });
+        out.fights.push({ s: R.sector, kind, foe: f.enemyId, turns: f.turn, over: f.over, hull: Math.round(100 * f.ship.hull / f.ship.hullMax), lost: Math.round(f.meta.hull0 - f.ship.hull), name: f.enemy.name || f.enemyId, phase: f.enemy.phase, traits: f.enemy.traits, hard: f.meta.hard, orders: f.orders && Object.keys(f.orders).filter(k => f.orders[k].uses), ship: opt.keepShip ? JSON.parse(JSON.stringify(f.ship.fitted)) : undefined });
         add(T.fight + T.turn * f.turn); if (f.over === 'won') add(T.drop);
         M.resolveFight(R); continue; }
       if (f.turn > 150) { out.stuck = 1; break; }
-      C.act(f, fightTurn(f, opt.skill)); if (opt.onTurn) opt.onTurn(f); if (!f.over) M.applyPending(R);
+      { const a = P ? P.fight(f, x) : fightTurn(f, opt.skill), r = C.act(f, a); if (!r.ok) throw new Error('move refused: ' + JSON.stringify(a) + ' ' + r.why); } if (opt.onTurn) opt.onTurn(f); if (!f.over) M.applyPending(R);
     } else if (R.phase === 'offers') {
       const O = R.offers; if (!O.taken && O.free.length) { const o = O.free.find(x => !x.risk) || O.free[0]; M.claim(R, o.id); }
       if (O.shop || O.trader) O.paid.forEach(o => { if (o.kind === 'repair' && R.ship.hull < R.ship.hullMax * 0.7) M.claim(R, o.id); if (o.kind === 'lumite' && R.ship.lumite < 5) M.claim(R, o.id); if (o.kind === 'torpedoes' && R.ship.torpedoes < 4) M.claim(R, o.id); if (o.kind === 'part' && R.ship.salvage > o.price + 8) M.claim(R, o.id); });
@@ -98,6 +120,7 @@ function play(seed, opt) {
     } else break;
   }
   if (!R.over) out.stuck = out.stuck || 1;
+  out.end = { salvage: R.ship.salvage, lumite: Math.round(R.ship.lumite * 10) / 10, torpedoes: R.ship.torpedoes, data: R.data, hull: R.ship.hull, earned: R.stats.dataEarned }; out.stats = R.stats; out.officers = R.officers;
   out.over = R.over; out.why = R.why; out.sector = R.sector; out.passage = R.passage; out.R = R; out.min = out.secs / 60;
   return out;
 }
