@@ -15,7 +15,8 @@ function blow(f, brace, evade) {
   const at = def.attacks.find(a => a.id === raw.atk), it = C.view(f).enemy.intent, kin = at.kind === 'kinetic', arcs = it && it.arc ? [it.arc] : at.arcs === 'side' ? ['port', 'stbd'] : ARC;
   let d = at.dmg * f.dmgScale * ((D.INTENTS[raw.id] || {}).mul || 1) * (1 + 0.06 * C.strain(f)); if (E.dronesMax) d *= E.drones / E.dronesMax; if (raw.id === 'ambush' && E.scanned > 0) d *= 0.6;
   if (f.sig === 2 && f.range === 'long') d *= D.SIGNATURES[2].longMul;
-  if ((C.stat(f, 'decoy', 0) && !f.flags.decoy1) || (f.slip && (!kin || f.slip > 1)) || (C.stat(f, 'wall', 0) && !f.flags.wall1)) return 0;
+  if ((C.stat(f, 'decoy', 0) && !f.flags.decoy1) || (f.slip && (!kin || f.slip > 1)) ) return 0;
+  if (C.stat(f, 'wall', 0) && !f.flags.wall1) d *= 0.5;
   d *= (1 - Math.min(0.75, C.stat(f, kin ? 'kinRes' : 'enRes', 0))) * (1 - (E.blunt || 0));
   const cap = f.ship.hullMax * (C.stat(f, 'hitCap', 0) || 0.5);
   const dodge = Math.min(95, C.dodgeChance(f) + (evade ? (C.stat(f, 'sureDodge', 0) ? 95 : 30) : 0) + (brace ? 10 : 0)), land = (1 - dodge / 100) * Math.min(1, ((E.acc || 80) + C.stat(f, 'enemyAcc', 0) - (E.dazed ? 40 : 0)) / 100), cut = 0.4 + 0.2 * Math.min(C.channelPower(f, 'shields'), 40) / 40;
@@ -77,7 +78,7 @@ function guns(ship) {
 }
 /* a player's reading of the other parts, in salvage: how much better than the plain one it is, and which upgrade to take */
 const LIKE = { 'react.storm': 3, 'sh.storm': 5, 'sen.storm': 3, 'drive.storm': 4, 'react.ember': 4, 'drive.ember': 3, 'pl.ember': 3, 'bay.ember': 3, 'drive.ghost': 3, 'thr.ghost': 5, 'sen.ghost': 5, 'bay.ghost': 3, 'sh.wall': 5, 'pl.wall': 6, 'thr.wall': 3, 'sick.wall': 4, 'sick.train': 2 };
-const UP = { 'w.lance': 1, 'w.torp': 0, 'drive.std': 0, 'thr.std': 1, 'bay.std': 1, 'react.std': 0, 'sh.std': 1, 'pl.std': 0, 'sen.std': 0, 'sick.std': 0 };
+const UP = { 'w.lance': 1, 'sh.storm': 1, 'react.ember': 1, 'pl.ember': 1, 'pl.wall': 1, 'thr.ghost': 1, 'sick.wall': 1, 'w.torp': 1, 'drive.std': 0, 'thr.std': 1, 'bay.std': 1, 'react.std': 0, 'sh.std': 1, 'pl.std': 0, 'sen.std': 0, 'sick.std': 0 };
 const LINK = 5;                       /* what a link is worth to a player, on top of the parts themselves */
 const linkSum = (R, fitted, want) => { const o = {}; Object.keys(fitted).forEach(s => { const t = C.partById(fitted[s].part).team; if (t) o[t] = (o[t] || 0) + 1; }); return Object.keys(o).reduce((a, t) => a + (o[t] >= 3 ? 2.2 : o[t] >= 2 ? 1 : 0.15) * LINK + (t === want ? 9 * o[t] : 0), 0); };
 const like = q => (LIKE[q.part] || 0) + (q.up != null ? 2.5 : (q.xp || 0) * 1.2);

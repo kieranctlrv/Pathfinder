@@ -19,7 +19,7 @@ const SLOTS = [
 const TEAMS = {
   storm:{ name:'Storm', about:'Lances and screens. Take a hit, give back more.', two:'Your first lance shot each fight fires twice.', three:'Every lance hit mends your weakest shield.' },
   ember:{ name:'Ember', about:'Set them burning and wait it out.', two:'Fires last 2 turns longer.', three:'A burning ship can\'t repair, or bring its screen back.' },
-  ghost:{ name:'Ghost', about:'Be somewhere else, then hit first.', two:'After a dodge or a decoy, your next shot can\'t miss.', three:'Winning a fight shakes the Rearguard off a little.' },
+  ghost:{ name:'Ghost', about:'Be somewhere else, then hit first.', two:'After a dodge or a decoy, your next shot can\'t miss.', three:'A dodge readies your weapons sooner, and a win shakes the Rearguard off a little.' },
   bulwark:{ name:'Bulwark', about:'Stand still and let them break on you.', two:'A hit on a side you braced also mends hull.', three:'A braced hit is thrown back at them.' }
 };
 const p = (id, slot, team, name, does, up, fx) => ({ id, slot, team, name, does, up: up.map(u => ({ name: u[0], does: u[1] })), fx: fx || {} });
@@ -52,14 +52,14 @@ const PARTS = [
   /* Ghost */
   p('w.needle','weapon','ghost','Needle Lance','Always fires first, whoever is faster.',[['Thread','Its first shot each fight ignores screens.'],['Quiet shot','Hits harder the turn after you change range.']]),
   p('w.seek','weapon','ghost','Seeker Tubes','Torpedoes that can\'t be dodged and don\'t mind range.',[['Second pass','A miss comes round again next turn.'],['Blind side','Hits harder on a scanned ship.']]),
-  p('drive.ghost','drive','ghost','Quiet Drive','Threat builds a third slower over time.',[['Silent','None builds until your first fold of a sector is done.'],['Cold trail','The Rearguard needs one more action to reach you.']]),
+  p('drive.ghost','drive','ghost','Quiet Drive','Threat builds a third slower over time, and you dodge a little better.',[['Silent','None builds until your first fold of a sector is done.'],['Cold trail','The Rearguard needs one more action to reach you.']]),
   p('thr.ghost','thrusters','ghost','Vector Thrusters','Changing range also dodges the next lance shot.',[['Spin','It dodges broadsides too.'],['Free turn','Changing range is free once a fight.']]),
   p('sen.ghost','sensors','ghost','Decoy Array','Their first shot each fight goes for a decoy.',[['Second decoy','Another at half hull.'],['Bait','Hitting a decoy costs them their next aim.']]),
   p('bay.ghost','bay','ghost','Smuggler\'s Bay','Shops charge you less.',[['Back room','Shops show one more thing.'],['No questions','Spares sell for full value.']]),
   /* Bulwark */
   p('w.heavy','weapon','bulwark','Heavy Lance','Slow to charge, hits like a wall.',[['Brace and fire','Charges a turn sooner if you braced.'],['Breaker','Once a fight, breaks a screen outright.']]),
-  p('w.flak','weapon','bulwark','Flak Tubes','A cloud up close. Also blunts their next attack.',[['Thick cloud','Blunts it twice as much.'],['Shrapnel','Chips their armour away.']]),
-  p('sh.wall','shields','bulwark','Bulwark Shields','The first hit of every fight does nothing.',[['Again','So does the first hit after half hull.'],['Deep brace','A brace also covers the opposite side.']]),
+  p('w.flak','weapon','bulwark','Flak Tubes','A cloud up close. Also blunts their next attack.',[['Thick cloud','Blunts it twice as much.'],['Shrapnel','Strips armour with every hit.']]),
+  p('sh.wall','shields','bulwark','Bulwark Shields','The first hit of every fight lands at half strength.',[['Again','So does the first hit after half hull.'],['Deep brace','A brace also covers the opposite side.']]),
   p('pl.wall','plating','bulwark','Layered Plating','No single hit can take more than a fifth of your hull.',[['Shrug','Small hits do nothing.'],['Give back','Broadsides cost them too.']]),
   p('thr.wall','thrusters','bulwark','Anchor Thrusters','Hold or brace: hits land softer and nothing moves the range.',[['Dig in','Holding also braces every side a little.'],['Planted','You hit harder the turn after holding.']]),
   p('sick.wall','sickbay','bulwark','Field Workshop','A part knocked out in a fight is back 2 turns later.',[['Spare hands','Back in 1 turn.'],['Patch hull','Mends some hull after every fight.']]),

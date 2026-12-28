@@ -47,7 +47,7 @@ const lance = (dmg, slow) => slow ? [a('w.dmg', dmg), a('w.recharge', slow)] : [
 const tubes = (dmg, reload) => [a('w.dmg', dmg), a('w.kinetic', 1), a('w.tubes', 2), a('w.reload', reload)];
 const RULES = {
   'w.lance':     [lance(38), [a('w.held', 50)], [a('w.flat', 1.25)]],
-  'w.torp':      [tubes(60, 3), [a('w.salvo', 1)], [a('w.pierce', 1), a('w.dmg', 7)]],
+  'w.torp':      [tubes(60, 3), [a('w.salvo', 1)], [a('w.pierce', 1), a('w.dmg', 5)]],
   'drive.std':   [[], [m('foldCost', 0.8)], [a('actFirst', 1)]],
   'thr.std':     [[], [a('freeRangeChange', 1)], [a('sureDodge', 1)]],
   'bay.std':     [[], [a('holdSlots', 2)], [a('offerExtra', 1)]],
@@ -58,30 +58,30 @@ const RULES = {
   'sick.std':    [[a('freeRepair', 1)], [a('freeRepair', 1)], [m('officerHurt', 0.5)]],
   /* Storm */
   'w.arc':       [lance(38).concat(a('w.arc', 0.3)), [a('w.missArc', 0.4)], [a('w.holdDown', 3)]],
-  'w.ion':       [tubes(54, 3).concat(a('w.screenMul', 2), a('w.hullMul', 0.5)), [a('w.spoilRepair', 1)], [a('w.reload', -1)]],
+  'w.ion':       [tubes(54, 3).concat(a('w.screenMul', 2.5), a('w.hullMul', 0.65)), [a('w.spoilRepair', 1)], [a('w.reload', -1)]],
   'react.storm': [[a('breakCharge', 1)], [a('breakShock', 24)], [a('breakEarly', 0.25)]],
   'sh.storm':    [[a('hitCharge', 1)], [a('spareShot', 1)], [a('enRes', 0.25)]],
-  'sen.storm':   [[a('scanStrip', 18)], [a('scanStrip', 18)], [a('scanMend', 20)]],
-  'drive.storm': [[a('overfill', 0.3)], [a('overfill', 0.3)], [m('role.foldSpeed', 1.2)]],
+  'sen.storm':   [[a('scanStrip', 26)], [a('scanStrip', 26)], [a('scanMend', 20)]],
+  'drive.storm': [[a('overfill', 0.22)], [a('overfill', 0.22)], [m('role.foldSpeed', 1.2)]],
   /* Ember */
   'w.burn':      [tubes(38, 3).concat(a('w.burn', 3)), [a('w.stack', 2)], [a('w.daze', 1)]],
   'w.scorch':    [lance(34).concat(a('w.vsBurn', 0.5)), [a('w.kindle', 1)], [a('w.fan', 1)]],
   'react.ember': [[a('chargeFire', 1)], [a('order.uses.reroute', 1)], [a('fireHot', 0.5)]],
   'drive.ember': [[a('wake', 1)], [a('wakeIn', 1)], [a('wakeFirst', 1)]],
-  'pl.ember':    [[a('slag', 0.35)], [a('slag', 0.35)], [a('fireMend', 3)]],
+  'pl.ember':    [[a('slag', 0.45)], [a('slag', 0.45)], [a('fireMend', 3)]],
   'bay.ember':   [[a('burnPay', 4)], [a('partSale', 0.5)], [a('burnLumite', 1)]],
   /* Ghost */
-  'w.needle':    [lance(36).concat(a('w.first', 1)), [a('w.thread', 1)], [a('w.moved', 0.4)]],
-  'w.seek':      [tubes(52, 3).concat(a('w.noDodge', 1), a('w.noRange', 1)), [a('w.again', 1)], [a('w.vsScan', 0.3)]],
-  'drive.ghost': [[m('foldThreat', 2 / 3)], [a('quietStart', 1)], [a('role.grace', 1)]],
+  'w.needle':    [lance(39).concat(a('w.first', 1)), [a('w.thread', 1)], [a('w.moved', 0.4)]],
+  'w.seek':      [tubes(56, 3).concat(a('w.noDodge', 1), a('w.noRange', 1)), [a('w.again', 1)], [a('w.vsScan', 0.3)]],
+  'drive.ghost': [[m('foldThreat', 2 / 3), a('dodge', 6)], [a('quietStart', 1)], [a('role.grace', 1)]],
   'thr.ghost':   [[a('moveDodge', 1)], [a('moveDodge', 1)], [a('freeRangeChange', 1)]],
   'sen.ghost':   [[a('decoy', 1)], [a('decoy', 1)], [a('decoyDaze', 1)]],
   'bay.ghost':   [[m('offerPrice', 0.8)], [a('shopExtra', 1)], [a('partSale', 1)]],
   /* Bulwark */
   'w.heavy':     [lance(66, 1), [a('w.braceCharge', 1)], [a('w.breaker', 1)]],
-  'w.flak':      [tubes(48, 3).concat(a('w.cloud', 1), a('w.blunt', 0.25)), [a('w.blunt', 0.25)], [a('w.shred', 1)]],
+  'w.flak':      [tubes(48, 3).concat(a('w.cloud', 1), a('w.blunt', 0.25)), [a('w.blunt', 0.25)], [a('w.shred', 2)]],
   'sh.wall':     [[a('wall', 1)], [a('wall', 1)], [a('braceWide', 1)]],
-  'pl.wall':     [[a('hitCap', 0.2)], [a('shrug', 8)], [a('broadsideBack', 0.35)]],
+  'pl.wall':     [[a('hitCap', 0.2)], [a('shrug', 8)], [a('broadsideBack', 0.2)]],
   'thr.wall':    [[a('anchor', 1)], [a('anchorBrace', 0.25)], [a('planted', 0.4)]],
   'sick.wall':   [[a('recover', 2)], [a('recover', -1)], [a('patchHull', 0.05)]],
   'sick.train':  [[a('learn', 0.5)], [a('replaceLevel', 1)], [a('unhurtXp', 3)]]
@@ -92,8 +92,8 @@ const PARTS = RP.PARTS, partById = id => RP.byId[id];
 /* ---- the three ships a Run can start with. about: what it is good at, cost: what you pay for it ---- */
 const SHIPS = [
   { id:'standard', name:'Standard fit', about:'Nothing clever and nothing wrong. A clean start for any team.', cost:'No downside, and no head start.', team:null, hull:200, fitted:{}, fx:[] },
-  { id:'torch', name:'Torch fit', about:'Opens with the Ember link: a Scorch Lance, and a Torch Drive that sets them alight when you pull away.', cost:'A lighter hull: 170 instead of 200.', team:'ember', hull:170, fitted:{ w1:'w.scorch', drive:'drive.ember' }, fx:[] },
-  { id:'wall', name:'Wall fit', about:'Opens with the Bulwark link: a Heavy Lance, and Layered Plating that no single hit gets through.', cost:'Heavy: folds burn a quarter more lumite, and it dodges less.', team:'bulwark', hull:200, fitted:{ w1:'w.heavy', plating:'pl.wall' }, fx:[m('foldCost', 1.25), a('dodge', -6)] }
+  { id:'torch', name:'Torch fit', about:'Opens with the Ember link: a Scorch Lance, and a Torch Drive that sets them alight when you pull away.', cost:'A lighter hull: 175 instead of 200.', team:'ember', hull:175, fitted:{ w1:'w.scorch', drive:'drive.ember' }, fx:[] },
+  { id:'wall', name:'Wall fit', about:'Opens with the Bulwark link: a Heavy Lance, and Layered Plating that no single hit gets through.', cost:'Heavy: folds burn a fifth more lumite, and it dodges less.', team:'bulwark', hull:200, fitted:{ w1:'w.heavy', plating:'pl.wall' }, fx:[m('foldCost', 1.2), a('dodge', -6)] }
 ];
 SHIPS.forEach(s => { s.fitted = Object.assign({}, RP.START, s.fitted); });
 

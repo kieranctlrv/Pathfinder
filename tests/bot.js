@@ -1,5 +1,6 @@
 /* The test bot: plays one seeded Run and times it. Used by balance.js (numbers) and engine.js (asserts).
    skill 'simple' (default): fires the best ready weapon, braces a blow it has been warned about, scans when nothing is loaded. No officer orders, no range work.
+   BOT_HP and BOT_DMG in the environment replace the two dials in DIFFICULTY, to try a harder or softer game.
    skill 'good': the same, plus officer orders and range changes. The simple bot is a floor for a person, the good one is closer to a careful player. */
 /* skill 'skilled' and 'careless' live in bot-skilled.js. opt.noise: chance of taking the second-best option, drawn from opt.nseed (the Run's own dice are untouched). */
 const POL = require('./bot-skilled.js');
@@ -51,6 +52,7 @@ function play(seed, opt) {
   const crew = opt.crew === 'max' ? { drill: { accuracy: 9, dodge: 9, casualty: -6, scanRange: 1.5, 'reroute.boost': 15 }, academy: { engineering: 2, operations: 2, science: 2, security: 2, medical: 2 } } : null;
   const R = M.newRun({ seed, crew: opt.crewData || crew, ship: opt.ship }), out = { seed, fights: [], mix: {}, secs: 0, secSector: {}, order: [], quiet: 0, use: {}, spent: {}, eco: [] };
   if (opt.team && R.favoured.indexOf(opt.team) < 0) R.favoured[0] = opt.team;
+  if (process.env.BOT_HP) R.diff = +process.env.BOT_HP; if (process.env.BOT_DMG) R.diffDmg = +process.env.BOT_DMG;   /* try other dials without editing DIFFICULTY */
   if (opt.setup) opt.setup(R);
   let nr = (opt.nseed || 0) * 7919 + 17; const nrnd = () => { nr = (nr * 16807 + 11) % 2147483647; return nr / 2147483647; }; for (let i = 0; i < 5; i++) nrnd();
   const P = POL[opt.skill] || null, x = { opt, st: {}, noise: k => opt.noise ? nrnd() < opt.noise * k : false, note: (k, id) => { const u = out.use[k] = out.use[k] || {}; u[id] = (u[id] || 0) + 1; }, spend: (k, n) => { out.spent[k] = (out.spent[k] || 0) + n; } };

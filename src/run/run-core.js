@@ -238,7 +238,7 @@ function hurtFoe(f, dmg) {
   E.hull = to; E.took = (E.took || 0) + was - to; return was - to;
 }
 /* fires: one burn on the enemy, { turns, dmg, stacks, hot }. It works at the end of every round, on the hull, whatever the screen is doing */
-const FIRE = 9;
+const FIRE = 10;
 const burning = f => !!(f.enemy.burn && f.enemy.burn.turns > 0);
 function ignite(f, turns, o) {
   const E = f.enemy, was = E.burn, long = linked(f, 'ember', 2) ? 2 : 0; o = o || {};
@@ -402,13 +402,13 @@ function resolveShot(f, sl, evs, again) {
     if (hot) { ignite(f, 3, { hot: stat(f, 'fireHot', 0) }); used(f, 'reactor'); }
     if (W('w.daze', 0)) E.dazed = 1;
     if (W('w.blunt', 0)) E.blunt = Math.max(E.blunt || 0, W('w.blunt', 0));
-    if (W('w.shred', 0) && E.armour > 0) { E.armour--; evs.push(log(f, 'shred', { armour: E.armour })); }
+    if (W('w.shred', 0) && E.armour > 0) { E.armour = Math.max(0, E.armour - W('w.shred', 0)); evs.push(log(f, 'shred', { armour: E.armour })); }
   }
   if (!kin && linked(f, 'storm', 3)) { const g = mendArc(f, STORM_MEND); if (g) evs.push(link(f, 'storm', 3, 'Storm: the hit feeds our ' + ARC_NAME[g.arc] + ' shield', g)); }
   settleFoe(f);
   return true;
 }
-const STORM_MEND = 8;
+const STORM_MEND = 11;
 function fireOne(f, sl, evs) {
   const w = f.weapons[sl], T = w.tubes;
   if (T) {
@@ -607,7 +607,7 @@ function dodgeChance(f) {
   return Math.max(0, Math.min(d, 30));
 }
 function enemyAttack(f, atk, arc, mul) {
-  const E = f.enemy, kin = atk.kind === 'kinetic', slipped = by => { log(f, 'dodge', { by }); addXp(f, 'operations', 1); used(f, 'thrusters'); if (linked(f, 'ghost', 2)) f.sure = 1; };
+  const E = f.enemy, kin = atk.kind === 'kinetic', slipped = by => { log(f, 'dodge', { by }); addXp(f, 'operations', 1); used(f, 'thrusters'); if (linked(f, 'ghost', 2)) f.sure = 1; if (linked(f, 'ghost', 3)) { chargeLances(f, 1); Object.keys(f.weapons).forEach(sl => { const T = f.weapons[sl].tubes; if (T && T.n < T.max && T.reloadIn > 1) T.reloadIn--; }); link(f, 'ghost', 3, 'Ghost: they missed, and our guns come round sooner'); } };
   let acc = (E.acc != null ? E.acc : D.ENEMIES[f.enemyId].accuracy) + stat(f, 'enemyAcc', 0) - (E.dazed ? DAZE : 0); const blunt = 1 - (E.blunt || 0);
   if (E.dazed) log(f, 'dazed', {}); if (E.blunt) log(f, 'blunted', { by: Math.round(E.blunt * 100) }); E.dazed = 0; E.blunt = 0;
   const dec = stat(f, 'decoy', 0);
@@ -621,12 +621,12 @@ function enemyAttack(f, atk, arc, mul) {
   const g = sigDef(f), long = g && g.longMul && !kin && f.range === 'long' ? g.longMul : 1;
   takeHit(f, atk.dmg * f.dmgScale * (mul || 1) * long * blunt * strainMul(f) * (!kin && f.range === 'close' ? hazFx(f).closeEnergy || 1 : 1), kin, arc);
 }
-const DAZE = 40, ANCHOR = 0.15, BRACE_MEND = 8, THROW_BACK = 0.45;
+const DAZE = 40, ANCHOR = 0.15, BRACE_MEND = 8, WALL = 0.5, THROW_BACK = 0.45;
 const bracedAt = (f, arc) => !!f.brace && (f.brace.arc === arc || f.brace.also === arc);
 /* a blow lands on one of our arcs, whoever threw it. src: a hazard, which never takes the last of the hull */
 function takeHit(f, dmg, kin, arc, src) {
   const walls = stat(f, 'wall', 0);
-  if (walls && (once(f, 'wall1') || (walls > 1 && f.ship.hull < f.ship.hullMax / 2 && once(f, 'wall2')))) { log(f, 'walled', { arc }); used(f, 'shields'); return; }
+  if (walls && (once(f, 'wall1') || (walls > 1 && f.ship.hull < f.ship.hullMax / 2 && once(f, 'wall2')))) { dmg *= WALL; log(f, 'walled', { arc }); used(f, 'shields'); }
   const thrown = dmg, braced = bracedAt(f, arc);
   dmg *= 1 - Math.min(0.75, stat(f, kin ? 'kinRes' : 'enRes', 0));
   if (f.set) dmg *= 1 - ANCHOR;
@@ -637,7 +637,7 @@ function takeHit(f, dmg, kin, arc, src) {
   if (absorbed > 0) { used(f, 'shields'); if (stat(f, 'hitCharge', 0) && chargeLances(f, 1)) log(f, 'charged', { by: 'storm' }); }
   const mark = cap * stat(f, 'breakEarly', 0), broke = before > 0 && f.arcs[arc] <= 0;
   if (broke) { log(f, 'arcBreak', { arc }); if (stat(f, 'breakReturn', 0)) f.arcs[arc] = cap * stat(f, 'breakReturn', 0); }
-  if (stat(f, 'breakCharge', 0) && (mark ? before > mark && before - absorbed <= mark : broke)) { log(f, 'charged', { by: 'surge', all: 1, n: chargeLances(f, 9) }); used(f, 'reactor'); if (stat(f, 'breakShock', 0)) backAt(f, stat(f, 'breakShock', 0), 'surge'); }
+  if (stat(f, 'breakCharge', 0) && (broke || (mark && before > mark && before - absorbed <= mark))) { log(f, 'charged', { by: 'surge', all: 1, n: chargeLances(f, 9) }); used(f, 'reactor'); if (stat(f, 'breakShock', 0)) backAt(f, stat(f, 'breakShock', 0), 'surge'); }
   if (absorbed >= dmg - 0.01) addXp(f, 'engineering', 1);
   let hullDmg = overflow * (1 - Math.min(0.8, stat(f, 'armour', 0) / 100));
   if (hullDmg < stat(f, 'shrug', 0)) hullDmg = 0;

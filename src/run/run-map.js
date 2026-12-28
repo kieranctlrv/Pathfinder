@@ -346,7 +346,7 @@ function dropOf(R, grade, not, avoid) {
   const T = {
     scrap: [['salvage', 4, () => ({ amount: Math.max(2, Math.round((1 + sec + Math.floor(rnd(R) * 3)) * sm)) })]],
     common: [['salvage', 3, () => ({ amount: salv(3) })], ['lumite', lumLow ? 2 : 0, () => ({ amount: 2 })], ['repair', hullLow ? 1.5 : 0, () => ({ amount: 18 })], ['data', 2, () => ({ amount: 6 + sec * 2 })]],
-    good: [['salvage', 2, () => ({ amount: salv(7) })], ['repair', hullLow ? 3 : 0, () => ({ amount: 40 })], ['lumite', lumLow ? 2 : 0, () => ({ amount: 3 })], ['part', 3, () => randomPart(R, avoid)]],
+    good: [['salvage', 2, () => ({ amount: salv(7) })], ['repair', hullLow ? 3 : 0, () => ({ amount: 40 })], ['lumite', lumLow ? 2 : 0, () => ({ amount: 3 })], ['part', 2, () => randomPart(R, avoid)]],
     rare: [['part', 5, () => randomPart(R, avoid)], ['repair', hullLow ? 2 : 0, () => ({ amount: 70 })], ['lumite', lumLow ? 2 : 0, () => ({ amount: 5 })], ['salvage', 2, () => ({ amount: salv(12) })]],
     prize: [['part', 1, () => Object.assign(randomPart(R, avoid), { bonus: salv(8) })]],
   };
