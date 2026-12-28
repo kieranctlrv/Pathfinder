@@ -367,6 +367,7 @@ function tlReadout(host,f,v,D,opt){
   const row=el('div','d'),add=(n1,t1,c)=>{const p=el('p',c||'');p.innerHTML='<b></b> <span></span>';p.children[0].textContent=r2U(n1);p.children[1].textContent=t1||'';p.title=t1||'';if(!n1)p.children[0].remove();row.append(p,' ');return p;},hz=v.hazard||typeof RM.hazard==='function'?(()=>{try{return RM.hazard(R2.R);}catch(_){return null;}})():null;
   if(D.burn){const b=add('ON FIRE',D.burn.dmg+' A TURN, '+(D.burn.turns===1?'1 MORE TURN':D.burn.turns+' MORE TURNS'),'fire');b.prepend(cfFlameIc(cfHeat(D.burn)));}
   if(T&&T.say)add('',T.say);
+  if(E.held&&!v.over&&!R2.busy)E.held.forEach(h=>add('Holds your '+h.name,h.left+' more hull damage and it is ours again.','hz'));   /* our own part on its hook */
   if(E.next&&E.next.name&&!v.over&&!R2.busy)add(E.next.name+' IN '+E.next.in+(E.next.in===1?' TURN':' TURNS'));
   if(hz&&(hz.name||hz.text))add(hz.name||'HAZARD',(hz.next&&(hz.next.text||(typeof hz.next==='string'&&hz.next)))||(v.turn>2?'':hz.text),'hz');
   if(v.strain&&!R2.busy)add('BOTH SHIPS RUNNING HOT','Hits land '+Math.round(v.strain*6)+'% harder.','hz');

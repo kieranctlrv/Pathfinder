@@ -43,7 +43,7 @@ const DIFFICULTY = { dial: 1.42, dmgDial: 1.38, hard: { hp: 1.12, dmg: 1.1 }, hp
   traitsAt: [[0, 0], [8, 1], [22, 2]],   /* [passages travelled, traits] for contacts and intercepts */
   guardianTraits: { 1: ['armoured'], 2: ['marksman'], 3: [], 4: ['heavy', 'menders'], 5: [] },
   guardianMul: { 3: { hp: 0.95, dmg: 0.8 }, 4: { hp: 1.15, dmg: 1.7 } },   /* the fourth is a screenship: small guns made big for the job */
-  traitPool: { cutter: ['fast', 'heavy', 'boarders'], picket: ['fast', 'ghost', 'marksman'], raider: ['armoured', 'heavy', 'boarders', 'fast'], lancer: ['marksman', 'ghost', 'fast'],
+  traitPool: { queen: [], repo: ['fast', 'armoured', 'boarders'], breaker: ['armoured', 'heavy', 'marksman'], cutter: ['fast', 'heavy', 'boarders'], picket: ['fast', 'ghost', 'marksman'], raider: ['armoured', 'heavy', 'boarders', 'fast'], lancer: ['marksman', 'ghost', 'fast'],
     screenship: ['menders', 'marksman', 'ghost'], ironclad: ['heavy', 'menders', 'boarders'], kael: [],
     hook: ['armoured', 'fast', 'heavy'], corsair: ['heavy', 'marksman', 'armoured'], veil: ['fast', 'marksman', 'menders'], snare: ['marksman', 'menders', 'heavy'], swarm: ['fast', 'heavy'] } };
 const GUARDIAN_SCALE = { hp: 1.25, dmg: 1.1 };

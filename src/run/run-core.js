@@ -191,7 +191,10 @@ function restorePart(f, sl, by) {
   const t = partById(f.ship.fitted[sl].part).team, was = t ? teamCount(f.ship, t) : 0; delete f.ship.offline[sl];
   const w = f.weapons[sl]; if (w && !w.tubes) { w.charge = 0; w.cd = 1; }
   log(f, 'recover', { slot: sl, by }); if (t && was < 3 && was + 1 >= 2) log(f, 'linkBack', { team: t, n: was + 1, text: RP.TEAMS[t].name + ' link is back' });
+  holding(f);
 }
+/* somebody has a part of ours on a hook (enemy.held): look again whenever it is hurt or a part comes back (boss-queen.js) */
+function holding(f) { const h = f.enemy.held; if (h && h.length && SPECIAL.qlet) SPECIAL.qlet(f, f.enemy); }
 function addXp(f, dept, n) { f.xp[dept] += n; }
 function rangeIdx(r) { return RANGES.indexOf(r); }
 const ARC_NAME = { fore: 'fore', aft: 'aft', port: 'port', stbd: 'starboard' };
@@ -207,7 +210,7 @@ function makeIntent(f, id, atkId, arc) {
   const out = { id, atk: atk ? atk.id : null, arc: arc || null };
   ['open', 'heavy', 'slow'].forEach(k => { if (I[k]) out[k] = 1; });
   if (I.tell) out.tell = I.tell.replace(/\{arc\}/g, ARC_NAME[arc] || '');
-  return out;
+  return I.make ? I.make(f, out) || out : out;   /* a boss's move may fill in its own details, such as which part it is after */
 }
 /* the enemy's next move: a queued step of a special first, then its rhythm, then its ordinary table */
 function rollIntent(f) {
@@ -266,7 +269,7 @@ function heldBack(f, what) {
   if (why === 'fire') link(f, 'ember', 3, 'Ember: too busy with the fire to ' + what); else log(f, 'heldDown', { why, text: 'It tries to ' + what + ', and nothing happens' }); return true;
 }
 function settleFoe(f) {
-  const E = f.enemy; if (f.over) return;
+  const E = f.enemy; if (f.over) return; holding(f);
   if (E.dronesMax) { const n = Math.ceil(E.hull / E.hullMax * E.dronesMax); if (n < E.drones) special(f, 'dronesLost', (E.drones - n) + ' drone' + (E.drones - n > 1 ? 's' : '') + ' down, ' + n + ' left', { n, lost: E.drones - n }); E.drones = n; }
   if (E.hull <= 0) { win(f); return; }
   if (E.shift) { E.shift = 0; enterPhase(f, (E.phase || 1) + 1); if (E.acted) E.queue = ['reform']; else E.intent = makeIntent(f, 'reform'); }   /* he loses his next move */
@@ -711,7 +714,7 @@ function view(f) {
     turn: f.turn, over: f.over, range: f.range, hull: f.ship.hull, hullMax: f.ship.hullMax,
     arcs: ARCS.map(a => ({ arc: a, pct: Math.round(100 * f.arcs[a] / arcCap(f)) })),
     power: Object.assign({}, f.power), dodge: Math.round(dodgeChance(f)),
-    enemy: { name: E.name || def.name, traits: (E.traits || []).map(t => D.TRAITS[t]),  hull: Math.round(E.hull), hullMax: E.hullMax, screenPips: Math.ceil(E.screen / PIP), screenPipsMax: Math.ceil(E.screenMax / PIP), armour: E.armour, intent: E.scanned > 0 || (E.intent && E.intent.open) ? E.intent : null, scanned: E.scanned, burn: E.burn ? { turns: E.burn.turns, dmg: Math.round(E.burn.dmg), stacks: E.burn.stacks } : null, dazed: !!E.dazed, blunted: E.blunt || 0, screenHeld: screenHeld(f),
+    enemy: { name: E.name || def.name, traits: (E.traits || []).map(t => D.TRAITS[t]),  hull: Math.round(E.hull), hullMax: E.hullMax, screenPips: Math.ceil(E.screen / PIP), screenPipsMax: Math.ceil(E.screenMax / PIP), armour: E.armour, intent: E.scanned > 0 || (E.intent && E.intent.open) ? E.intent : null, scanned: E.scanned, burn: E.burn ? { turns: E.burn.turns, dmg: Math.round(E.burn.dmg), stacks: E.burn.stacks } : null, held: E.held || null, dazed: !!E.dazed, blunted: E.blunt || 0, screenHeld: screenHeld(f),
       tell: (E.intent && E.intent.tell) || null, next: nextSpecial(f), phase: E.phase || null, phaseName: phaseDef(f) ? phaseDef(f).name : null, phases: (def.phases || []).length || null, cloaked: !!E.cloaked, hardened: !!E.hardened, drones: E.dronesMax ? E.drones : null, dronesMax: E.dronesMax || null, armourMax: E.armourMax || null,
       signature: sigDef(f) ? { id: sigDef(f).id, name: sigDef(f).name, text: sigDef(f).text } : null },
     hazard: f.hz ? (h => h && { id: h.id, name: h.name, text: h.text, next: hazardNext(f) })(hazardById(f.hz)) : null, arcLock: f.arcLock ? { arc: f.arcLock.arc, turns: f.arcLock.turns } : null, strain: strain(f),
@@ -723,7 +726,7 @@ function view(f) {
 }
 
 /* for the boss files: their special moves are written with these */
-const kit = { special, pick, rnd, stat, log, enemyAttack: (f, atk, arc, mul) => enemyAttack(f, D.ENEMIES[f.enemyId].attacks.find(a => a.id === atk), arc, mul), hurtFoe, settleFoe, backAt, knockPart, bracedAt, anchored, heldBack, makeIntent, enterPhase, mendHull, canLose, ARCS, ARC_NAME, RANGES, rangeIdx, PIP };
+const kit = { special, pick, rnd, stat, log, enemyAttack: (f, atk, arc, mul) => enemyAttack(f, D.ENEMIES[f.enemyId].attacks.find(a => a.id === atk), arc, mul), hurtFoe, settleFoe, backAt, knockPart, bracedAt, anchored, heldBack, makeIntent, enterPhase, mendHull, takeHit, restorePart, teamCount, isGun, partById, canLose, ARCS, ARC_NAME, RANGES, rangeIdx, PIP };
 const api = { SPECIAL, kit, BLOW_MAX, KNOCK, FIRE, XP, expectedShot, expectedFire, shotPower, nextSpecial, hazardNext, hazardById, strain, STRAIN_AT, partReady, partGain, teamCount, links, linked, burning, screenHeld, canLose, outParts, isGun, isTubes, weaponWait, reloadTurns, arcCap, refreshHull, slotOpen, bracedAt, rating, luck, weaponPowerMul, ARC_CAP, PIP_SIZE: PIP, hitChance, weaponReady, repairCost, once, rnd, ARCS, RANGES, XP_LEVELS, ORDERS, PIP, newShip, newOfficers, fitPart, slotsAvailable, start, act, order, legal, setPower, finish, view, stat, wstat, ceiling, timeline, channelPower, dodgeChance, partById, slotById, arcRegen, lanceRecharge, playerSpeed };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RunCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

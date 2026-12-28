@@ -36,6 +36,7 @@ const SKINS={
 };
 /* Run enemies, second set: the Fringe corsair in patched colours, the Quiet Houses dark with one cold accent, and Kael's flagship as the fight wears it down */
 SKINS.corsair={pri:'#9C4356',trim:'#FFCD75',str:'#6B7A88',glass:'#73EFF7',rock:'#6B5848',beacon:'#A7F070',engine:'#FFA63A',a1:'#38B764',a2:'#EF7D57',a3:'#E4D2A8',a4:'#3B5DC9',light:'#FFCD75'};
+SKINS.magpie={pri:'#5A2342',trim:'#FFCD75',str:'#8A7A70',glass:'#FFE9A8',rock:'#5B4636',beacon:'#FFE08A',engine:'#FF9F43',a1:'#3B6E8C',a2:'#C96A3C',a3:'#B8C6DC',a4:'#4E8A5A',light:'#FFCD75'};
 SKINS.quiet={pri:'#3E4A6C',trim:'#9BE7FF',str:'#2E3754',glass:'#D8F8FF',rock:'#333C57',beacon:'#9BE7FF',engine:'#6FA8E8',a1:'#4A5880',a2:'#2A3350',a3:'#5C6C9A',a4:'#9BE7FF',light:'#9BE7FF'};
 SKINS.warden2=Object.assign({},SKINS.warden,{trim:'#EF7D57',a2:'#A0522D',light:'#FF9F43',beacon:'#FF9F43'});
 SKINS.warden3=Object.assign({},SKINS.warden,{pri:'#3A2030',trim:'#F0506E',str:'#4A3040',a1:'#4A2434',a2:'#7A2E22',glass:'#FFCD75',light:'#FF5A3C',beacon:'#F0506E',engine:'#FF5A3C'});
@@ -247,6 +248,24 @@ function kHull(P){
       eg.forEach(e=>{mrU(mCylX(x+1.95,y,z-e[0],e[1],.16),2);mrU(mCylX(x+2.14,y,z-e[0],e[1]*.75,.05),6);});
       return mrB;},
      win(m){return (mrM===3)?220:0;}};
+  }
+  if(A==='magpie'){const ph=P.phase|0||1;   /* The Wrecker queen's Finders Keepers: a fat tug under a crown of cranes, hung with other ships' parts. Each phase there is less on the racks */
+    const cr=[[1.25,-.5,1.95,-1.25],[1.25,.5,1.9,1.3],[-.2,-.6,.35,-1.65],[-.2,.6,.45,1.6],[-1.5,-.5,-1.3,-1.5],[-1.5,.5,-1.2,1.45]],up=ph>2?[0,3]:ph>1?[0,1,2,3]:[0,1,2,3,4,5];
+    return {r:1.9,rx:3.1,rz:3.1,
+     map(x,y,z){mrB=1e9;
+      mrU(mBox(x+.2,y,z,1.75,.36,.62)-.08,0);mrU(mEll(x-1.7,y,z,.75,.3,.5),0);mrU(mBox(x+.1,y-.4,z,1.5,.05,.12),1);
+      mrU(mCyl(x+.55,y-.52,z,.42,.16),2);mrU(mCyl(x+.55,y-.72,z,.3,.1),3);mrU(mTor(x+.55,y-.84,z,.32,.05),1);
+      for(let k=0;k<5;k++){const a=k*Math.PI*.4;mrU(mS(x+.55-Math.cos(a)*.32,y-.95,z-Math.sin(a)*.32,.08),5);}   /* the crown: five riding lamps on a ring */
+      up.forEach(i=>{const c=cr[i];mrU(mCap(x,y,z,c[0],.3,c[1],c[2],.42,c[3],.09),1);mrU(mCap(x,y,z,c[2],.42,c[3],c[2]+.5,.2,c[3]*.88,.06),2);mrU(mS(x-c[2]-.55,y-.12,z-c[3]*.86,.13),2);});
+      if(ph<2){mrU(mBox(x+.55,y-.1,z-1.02,.55,.14,.16),7);mrU(mBox(x-.75,y-.1,z+1.0,.4,.16,.18),9);mrU(mCylX(x+.4,y-.1,z+1.08,.16,.5),8);}   /* the racks, full */
+      else if(ph<3)mrU(mCylX(x+.4,y-.1,z+1.08,.16,.5),8);
+      mrU(mBox(x-1.3,y-.46,z+.34,.42,.05,.2),7);mrU(mBox(x+1.3,y-.46,z-.34,.38,.05,.24),10);mrU(mBox(x-.35,y-.46,z-.42,.36,.05,.17),9);mrU(mBox(x+.6,y-.46,z+.46,.45,.05,.13),8);mrU(mBox(x-1.55,y-.46,z-.3,.24,.05,.2),2);
+      [[-.36,.2],[.02,.14],[.38,.18]].forEach(e=>{mrU(mCylX(x+2.02,y,z-e[0],e[1],.16),2);mrU(mCylX(x+2.2,y,z-e[0],e[1]*.75,.05),6);});
+      if(ph>1){mrB=Math.max(mrB,-mS(x+1.1,y-.1,z-.72,.36));mrU(mBox(x+1.05,y,z-.45,.35,.14,.06),6);}
+      if(ph>2){mrB=Math.max(mrB,-mBox(x-.6,y-.1,z+.68,.42,.6,.3),-mS(x-2.2,y,z-.4,.34));mrU(mCap(x,y,z,-1.4,.05,.28,1.4,.05,.22,.2),6);   /* the hold torn open; the great hook swung out in front */
+        mrU(mCap(x,y,z,1.3,.35,0,2.6,.3,0,.08),1);mrU(mCap(x,y,z,2.6,.3,0,2.85,.1,.35,.1),8);mrU(mCap(x,y,z,2.85,.1,.35,2.5,0,.6,.08),8);}
+      return mrB;},
+     win(m){return (mrM===3)?230:(mrM===0&&Math.abs(m[1])<.12&&mH(Math.floor(m[0]*6),Math.floor(m[2]*6))>.7?200:0);}};
   }
   if(A==='gull'){   /* Toll Corsair: wings swept forward, every panel from a different ship */
     const f=.3;
