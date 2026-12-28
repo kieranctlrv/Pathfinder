@@ -142,7 +142,7 @@ function erBuild(R){
   T(H,'h4',won?'HOW IT WAS WON':'WHAT BEAT YOU');
   if(tr.length){const w=el('div','er-foe'),c=el('canvas','r2-art');c.dataset.art=N.id;c.setAttribute('aria-hidden','true');w.appendChild(c);const q=el('div');T(q,'b',foe);T(q,'span',won?'Down in '+N.turns+' turns.':N.turns+' turns'+(N.left!=null?', and it had '+(N.left>66?'most of its hull':N.left>33?'half its hull':N.left>12?'a quarter of its hull':'almost nothing')+' left':'')+'.');w.appendChild(q);H.appendChild(w);
     tr.forEach(x=>{const r=el('div','er-t');T(r,'b',x[0]);T(r,'i',x[1]);T(r,'span',x[2]);H.appendChild(r);});}
-  else T(H,'p',kind==='stranded'?'Nobody. The last of the lumite went with '+Math.round(R.ship.hull)+' hull still to spare.':kind==='abandoned'?'Nobody. You called it, with '+Math.round(R.ship.hull)+' of '+R.ship.hullMax+' hull left.':R.why?R.why.charAt(0)+R.why.slice(1).toLowerCase():'The log stops here.','er-p');
+  else T(H,'p',kind==='stranded'?'Nobody. The last of the lumite went with '+Math.round(R.ship.hull)+' hull still to spare.':kind==='abandoned'?'Nobody. You called it, with '+Math.round(R.ship.hull)+' of '+R.ship.hullMax+' hull left.':R.why?R.why.toLowerCase().replace(/(^|[.!?] )([a-z])/g,(m,a,b)=>a+b.toUpperCase()):'The log stops here.','er-p');
   if(!won&&kind!=='abandoned'){const p=T(H,'p','','er-tip');p.innerHTML='<b>NEXT TIME</b> ';p.appendChild(document.createTextNode(erNext(R)));}
   erRoute(R,$('.er-route',o),foe);
   const cols=$('.er-cols',o),panel=(t,c)=>{const p=r2P(t,c);cols.appendChild(p);return r2Body(p);};
