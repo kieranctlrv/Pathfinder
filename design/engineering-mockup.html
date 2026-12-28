@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Pathfinder Engineering mockup</title>
+<meta name="claude:search" content="A playable mockup of the Engineering screen for Pathfinder, a pixel-art space roguelike. Pick spare parts and fit them to a cutaway ship, set power, link matching parts, take damage and choose upgrades. Dark blue console look with chunky pixel art. Also called: ship loadout screen, parts screen, ship builder.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1a1c2c;--panel:#262b44;--p2:#333c57;--frame:#566c86;--deep:#29366f;--ink:#f4f4f4;--dim:#a9c0cf;--gold:#ffcd75;--org:#ef7d57;--cy:#73eff7;--bl:#41a6f6;--red:#f0506e;--gr:#a7f070;--vi:#b3a7ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.15 VT323,"Courier New",monospace;overflow-x:clip}
+h1,h2,h3,button,.sk{font-family:Silkscreen,VT323,monospace;font-weight:400}
+h2{margin:0;font-size:14px;color:var(--gold)}p{margin:0}
+canvas{image-rendering:pixelated;display:block}
+button{border:0;color:#1a1c2c;background:var(--dim);font-size:14px;min-height:44px;padding:6px 14px;cursor:pointer;box-shadow:inset -4px -4px 0 #0005,inset 4px 4px 0 #fff4}
+button:hover{filter:brightness(1.12)}button:active{box-shadow:inset 4px 4px 0 #0005}button:disabled{opacity:.45;cursor:default;filter:none}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.pn{background:var(--panel);box-shadow:0 0 0 4px var(--frame),inset 0 4px 0 var(--c,var(--org));padding:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;background:var(--p2);box-shadow:inset 0 -6px 0 var(--deep);padding:10px 16px 14px}
+header h1{margin:0;font-size:20px;color:var(--gold)}header b{font-weight:400;color:var(--org);font-size:24px}header .s{margin-left:auto;color:var(--dim)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:14px;padding:14px;max-width:1700px;margin:auto}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;aspect-ratio:480/270;background:#070a16;overflow:hidden;touch-action:manipulation}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+.sl{position:absolute;width:15.6%;height:20.5%;min-height:0;padding:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#141a33;color:var(--ink);box-shadow:inset 0 0 0 2px var(--e,#566c86);font:inherit;line-height:1;text-align:center}
+.sl canvas{height:56%;width:auto}.sl span{font-size:clamp(11px,1.45cqw,19px);white-space:nowrap;overflow:hidden;max-width:100%}.sl small{font-size:clamp(10px,1.15cqw,15px);color:var(--dim)}
+#stage{container-type:inline-size}
+.sl.on{background:#29366f;box-shadow:inset 0 0 0 3px #fff}.sl.can{animation:can .7s steps(2) infinite;--e:#a7f070}.sl.no{opacity:.35}.sl.bad{--e:#f0506e;background:#3a1a2a}.sl.lock{border:0;color:var(--dim);background:#0d1122;cursor:default}
+.sl.up::after{content:"UPGRADE";position:absolute;top:-2px;right:-2px;background:var(--gold);color:#1a1c2c;font:11px Silkscreen,monospace;padding:2px 4px}
+.sl.pop{animation:pop .4s steps(5)}
+@keyframes can{50%{box-shadow:inset 0 0 0 4px #a7f070;background:#1f3a35}}@keyframes pop{40%{transform:scale(1.14)}}
+#ban{position:absolute;left:0;right:0;top:58%;text-align:center;background:#0a0c1af0;box-shadow:0 -3px 0 currentColor,0 3px 0 currentColor;padding:4px 8px 6px;pointer-events:none;opacity:0;font:clamp(16px,3.2cqw,34px) Silkscreen,monospace;text-shadow:3px 3px 0 #000}
+#ban small{display:block;font:clamp(14px,2.1cqw,24px) VT323,monospace;color:#fff}#ban.go{animation:ban 2.4s steps(24)}
+@keyframes ban{0%{opacity:0;transform:translateY(14px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
+@container(max-width:620px){.sl span{display:none}.sl small{white-space:normal}.sl.up::after{content:"";width:9px;height:9px;padding:0;top:2px;right:2px}}
+</style>
+<header><h1>PATHFINDER</h1><span>HULL <b id="r-h"></b></span><span>SALVAGE <b id="r-s"></b></span><span class="s">Engineering mockup. Sample parts and numbers.</span></header>
+<main><div style="display:grid;gap:14px;align-content:start">
+<section class="pn" aria-label="Your ship"><div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:8px"><p id="hint" aria-live="polite" style="color:var(--cy)"></p><h2>THE PATHFINDER</h2></div>
+<div id="stage"><canvas id="cv" width="480" height="270" aria-hidden="true"></canvas><div id="slots"></div><div id="ban"></div></div></section>
+<style>
+#pow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 18px}#pow label{display:grid;grid-template-columns:1fr auto;gap:4px;color:var(--k)}#pow input{grid-column:1/-1;width:100%;accent-color:var(--k);height:26px;margin:0}
+#pre,#demo{display:flex;flex-wrap:wrap;gap:8px}@media(max-width:700px){#pow{grid-template-columns:1fr 1fr}}
+.lo{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}@media(max-width:800px){.lo{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="lo"><section class="pn" style="--c:var(--red);display:grid;gap:10px;align-content:start"><h2>POWER: 100 POINTS, FOUR CHANNELS</h2><div id="pow"></div><div id="pre"></div></section>
+<section class="pn" style="--c:var(--cy);display:grid;gap:10px;align-content:start"><h2>TRY IT (MOCKUP ONLY)</h2><div id="demo"><button id="d-find" style="background:var(--bl)">FIND A PART</button><button id="d-win" style="background:var(--gr)">WIN A FIGHT</button><button id="d-hit" style="background:var(--red)">TAKE A HIT</button><button id="d-snd">SOUND ON</button><button id="d-res">START OVER</button></div></section></div></div>
+<style>
+#side{display:grid;gap:14px;align-content:start}
+#card{display:grid;gap:9px}.pt{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;background:#1c2340;padding:8px;box-shadow:inset 0 0 0 2px var(--e,#566c86)}
+.pt canvas{width:64px;height:64px;background:#0d1122}.pt h3{margin:0 0 2px;font-size:15px}.pt i{font-style:normal;font-size:16px;color:var(--e)}.pt.new{background:#1f3a35;--b:#a7f070}
+.nm{display:flex;flex-wrap:wrap;gap:2px 14px}.nm b{font-weight:400;color:var(--gr)}.nm b.w{color:var(--red)}
+#hold{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.sp{padding:4px;min-height:0;background:#141a33;color:var(--ink);box-shadow:inset 0 0 0 2px var(--e);display:grid;justify-items:center;font:15px/1 VT323,monospace;touch-action:none}
+.sp canvas{width:100%;max-width:60px;height:auto;pointer-events:none}.sp.on{background:#29366f;box-shadow:inset 0 0 0 3px #fff}.sp.fit{background:#1f3a35}.sp.new{animation:pop .4s steps(5)}
+.lk{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:6px 0;border-top:2px solid var(--p2)}.lk p{grid-column:1/-1;color:var(--dim)}.lk p.on{color:var(--ink)}.lk .d{color:var(--e);letter-spacing:3px;text-align:right}
+#gh{position:fixed;width:72px;height:72px;pointer-events:none;z-index:9;display:none}
+</style>
+<aside id="side"><section class="pn" style="--c:var(--gold)"><div id="card"></div></section>
+<section class="pn" style="--c:var(--bl)"><h2 style="margin-bottom:8px">SPARES IN THE HOLD: <span id="hn"></span></h2><div id="hold"></div></section>
+<section class="pn" style="--c:var(--vi)"><h2 style="margin-bottom:6px">PARTS THAT TEAM UP</h2><div id="links"></div></section></aside></main><canvas id="gh" width="24" height="24"></canvas>
+<script>{
+const $=s=>document.querySelector(s),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* ---- data: teams, 12 slots, sample parts ---- */
+const T={storm:{n:'STORM',c:'#73eff7',two:'Your first lance shot each fight fires twice.',three:'Every lance hit refills your weakest shield a little.'},
+ ember:{n:'EMBER',c:'#ef7d57',two:'Burning lasts 2 more turns.',three:'Burning ships can\'t repair or rebuild screens.'},
+ ghost:{n:'GHOST',c:'#b3a7ff',two:'After a dodge, your next shot can\'t miss.',three:'The Rearguard loses you after every fight you win.'},
+ wall:{n:'BULWARK',c:'#a7f070',two:'Bracing also mends 6 hull.',three:'A braced hit is thrown back at them.'},
+ std:{n:'STANDARD',c:'#94b0c2'}};
+const CH={propulsion:['#ffcd75','PROPULSION'],shields:['#94b0c2','SHIELDS'],sensors:['#73eff7','SENSORS'],weapons:['#f0506e','WEAPONS']};
+/* x,y: where it sits on the ship, 0..1 of the hull picture */
+const SL=[['drive','DRIVE',.05,.5,'propulsion'],['thr','THRUSTERS',.25,.055,'propulsion'],['shield','SHIELDS',.43,.5,'shields'],['w1','WEAPON 1',.555,.06,'weapons'],['w3','WEAPON 3',.68,.27,'weapons'],['sens','SENSORS',.93,.5,'sensors'],
+ ['react','REACTOR',.165,.5,null],['bay','CARGO BAY',.295,.5,null],['w2','WEAPON 2',.555,.94,'weapons'],['hull','PLATING',.625,.5,'shields'],['w4','WEAPON 4',.715,.73,'weapons'],['sick','SICKBAY',.815,.5,null]].map((a,i)=>({id:a[0],n:a[1],x:a[2],y:a[3],ch:a[4],i,k:a[0][0]==='w'?'w':a[0]}));
+const P={
+ lance:['w','std','LANCE ARRAY','A steady beam. Strips screens.',{Lance:36},[['Held charge','Skip a turn and the next shot hits 50% harder.'],['Hot lens','Best at every range, not only Long.']]],
+ torp:['w','std','TORPEDO TUBE','Slow and heavy. Best on bare hull.',{Torpedo:44},[['Two tubes','Fire two at once, then reload longer.'],['Hard nose','Ignores half their armour.']]],
+ arc:['w','storm','ARC LANCE','Hits jump: half the damage lands on their screen too.',{Lance:32},[['Long arc','The jump lands even if the shot misses.'],['Live wire','A broken screen stays down 2 more turns.']]],
+ burn:['w','ember','BURNER TUBE','Sets the hull on fire: 8 damage a turn for 3 turns.',{Torpedo:30},[['Sticky fire','Fires can stack twice.'],['Flash','The first hit also blinds them for a turn.']]],
+ needle:['w','ghost','NEEDLE LANCE','Always fires first, whoever is faster.',{Lance:28},[['Thread','Goes through a screen untouched.'],['Quiet shot','Doesn\'t end your dodge.']]],
+ rstd:['react','std','STANDARD REACTOR','Overcharge once a fight.',{},[['Second wind','Overcharge twice a fight.'],['Smooth feed','Overcharge lasts a turn longer.']]],
+ rstorm:['react','storm','SURGE REACTOR','When a shield breaks, every lance is ready at once.',{},[['Backlash','It also shocks them for 15.'],['Low trigger','Works when a shield drops under a quarter.']]],
+ remb:['react','ember','FURNACE REACTOR','Overcharged shots start fires.',{Lance:4},[['Stoked','Overcharge twice a fight.'],['White heat','Those fires burn twice as hot.']]],
+ sstd:['shield','std','STANDARD SHIELDS','Mend a little each turn.',{Shields:60},[['Quick mend','Mend twice as fast on the bow.'],['Last light','A broken side comes back at a quarter.']]],
+ sstorm:['shield','storm','STORM SHIELDS','Being hit charges your lances.',{Shields:55},[['Capacitor','Charge carries into the next fight.'],['Ground','Lance fire at you does a quarter less.']]],
+ swall:['shield','wall','BULWARK SHIELDS','The first hit of every fight does nothing.',{Shields:75},[['Twice','The first two hits do nothing.'],['Deep brace','A brace covers two sides.']]],
+ dstd:['drive','std','STANDARD DRIVE','Gets you there.',{'Fold fuel':10},[['Lean burn','Folds cost a fifth less.'],['Hard start','You act first on turn 1.']]],
+ dgh:['drive','ghost','QUIET DRIVE','Threat rises a third slower while you fold.',{'Fold fuel':12},[['Silent','The first fold of a sector adds no threat.'],['Cold trail','The Rearguard needs one more turn to reach you.']]],
+ demb:['drive','ember','TORCH DRIVE','Pull away in a fight and your wake burns them.',{'Fold fuel':11},[['Wide wake','Works when you close in too.'],['Afterburn','You act first after moving.']]],
+ tstd:['thr','std','STANDARD THRUSTERS','A fair chance to dodge.',{Dodge:14},[['Nimble','Changing range is free once a fight.'],['Sure step','One guaranteed dodge a fight.']]],
+ tgh:['thr','ghost','VECTOR THRUSTERS','Changing range also dodges the next lance.',{Dodge:18},[['Spin','Dodges torpedoes as well.'],['Free turn','Changing range costs no action once a fight.']]],
+ hstd:['hull','std','STANDARD PLATING','Honest steel.',{Hull:200},[['Thicker','40 more hull.'],['Spall liner','Parts are knocked out half as often.']]],
+ hwall:['hull','wall','LAYERED PLATING','No single hit can take more than a fifth of your hull.',{Hull:200},[['Shrug','Hits under 8 do nothing.'],['Give back','Broadsides cost them 10.']]],
+ nstd:['sens','std','STANDARD ARRAY','A scan shows where they\'ll aim.',{'Scan turns':2},[['Long look','See one more turn ahead.'],['Wide ears','Nearby places arrive named.']]],
+ ngh:['sens','ghost','DECOY ARRAY','Their first shot each fight goes for a decoy.',{'Scan turns':2},[['Second decoy','Another at half hull.'],['Bait','Attacking the decoy costs them a turn.']]],
+ bstd:['bay','std','CARGO BAY','Room for six spares.',{},[['Racks','Two more spares.'],['Sharp eye','Wrecks show one more choice.']]],
+ kstd:['sick','std','SICKBAY','One part mended free each sector.',{},[['Second shift','Two parts a sector.'],['Steady hands','Officers are hurt half as often.']]],
+ kwall:['sick','wall','FIELD WORKSHOP','A part knocked out in a fight comes back 2 turns later.',{},[['Spare hands','Back in 1 turn.'],['Patch hull','Mend 10 hull after each fight.']]]};
+const START={drive:'dstd',thr:'tstd',shield:'sstd',w1:'lance',w2:'torp',sens:'nstd',react:'rstd',bay:'bstd',hull:'hstd',sick:'kstd'};
+const fresh=()=>({fit:Object.fromEntries(Object.entries(START).map(([s,p])=>[s,{p,xp:0,up:null}])),hold:['sstorm','arc','burn','swall','dgh'].map(p=>({p,xp:0,up:null})),sal:24,hp:200,off:{},pw:{propulsion:25,shields:25,sensors:25,weapons:25},open:['w1','w2','w3']});
+let S=fresh(),sel='shield',pick=null,busy=0;
+const nm=f=>P[f.p][2],tm=f=>T[P[f.p][1]],slot=id=>SL.find(s=>s.id===id),fits=(f,s)=>P[f.p][0]===s.k&&(s.k!=='w'||S.open.includes(s.id));
+const teams=()=>{const o={};for(const s of SL){const f=S.fit[s.id];if(f&&!S.off[s.id]&&P[f.p][1]!=='std')(o[P[f.p][1]]=o[P[f.p][1]]||[]).push(s.id)}return o};
+/* ---- icons: drawn in code, 24 by 24, outlined ---- */
+const IC={};
+function icon(p){if(IC[p])return IC[p];const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d'),k=P[p][0],t=P[p][1],C=T[t].c,R=(a,b,w,h,f)=>{x.fillStyle=f;x.fillRect(a,b,w,h)},A='#566c86',B='#94b0c2',W='#e8f0f4',D='#333c57';
+ const disc=(cx,cy,r,f)=>{x.fillStyle=f;for(let j=-r;j<=r;j++){const w=Math.floor(Math.sqrt(r*r-j*j+r*.6));x.fillRect(cx-w,cy+j,w*2+1,1)}};
+ if(k==='w'){const tube=p==='torp'||p==='burn';
+  if(tube){R(2,7,14,10,A);R(2,7,14,2,B);R(2,15,14,2,D);R(5,7,2,10,D);R(16,8,2,8,D);R(18,9,3,6,p==='burn'?'#ef7d57':'#c8d4dc');R(21,10,1,4,p==='burn'?'#ffe08a':W);R(8,4,5,3,B);if(p==='burn'){R(9,10,5,3,'#ef7d57');R(10,9,2,2,'#ffcd75')}else R(9,11,5,2,'#ffcd75')}
+  else{R(2,8,8,9,A);R(2,8,8,2,B);R(2,15,8,2,D);R(5,5,4,3,B);R(10,10,p==='needle'?12:9,p==='needle'?2:4,B);R(10,10,p==='needle'?12:9,1,W);
+   if(p==='arc'){R(18,6,3,3,C);R(18,15,3,3,C);R(20,8,2,8,'#fff');R(12,7,2,3,C);R(15,14,2,3,C)}else if(p==='needle'){R(21,9,2,4,C);R(12,13,6,1,C)}else R(19,10,3,4,'#41a6f6');R(4,11,3,3,C==='#94b0c2'?'#41a6f6':C)}}
+ else if(k==='react'){R(4,2,16,3,A);R(4,19,16,3,A);R(4,2,16,1,B);R(6,5,2,14,D);R(16,5,2,14,D);disc(12,12,6,D);disc(12,12,4,p==='rstd'?'#41a6f6':C);disc(12,12,2,'#fff');if(p==='rstorm'){R(3,8,2,3,C);R(5,11,2,3,C);R(19,8,2,3,C);R(17,11,2,3,C)}if(p==='remb'){R(9,3,2,3,'#ffcd75');R(13,3,2,3,'#ffcd75');R(8,18,8,2,'#ef7d57')}}
+ else if(k==='shield'){const g=p==='sstd'?'#41a6f6':C;for(let i=0;i<(p==='swall'?3:2);i++){const r=10-i*4;for(let a=-1.15;a<1.15;a+=.05)R(Math.round(7+Math.cos(a)*r*1.3),Math.round(12+Math.sin(a)*r),2,2,i?B:g)}R(2,8,6,9,A);R(2,8,6,2,B);R(4,11,2,3,g);if(p==='sstorm'){R(11,9,2,3,'#fff');R(10,12,4,1,'#fff');R(11,13,2,3,'#fff')}}
+ else if(k==='drive'){R(12,5,9,14,A);R(12,5,9,2,B);R(15,7,2,12,D);R(8,7,4,10,B);R(5,6,3,12,A);const g=p==='dstd'?'#41a6f6':C;R(2,8,3,8,g);R(1,10,2,4,'#fff');if(p==='demb')R(0,9,1,6,'#ffcd75');if(p==='dgh'){R(13,9,7,1,C);R(13,14,7,1,C)}}
+ else if(k==='thr'){R(8,9,8,7,A);R(8,9,8,2,B);const g=p==='tstd'?'#ffcd75':C;R(10,3,4,6,B);R(10,1,4,2,g);R(10,16,4,5,B);R(10,21,4,2,g);if(p==='tgh'){R(3,10,5,4,B);R(1,10,2,4,g);R(16,10,5,4,B);R(21,10,2,4,g)}else R(11,11,2,3,g)}
+ else if(k==='hull'){const w=p==='hwall';for(let i=0;i<(w?3:2);i++){const o=i*4;R(2+o,3+o,13,11,i%2?B:A);R(2+o,3+o,13,1,W);R(2+o,13+o,13,1,D);R(4+o,5+o,1,1,W);R(12+o,5+o,1,1,W);if(w&&i===2){R(12,14,6,4,C);R(14,12,2,8,C)}}}
+ else if(k==='sens'){R(9,16,6,5,A);R(6,20,12,2,D);R(11,11,2,5,B);const g=p==='nstd'?'#41a6f6':C;for(let i=0;i<8;i++)R(3+i*2,4+Math.round(Math.sin(i/7*3.14)*7),3,3,i%2?B:W);R(11,3,2,7,B);disc(12,3,1,g);if(p==='ngh'){R(1,1,4,3,C);R(19,1,4,3,C);R(2,2,2,1,'#fff');R(20,2,2,1,'#fff')}}
+ else if(k==='bay'){R(3,8,11,11,'#a7794a');R(3,8,11,2,'#d6a56a');R(8,8,2,11,'#6e4b2c');R(13,4,8,8,B);R(13,4,8,2,W);R(16,4,2,8,A);R(14,13,7,6,'#41a6f6');R(14,13,7,1,W)}
+ else{const g=p==='kstd'?'#f0506e':C;R(3,4,18,16,W);R(3,18,18,2,B);R(10,6,4,12,g);R(6,10,12,4,g);if(p==='kwall'){R(2,2,3,3,A);R(19,2,3,3,A);R(2,19,3,3,A);R(19,19,3,3,A)}}
+ const d=x.getImageData(0,0,24,24),a=(i,j)=>i>=0&&j>=0&&i<24&&j<24&&d.data[(j*24+i)*4+3]>0,o=[];for(let j=0;j<24;j++)for(let i=0;i<24;i++)if(!a(i,j)&&(a(i-1,j)||a(i+1,j)||a(i,j-1)||a(i,j+1)))o.push([i,j]);o.forEach(q=>R(q[0],q[1],1,1,'#0a0c1a'));return IC[p]=c}
+const pic=p=>{const c=document.createElement('canvas');c.width=c.height=24;c.getContext('2d').drawImage(icon(p),0,0);c.setAttribute('aria-hidden','true');return c};
+/* ---- sound ---- */
+let AC=null,snd=true;const tone=(f,t=0,d=.08,ty='square',v=.05,f2)=>{if(!snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+t+.01;o.type=ty;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0004,n+d);o.connect(g).connect(AC.destination);o.start(n);o.stop(n+d+.02)}catch(e){}};
+/* ---- the stage ---- */
+const cv=$('#cv'),x=cv.getContext('2d'),ship=new Image;ship.src='data:image/png;base64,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';const SX=25,SY=71;let SW=430,SH=128;ship.onload=()=>{SW=ship.width;SH=ship.height};
+const pos=s=>[Math.round(SX+s.x*SW),Math.round(SY+s.y*SH)],top=s=>s.i<6,tile=s=>[Math.round((.6+(s.i%6)*16.62+7.8)*4.8),top(s)?27:243];
+const lead=s=>{const a=tile(s),b=pos(s),y0=top(s)?56:214,m=top(s)?61+(s.i%3)*2:209-(s.i%3)*2;return[[a[0],y0],[a[0],m],[b[0],m],[b[0],b[1]]]};
+const along=(L,q)=>{let n=0;const D=[];for(let i=1;i<L.length;i++){const d=Math.abs(L[i][0]-L[i-1][0])+Math.abs(L[i][1]-L[i-1][1]);D.push(d);n+=d}let r=q*n;for(let i=0;i<D.length;i++){if(r<=D[i]||i===D.length-1){const k=D[i]?Math.min(1,r/D[i]):1;return[L[i][0]+(L[i+1][0]-L[i][0])*k,L[i][1]+(L[i+1][1]-L[i][1])*k]}r-=D[i]}return L[0]};
+let parts=[],anim=null,shake=0,links={},linkT={},clock=0,last=0;const stars=[...Array(90)].map((_,i)=>[(i*137.5)%480,(i*71.3)%270,i%3]);
+const spark=(p,n,cs,v)=>{if(RM)n=0;for(let i=0;i<n;i++){const a=Math.random()*6.28,s=(.3+Math.random())*v;parts.push({x:p[0],y:p[1],vx:Math.cos(a)*s,vy:Math.sin(a)*s-10,g:90,l:.3+Math.random()*.5,t:0,c:cs[i%cs.length],z:i%3?1:2})}};
+const px=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),w,h)};
+function poly(L,c,w=1){for(let i=1;i<L.length;i++){const a=L[i-1],b=L[i];px(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(a[0]-b[0])+w,Math.abs(a[1]-b[1])+w,c)}}
+function route(s){const r=pos(slot('react')),b=pos(s),o=s.ch?[-9,-3,3,9][Object.keys(CH).indexOf(s.ch)]:0;return[[r[0],r[1]+o],[b[0],r[1]+o],[b[0],b[1]]]}
+function draw(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;clock+=dt;const t=clock;
+ x.setTransform(1,0,0,1,0,0);x.fillStyle='#070a16';x.fillRect(0,0,480,270);stars.forEach(s=>{if(!RM)s[0]=(s[0]-dt*(2+s[2]*3)+480)%480;px(s[0],s[1],1,1,['#29366f','#566c86','#94b0c2'][s[2]])});
+ if(shake>0&&!RM){shake-=dt;x.translate(Math.round((Math.random()*2-1)*shake*14),Math.round((Math.random()*2-1)*shake*14))}
+ const fd=S.fit.drive,dc=!fd||S.off.drive?null:fd.p==='dstd'?'#41a6f6':tm(fd).c,pp=S.pw.propulsion/100;
+ /* engine fire takes the drive's colour, and grows with power */
+ if(dc)[[.0,.055,1],[.0,.945,1],[.0,.5,1.5]].forEach((e,i)=>{const n=Math.round((5+pp*26)*e[2]*(RM?1:.85+Math.random()*.3));for(let k=0;k<n;k++){const w=Math.max(1,Math.round((1-k/n)*4*e[2]));px(SX+e[0]*SW-k,SY+e[1]*SH-w/2,1,w,k<n*.3?'#fff':dc)}});
+ if(ship.complete)x.drawImage(ship,SX,SY);
+ /* plating shows on the hull */
+ if(S.fit.hull&&S.fit.hull.p==='hwall'){for(let i=0;i<9;i++){const a=SX+SW*(.09+i*.075);if(a>SX+SW*.5&&a<SX+SW*.57)continue;px(a,SY+SH*.35,SW*.06,2,'#a7f070');px(a,SY+SH*.64,SW*.06,2,'#5fa845')}}
+ /* power lines */
+ SL.forEach(s=>{const f=S.fit[s.id];if(!f||s.id==='react')return;const L=route(s),v=s.ch?S.pw[s.ch]:25,c=s.ch?CH[s.ch][0]:'#ffcd75',on=!S.off[s.id]&&!S.off.react;poly(L,'#0a0c1a',3);poly(L.map(q=>[q[0]+1,q[1]+1]),on?c+'66':'#333c57',1);if(on){const n=1+Math.floor(v/14);for(let i=0;i<n;i++){const q=along(L,((RM?0:t*(.15+v/90))+i/n)%1);px(q[0],q[1],3,3,c);px(q[0]+1,q[1]+1,1,1,'#fff')}}});
+ /* callouts, bays, parts */
+ SL.forEach(s=>{const f=S.fit[s.id],b=pos(s),L=lead(s),lock=s.k==='w'&&!S.open.includes(s.id),me=sel===s.id;poly(L,lock?'#1c2340':me?'#fff':pick!=null&&S.hold[pick]&&fits(S.hold[pick],s)?'#a7f070':'#41557a');if(lock)return;
+  const A=anim&&anim.s===s?anim:null,open=A?Math.min(1,A.t/.2)*(A.t>1.0?Math.max(0,1-(A.t-1)/.2):1):0,team=f?tm(f).c:'#566c86';
+  px(b[0]-15,b[1]-14,31,29,'#0a0c1a');px(b[0]-14,b[1]-13,29,27,S.off[s.id]?'#4a1626':me?'#29366f':'#141a33');[[-14,-13,29,1],[-14,13,29,1],[-14,-13,1,27],[14,-13,1,27]].forEach(q=>px(b[0]+q[0],b[1]+q[1],q[2],q[3],me?'#fff':f&&f.up!=null?'#ffcd75':team));
+  if(open){const o=Math.round(open*5);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(q=>px(b[0]+q[0]*(14+o)-2,b[1]+q[1]*(13+o)-2,5,5,'#ffcd75'))}
+  if(!A&&f){x.globalAlpha=S.off[s.id]?.45:1;x.drawImage(icon(f.p),b[0]-12,b[1]-12);x.globalAlpha=1;
+   if(S.off[s.id]&&Math.random()<.12)spark(b,3,['#ffcd75','#fff','#f0506e'],50);
+   if(f.up!=null&&!RM&&Math.floor(t*3+s.i)%5===0)px(b[0]-12+((s.i*7+Math.floor(t*3)*5)%24),b[1]-11+((s.i*5+Math.floor(t*3)*7)%22),2,2,'#ffe08a')}});
+ /* weapons 1 to 4 show barrels past the ring; shields show their field */
+ const sf=S.fit.shield;if(sf&&!S.off.shield){const c=sf.p==='sstd'?'#41a6f6':tm(sf).c,p=S.pw.shields/100;for(let a=0;a<6.28;a+=.045){if(((Math.floor(a*9)+Math.floor(RM?0:t*4))%5)<1+p*5){x.globalAlpha=.25+p*.6;px(SX+SW/2+Math.cos(a)*(SW/2+15),SY+SH/2+Math.sin(a)*(SH/2+13),sf.p==='swall'?3:2,sf.p==='swall'?3:2,c)}}x.globalAlpha=1}
+ /* team links */
+ for(const k in links){const I=links[k];if(I.length<2)continue;const age=t-(linkT[k]||-9),c=T[k].c;for(let i=1;i<I.length;i++){const a=pos(slot(I[i-1])),b=pos(slot(I[i])),n=26,m=RM?1:Math.min(1,age/.5);for(let j=0;j<n*m;j++){const q=j/n,h=Math.sin(q*3.14)*-26,z=RM?0:Math.sin(q*19+Math.floor(t*14)*2.1)*(age<1?5:2),X=a[0]+(b[0]-a[0])*q,Y=a[1]+(b[1]-a[1])*q+h+z;px(X,Y,age<1?4:2,2,(j+Math.floor(t*16))%6?c:'#fff')}}}
+ if(anim)step(dt);
+ parts=parts.filter(p=>(p.t+=dt)<p.l);parts.forEach(p=>{if(p.ring){const r=p.t/p.l*34;for(let a=0;a<6.28;a+=.16)px(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r,2,2,p.c);return}p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;px(p.x,p.y,p.z,p.z,p.c)});
+ requestAnimationFrame(draw)}
+/* the swap: clamps open, old part up the line, new part down, clunk, power arrives */
+function step(dt){const A=anim,b=pos(A.s),L=lead(A.s),was=A.t;A.t+=dt;const t=A.t,hit=q=>was<q&&t>=q;
+ if(hit(.02)){tone(180,0,.05);tone(140,.06,.05)}if(hit(.2)){if(A.old)tone(300,0,.25,'sawtooth',.02,700);spark(b,6,['#94b0c2'],40)}
+ if(A.old&&t>.15&&t<.55){const q=along(L,1-(t-.15)/.4);x.drawImage(icon(A.old.p),q[0]-12,q[1]-12)}
+ if(t>.5&&t<.95){const k=((t-.5)/.45)**2,q=along(L,k);x.drawImage(icon(A.f.p),q[0]-12,q[1]-12);if(hit(.5))tone(700,0,.4,'triangle',.04,160)}
+ if(t>=.95){x.globalAlpha=t<1.45?.55+.45*(Math.floor(t*20)%2):1;x.drawImage(icon(A.f.p),b[0]-12,b[1]-12);x.globalAlpha=1;if(t<1.06)px(b[0]-14,b[1]-13,29,27,'#fff')}
+ if(hit(.95)){shake=.28;tone(90,0,.22,'square',.12,40);tone(1200,0,.04,'square',.04);spark(b,34,['#fff','#ffcd75','#ef7d57',tm(A.f).c],110);if(!RM)parts.push({ring:1,x:b[0],y:b[1],t:0,l:.4,c:tm(A.f).c})}
+ if(t>1.05&&t<1.5&&A.s.id!=='react'){const R=route(A.s),k=(t-1.05)/.4;for(let i=0;i<7;i++){const q=along(R,Math.max(0,Math.min(1,k-i*.03)));px(q[0]-2,q[1]-2,6,6,i?tm(A.f).c:'#fff')}}
+ if(hit(1.5)){[523,659,784].forEach((f,i)=>tone(f,i*.06,.1));spark(b,12,[tm(A.f).c,'#fff'],60);anim=null;busy=0;settle(A)}}
+function settle(A){const old=links;links=teams();for(const k in links){const n=links[k].length,o=(old[k]||[]).length;if(n>=2&&n>o&&n<=3){linkT[k]=clock;[392,523,659,784,1047].forEach((f,i)=>tone(f,.1+i*.07,.14,'square',.05));banner(T[k].n+(n===2?' LINK':' FULL SET'),n===2?T[k].two:T[k].three,T[k].c)}}
+ paint();if(A){const e=$('[data-s="'+A.s.id+'"]');e&&e.classList.add('pop')}}
+function banner(a,b,c){const e=$('#ban');e.className='';e.textContent=a;e.style.color=c;e.append(el('small','',b));void e.offsetWidth;e.className='go'}
+function fit(i,s){const f=S.hold[i];if(busy||!f||!fits(f,s)||S.off[s.id])return;busy=1;const old=S.fit[s.id]||null;S.hold.splice(i,1);sel=s.id;pick=null;S.fit[s.id]=f;if(old)S.hold.push(old);anim={s,f,old,t:0};if(RM){anim=null;busy=0;settle({s})}else paint()}
+/* ---- panels ---- */
+const lvl=f=>f.up!=null?'Upgraded: '+P[f.p][5][f.up][0]:'Earns an upgrade by doing its job in fights.';
+function pt(f,tag,cls){const d=el('div','pt '+(cls||''));d.style.setProperty('--e',tm(f).c);d.append(pic(f.p));const b=el('div');if(tag)b.append(el('i','',tag));b.append(el('h3','',nm(f)),el('p','',P[f.p][3]));if(f.up!=null)b.append(el('p','',P[f.p][5][f.up][1]));b.append(el('i','',tm(f).n));d.append(b);return d}
+const NUM=()=>{const o={};for(const s in S.fit)if(!S.off[s]){const n=P[S.fit[s].p][4];for(const k in n)o[k]=(o[k]||0)+n[k]}return o};
+function card(){const c=$('#card');c.replaceChildren();const s=slot(sel),f=S.fit[sel],n=pick!=null?S.hold[pick]:null;
+ if(n){let to=fits(n,s)?s:SL.find(q=>fits(n,q)&&!S.fit[q.id])||SL.find(q=>fits(n,q));const cur=to&&S.fit[to.id];c.append(el('h2','',to?to.n+(cur?': SWAP?':': EMPTY SLOT'):'NO SLOT'));if(cur)c.append(pt(cur,'Now'));c.append(pt(n,cur?'Swap to':'Fit','new'));
+  const a=P[n.p][4],b=cur?P[cur.p][4]:{},m=el('div','nm');[...new Set([...Object.keys(b),...Object.keys(a)])].forEach(k=>{const p=b[k]||0,q=a[k]||0;if(p===q)return;const e=el('span','',k+' '+p+' → ');const g=el('b',(k==='Fold fuel'?q>p:q<p)?'w':'',q);e.append(g);m.append(e)});if(m.children.length)c.append(m);
+  const k=P[n.p][1];if(k!=='std'){const now=(teams()[k]||[]).filter(i=>!to||i!==to.id).length+1;if(now===2||now===3){const e=el('p','','Completes '+T[k].n+' ('+now+'): '+(now===2?T[k].two:T[k].three));e.style.color=T[k].c;c.append(e)}}
+  const b1=el('button','',S.off[to.id]?'REPAIR THE OLD PART FIRST':'FIT IT');b1.id='go';b1.style.cssText='background:#ffcd75;font-size:18px';b1.disabled=!!S.off[to.id]||busy;b1.onclick=()=>fit(pick,to);const b2=el('button','','CANCEL');b2.onclick=()=>{pick=null;paint()};c.append(b1,b2);return}
+ c.append(el('h2','',s.n));if(!f){c.append(el('p','','Empty. Pick a weapon from the hold to fill it.'));return}
+ c.append(pt(f));if(S.off[sel]){c.append(Object.assign(el('p','','Knocked out. It does nothing until it is repaired.'),{style:'color:#f0506e'}));const b=el('button','','REPAIR: 6 SALVAGE');b.style.background='#f0506e';b.disabled=S.sal<6;b.onclick=()=>{S.sal-=6;delete S.off[sel];spark(pos(s),24,['#a7f070','#fff'],70);tone(300,0,.1);tone(450,.1,.1);tone(600,.2,.16);settle({s})};c.append(b);return}
+ if(f.xp>=2&&f.up==null){c.append(el('p','','It has earned an upgrade. Pick one:'));P[f.p][5].forEach((u,i)=>{const b=el('button');b.style.cssText='background:#ffcd75;text-align:left';b.append(u[0].toUpperCase(),Object.assign(el('div','',u[1]),{style:'font:18px/1.1 VT323,monospace'}));b.onclick=()=>{f.up=i;spark(pos(s),40,['#ffe08a','#ffcd75','#fff'],100);if(!RM)parts.push({ring:1,x:pos(s)[0],y:pos(s)[1],t:0,l:.5,c:'#ffcd75'});[523,659,784,1047].forEach((q,j)=>tone(q,j*.08,.14));banner(u[0].toUpperCase(),u[1],'#ffcd75');settle({s})};c.append(b)})}
+ else c.append(Object.assign(el('p','',lvl(f)),{style:'color:#a9c0cf'}));
+ const N=S.hold.filter(h=>fits(h,s)).length;c.append(el('p','',N?N+(N>1?' spares fit':' spare fits')+' here.':'No spares fit here.'))}
+function paint(){$('#r-h').textContent=S.hp;$('#r-s').textContent=S.sal;const h=$('#slots'),n=pick!=null?S.hold[pick]:null,fo=document.activeElement&&document.activeElement.dataset.s,fh=document.activeElement&&document.activeElement.dataset.h;h.replaceChildren();
+ SL.forEach(s=>{const f=S.fit[s.id],lock=s.k==='w'&&!S.open.includes(s.id),b=el('button','sl'+(lock?' lock':'')+(sel===s.id&&!n?' on':'')+(n?(fits(n,s)?' can':' no'):'')+(S.off[s.id]?' bad':'')+(f&&f.xp>=2&&f.up==null?' up':''));b.dataset.s=s.id;b.style.left=.6+(s.i%6)*16.62+'%';b.style.top=top(s)?'0.4%':'79.1%';if(f&&!S.off[s.id])b.style.setProperty('--e',tm(f).c);
+  if(f)b.append(pic(f.p));b.append(el('span','',f?nm(f):lock?'LOCKED':'EMPTY'),el('small','',S.off[s.id]?'KNOCKED OUT':lock?'SECTOR 2 GATE':s.n));b.disabled=lock;b.onclick=()=>{if(pick!=null&&fits(S.hold[pick],s)){fit(pick,s);return}pick=null;sel=s.id;tone(520,0,.04);paint()};h.append(b);if(fo===s.id)b.focus()});
+ const H=$('#hold');H.replaceChildren();$('#hn').textContent=S.hold.length;
+ S.hold.forEach((f,i)=>{const b=el('button','sp'+(pick===i?' on':fits(f,slot(sel))&&!n?' fit':'')+(f.nw?' new':''));f.nw=0;b.dataset.h=i;b.style.setProperty('--e',tm(f).c);b.append(pic(f.p),el('span','',nm(f)));b.onclick=()=>{if(dragged){dragged=0;return}pick=pick===i?null:i;tone(640,0,.04);paint()};b.onpointerdown=e=>grab(e,i);H.append(b);if(fh===String(i))b.focus()});
+ if(!S.hold.length)H.append(Object.assign(el('p','','Empty.'),{style:'grid-column:1/-1'}));
+ const L=$('#links'),t=teams();L.replaceChildren();Object.keys(T).filter(k=>k!=='std').forEach(k=>{const c=Math.min(3,(t[k]||[]).length),d=el('div','lk');d.style.setProperty('--e',T[k].c);d.append(Object.assign(el('span','sk',T[k].n),{style:'font-size:14px;color:'+T[k].c}),el('span','d','■'.repeat(c)+'□'.repeat(3-c)),el('p',c>1?'on':'','2: '+T[k].two),el('p',c>2?'on':'','3: '+T[k].three));L.append(d)});
+ $('#hint').textContent=n?'Green slots take the '+nm(n)+'. Click one, or press Fit it.':'Pick a slot, or drag a spare onto the ship.';card()}
+/* drag a spare onto a slot */
+let dragged=0,dr=null;function grab(e,i){if(busy||e.button)return;dr={i,x:e.clientX,y:e.clientY,on:0}}
+addEventListener('pointermove',e=>{if(!dr)return;if(!dr.on&&Math.hypot(e.clientX-dr.x,e.clientY-dr.y)>8){dr.on=1;pick=dr.i;const g=$('#gh');g.getContext('2d').clearRect(0,0,24,24);g.getContext('2d').drawImage(icon(S.hold[dr.i].p),0,0);g.style.display='block';paint()}if(dr.on){const g=$('#gh');g.style.left=e.clientX-36+'px';g.style.top=e.clientY-36+'px'}});
+const drop=e=>{if(!dr)return;const d=dr;dr=null;$('#gh').style.display='none';if(!d.on)return;dragged=1;setTimeout(()=>dragged=0,60);const u=document.elementsFromPoint(e.clientX,e.clientY).map(q=>q.closest&&q.closest('[data-s]')).find(Boolean);let s=u&&slot(u.dataset.s);
+ if(!s){const r=cv.getBoundingClientRect(),X=(e.clientX-r.left)/r.width*480,Y=(e.clientY-r.top)/r.height*270;s=SL.find(q=>{const p=pos(q);return Math.abs(p[0]-X)<20&&Math.abs(p[1]-Y)<20})}
+ if(s&&fits(S.hold[d.i],s))fit(d.i,s);else{pick=null;tone(120,0,.15);paint()}};addEventListener('pointerup',drop);addEventListener('pointercancel',()=>{dr=null;$('#gh').style.display='none'});
+cv.onclick=e=>{const r=cv.getBoundingClientRect(),X=(e.clientX-r.left)/r.width*480,Y=(e.clientY-r.top)/r.height*270,s=SL.find(q=>{const p=pos(q);return Math.abs(p[0]-X)<16&&Math.abs(p[1]-Y)<16});if(s)$('[data-s="'+s.id+'"]').click()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&pick!=null){pick=null;paint()}});
+/* power */
+const PW=$('#pow'),setP=()=>Object.keys(CH).forEach(k=>{$('#p-'+k).value=S.pw[k];$('#v-'+k).textContent=S.pw[k]});
+Object.keys(CH).forEach(k=>{const l=el('label','',CH[k][1]);l.style.setProperty('--k',CH[k][0]);const v=el('span');v.id='v-'+k;const i=el('input');i.type='range';i.min=0;i.max=60;i.id='p-'+k;i.oninput=()=>{const o=Object.keys(CH).filter(q=>q!==k);S.pw[k]=+i.value;let d=100-Object.values(S.pw).reduce((a,b)=>a+b,0),g=0;while(d&&g++<400){const q=o.filter(z=>d>0?S.pw[z]<60:S.pw[z]>0).sort((a,b)=>d>0?S.pw[a]-S.pw[b]:S.pw[b]-S.pw[a])[0];S.pw[q]+=Math.sign(d);d-=Math.sign(d)}setP()};l.append(v,i);PW.append(l)});
+[['BALANCED',[25,25,25,25]],['ATTACK',[20,20,10,50]],['DEFENCE',[20,50,10,20]],['SPEED',[50,20,20,10]],['SCAN',[20,15,50,15]]].forEach(p=>{const b=el('button','',p[0]);b.onclick=()=>{Object.keys(CH).forEach((k,i)=>S.pw[k]=p[1][i]);tone(330,0,.06);tone(495,.05,.08);setP()};$('#pre').append(b)});
+/* mockup buttons */
+$('#d-find').onclick=()=>{const own=[...S.hold,...Object.values(S.fit)].map(f=>f.p),pool=Object.keys(P).filter(p=>P[p][1]!=='std'&&!own.includes(p));if(!pool.length){$('#hint').textContent='You have found every sample part.';return}if(S.hold.length>=9){$('#hint').textContent='The hold is full.';return}const p=pool[Math.floor(Math.random()*pool.length)];S.hold.push({p,xp:0,up:null,nw:1});pick=null;tone(660,0,.06);tone(880,.07,.12);paint();$('#hint').textContent='Found: '+P[p][2]+'.'};
+$('#d-win').onclick=()=>{const c=Object.entries(S.fit).filter(([s,f])=>!S.off[s]&&f.up==null&&f.xp<2).sort((a,b)=>(P[a[1].p][1]==='std')-(P[b[1].p][1]==='std')||Math.random()-.5).slice(0,2);c.forEach(q=>q[1].xp=2);if(c[0]){sel=c[0][0];pick=null}S.sal+=5;[523,659,784].forEach((f,i)=>tone(f,i*.08,.1));paint();$('#hint').textContent=Object.values(S.fit).some(f=>f.xp>=2&&f.up==null)?'Won. The parts that did the work earned an upgrade.':'Won. +5 salvage. Every part is upgraded.'};
+$('#d-hit').onclick=()=>{if(busy)return;const c=SL.filter(s=>S.fit[s.id]&&!S.off[s.id]);S.hp=Math.max(10,S.hp-18);shake=.4;tone(70,0,.4,'sawtooth',.12,30);if(c.length>6){const s=c[Math.floor(Math.random()*c.length)];S.off[s.id]=1;sel=s.id;pick=null;spark(pos(s),40,['#f0506e','#ef7d57','#ffcd75'],120);links=teams();paint();$('#hint').textContent=s.n+' knocked out.'}else paint()};
+$('#d-snd').onclick=e=>{snd=!snd;e.target.textContent=snd?'SOUND ON':'SOUND OFF'};$('#d-res').onclick=()=>{if(busy)return;S=fresh();sel='shield';pick=null;links={};setP();paint()};
+const H=window.claude&&window.claude.hot,go=d=>{if(d&&d.S){S=d.S;sel=d.sel}links=teams();setP();paint();requestAnimationFrame(draw)};if(H&&H.snapshot)H.snapshot(()=>({S,sel}));if(H&&H.ready)H.ready(go);else go(H&&H.data);
+window.__m={S:()=>S,busy:()=>busy};
+}</script></body></html>
