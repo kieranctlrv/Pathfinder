@@ -49,7 +49,7 @@ function erNext(R){
 /* ---- what kind of ending this was ---- */
 function erKind(R){
   if(R.over==='won')return 'won';if((R.flags&&R.flags.abandoned)||/ABANDON/i.test(R.why||''))return 'abandoned';if(/STRAND|LUMITE/i.test(R.why||''))return 'stranded';
-  const N=R.endNote,L=R.lastFight;if((N&&N.result==='lost')||(L&&L.result==='lost')){const id=N?N.id:L.foe;return id==='kael'?'kael':(N?N.hunt!=null:L.hunt!=null&&L.hunt>=0)?'intercept':(N||L).guardian?'guardian':'contact';}
+  const N=R.endNote,L=R.lastFight;if((N&&N.result==='lost')||(L&&L.result==='lost')){const id=N?N.id:L.foe;return bossFoe(id)?'kael':(N?N.hunt!=null:L.hunt!=null&&L.hunt>=0)?'intercept':(N||L).guardian?'guardian':'contact';}
   return 'other';
 }
 /* closing passages. {foe} {sector} {turns} {ops} {med} {eng} fill from the Run. Losses always leave survivors: the crew record says who came home */
@@ -59,7 +59,7 @@ const ER_TEXT={
     'Nobody will write a song about losing to the {foe} in {sector}. That suits the crew. They would rather have another go than a song.'],
   guardian:['The gate in {sector} is still shut, and the {foe} is still sitting in front of it with some new holes. You can see both from the boats. Next time the crew would like to see that gate from the other side.',
     'The {foe} was put there to stop one ship, and it stopped one ship. {turns} turns. The gate crew watched the whole thing and, it turns out, were quietly on your side. They sent a tug for the boats.'],
-  intercept:['The Rearguard does one thing and does it patiently. It caught the Pathfinder in {sector} with the clock run down. The boats scattered in the dark, and the {foe} had no orders about boats, so it left.',
+  intercept:['{Hunter} does one thing and does it patiently. It caught the Pathfinder in {sector} with the clock run down. The boats scattered in the dark, and the {foe} had no orders about boats, so it left.',
     'You could hear them coming for most of a day. The {foe} closed the last of the distance in {sector}, and the Pathfinder turned to meet it, because somebody had to. The crew are cold, cross and accounted for.'],
   kael:['Five sectors. The Pathfinder went all the way to the Warden\'s own door and knocked. Idris Kael wrote it up as a victory. His gunners, who had counted the hits, wrote it up as something else. The next ship knows the way.',
     'Kael came out himself, which he had not planned on. It took him {turns} turns. When the boats passed under his guns he let them go by, and held the salute a little longer than the regulations ask.'],
@@ -76,16 +76,16 @@ const ER_ALL='All five officers came through. {med} would like it noted that thi
 function erFill(t,R){
   const N=R.endNote||{},L=R.lastFight||{},nm=(d,alt)=>{const o=r2Officer(d);return o&&o.alive?o.nm:alt;};
   const v={foe:N.foe||L.name||'enemy',sector:RM.SECTORS[clamp(R.sector,1,5)-1].name.replace(/^The /,'the '),turns:N.turns||L.turns||'a few',ops:nm('operations','The helm'),med:nm('medical','The Med Deck'),eng:nm('engineering','the engineer')};
-  return t.replace(/\{(\w+)\}/g,(m,k)=>v[k]!=null?v[k]:m);
+  return bt(t).replace(/\{(\w+)\}/g,(m,k)=>v[k]!=null?v[k]:m);
 }
 /* the event writers' closing lines: RunEvents.EPILOGUE = {win:[...], byStance:{...}, loss:{default, stranded, <enemy id>}}.
    Used where they fit this ending; anything they do not cover falls back to ER_TEXT */
 function erGiven(R,kind){
   try{
     const X=window.RunEvents,E=X&&X.EPILOGUE;if(!E)return null;const N=R.endNote||{},L=E.loss||E.lost||{},h=hashStr(R.seed+':epi:'+(R.secs||0));
-    const b=kind==='won'?E.win||E.won:kind==='stranded'?L.stranded:({contact:1,guardian:1,intercept:1,kael:1})[kind]?(Array.isArray(L)?L:L[N.id||(R.lastFight||{}).foe]||L.default):null;
+    const B=bossNow().epilogue,b=kind==='won'?B.win:kind==='kael'?B.loss:kind==='stranded'?L.stranded:({contact:1,guardian:1,intercept:1,kael:1})[kind]?(Array.isArray(L)?L:L[N.id||(R.lastFight||{}).foe]||L.default):null;
     if(!b||!b.length)return null;const out=[typeof b==='string'?b:b[h%b.length]];
-    if(kind==='won'&&E.byStance){const st=R.stance||{},top=Object.keys(st).sort((p,q)=>st[q]-st[p])[0];if(E.byStance[top])out.push(E.byStance[top]);}
+    if(kind==='won'&&B.byStance){const st=R.stance||{},top=Object.keys(st).sort((p,q)=>st[q]-st[p])[0];if(B.byStance[top])out.push(B.byStance[top]);}
     return typeof X.fill==='function'?out.map(t=>X.fill(t,d=>{const o=r2Officer(d);return o&&o.alive?o.nm:null;})):out;
   }catch(e){return null;}
 }
@@ -105,7 +105,7 @@ function erPassage(R){
 /* ---- the score, one plain line for each thing that paid ---- */
 function erScore(R){
   const rows=[],n=(k,one,many)=>k+' '+(k===1?one:many),add=(t,v)=>{if(v)rows.push([t,v]);};
-  add(n(R.sector-1,'sector','sectors')+' crossed',(R.sector-1)*100);add(n(R.stats.won,'fight','fights')+' won',R.stats.won*10);add('Data brought home',R.stats.dataEarned||0);if(R.over==='won')add('Kael beaten',300);
+  add(n(R.sector-1,'sector','sectors')+' crossed',(R.sector-1)*100);add(n(R.stats.won,'fight','fights')+' won',R.stats.won*10);add('Data brought home',R.stats.dataEarned||0);if(R.over==='won')add(bossNow().short+' beaten',300);
   add(R.ship.hull>=R.ship.hullMax?'Not a scratch on the hull':'Hull, '+Math.round(R.ship.hull)+' left of '+R.ship.hullMax,Math.round(R.ship.hull/4));
   add('Everything else',R.score-rows.reduce((a,x)=>a+x[1],0));return rows;
 }
@@ -133,9 +133,9 @@ function erBuild(R){
   const o=ER.el=el('div','er'+(won?' won':''));o.id='endrun';o.setAttribute('role','dialog');o.setAttribute('aria-label','End of the Run');
   o.innerHTML='<canvas class="er-cv" aria-hidden="true"></canvas><div class="er-in"><header class="er-top"><h1></h1><h2></h2><div class="er-say"></div></header><aside class="er-how"></aside><div class="er-route"></div><div class="er-cols"></div><div class="er-new"></div><div class="er-btn"></div></div>';
   const T=(b,tag,t,c)=>{const p=el(tag,c||'');p.textContent=t;b.appendChild(p);return p;},fought=!!({contact:1,guardian:1,intercept:1,kael:1})[kind]&&!!foe;
-  $('h1',o).textContent=won?'KAEL IS BEATEN':kind==='abandoned'?'THE VOYAGE IS ABANDONED':kind==='stranded'?'THE PATHFINDER IS STRANDED':'THE PATHFINDER IS LOST';
+  $('h1',o).textContent=won?bossU()+' IS BEATEN':kind==='abandoned'?'THE VOYAGE IS ABANDONED':kind==='stranded'?'THE PATHFINDER IS STRANDED':'THE PATHFINDER IS LOST';
   const at=(won?'Past the Sill, at the edge of known space':capUp(the(sec.name))+', passage '+Math.min(R.passage,erLen(R))+' of '+erLen(R))+'. Day '+r2ShipTime(R).day+'.';
-  $('h2',o).textContent=(!won&&fought?(kind==='kael'?'By Warden Idris Kael':kind==='intercept'?'Caught by the Rearguard: '+foe:kind==='guardian'?'At the gate, by the '+foe:'By a '+foe)+'. ':'')+at;
+  $('h2',o).textContent=(!won&&fought?(kind==='kael'?'By '+bossNow().name:kind==='intercept'?'Caught by '+bossNow().hunter+': '+foe:kind==='guardian'?'At the gate, by the '+foe:'By a '+foe)+'. ':'')+at;
   erPassage(R).forEach(t=>T($('.er-say',o),'p',t));
   /* the fight that decided it */
   const H=$('.er-how',o),tr=({stranded:1,abandoned:1,other:1})[kind]?[]:erTurns(R);
@@ -164,7 +164,7 @@ function erBuild(R){
   /* where next: one big answer, and the rest small */
   const bt=$('.er-btn',o),go1=(t,c,fn,cl)=>{const x=r2Btn(t,c,fn,false,cl);x.type='button';bt.appendChild(x);return x;},ship=lcShip(R.shipId);
   const first=go1(won?'FLY AGAIN':'GO AGAIN','orange',()=>r2NewRun(),'big er-go');if(lcShips().length>1)go1('CHANGE SHIP','peri',()=>r2Exit('new'));
-  go1(crewP().cm?'THE CREW: '+crewP().cm+' TO SPEND':'THE CREW','peri',()=>r2Exit('crew'));go1('SAME VOYAGE AGAIN','lav',()=>r2NewRun(R.seed));go1('LOOK ROUND THE SHIP','lav',()=>{R2.encHide=true;r2Render();});go1('MAIN MENU','lav',()=>r2Exit('main'));
+  go1(crewP().cm?'THE CREW: '+crewP().cm+' TO SPEND':'THE CREW','peri',()=>r2Exit('crew'));go1('SAME VOYAGE AGAIN','lav',()=>r2NewRun(R.seed,R.boss));go1('LOOK ROUND THE SHIP','lav',()=>{R2.encHide=true;r2Render();});go1('MAIN MENU','lav',()=>r2Exit('main'));
   document.body.appendChild(o);erFit(o);setTimeout(()=>{if(ER.el===o)first.focus({preventScroll:true});},60);
   const loop=n=>{if(ER.el!==o)return;try{erDraw($('.er-cv',o),n,R,kind);}catch(e){}if(!document.hidden)ER.last=n;ER.raf=requestAnimationFrame(loop);};ER.raf=requestAnimationFrame(loop);
 }

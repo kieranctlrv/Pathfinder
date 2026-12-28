@@ -22,6 +22,8 @@
     ],
     [
       "src/run/run-events.js",
+      "src/run/run-bosses.js",
+      "src/run/boss-kael.js",
       "src/run/run-map.js"
     ],
     [
@@ -36,6 +38,7 @@
       "src/station/home.js",
       "src/station/schematic.js",
       "src/run/ui-shell.js",
+      "src/run/ui-boss.js",
       "src/run/ui-space.js",
       "src/run/ui-scanart.js",
       "src/run/ui-viewer.js",

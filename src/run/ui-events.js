@@ -6,13 +6,13 @@
 const REV=window.RunEvents,EVW={key:'',t0:0,ch:0,done:true,raf:0,buf:null};
 const EV_COL=Object.assign({kael:'salmon'},SP_KCOL);   /* the colours of the map icons */
 const evName=d=>{const o=r2Officer(d);return o&&o.alive?o.nm:null;};
-const evFill=t=>REV.fill(t,evName);
+const evFill=t=>bt(REV.fill(t,evName));
 /* a card's type in words: encounters are one card type in the engine, with a kind */
 function r2TypeName(c){const k=c&&(c.kind||(c.card&&c.card.kind));return k&&c.type==='anomaly'?REV.KINDS[k]:R2_TYPE[c&&c.type];}
 
 const EV_VERB={anomaly:'TAKE A CLOSER LOOK',distress:'ANSWER THE CALL',colony:'GO AND MEET THEM',signal:'INVESTIGATE',person:'TAKE THE CALL',kael:'SEE WHAT HE LEFT'};
 const EV_WAITS={anomaly:'SOMETHING STRANGE IS OFF THE BOW.',distress:'THEY ARE WAITING FOR AN ANSWER.',colony:'THE SETTLEMENT IS WAITING FOR YOU.',signal:'THE SIGNAL IS STILL REPEATING.',person:'SOMEBODY YOU KNOW IS ON THE LINE.',kael:'KAEL LEFT SOMETHING HERE.'};
-const evVerb=R=>EV_VERB[R.event&&R.event.kind]||'TAKE A LOOK',evWaits=R=>EV_WAITS[R.event&&R.event.kind]||'A DECISION IS WAITING.';
+const evVerb=R=>R.event&&R.event.kind==='kael'?(R.event.before?'OPEN THE CHANNEL':bossNow().traceLook):EV_VERB[R.event&&R.event.kind]||'TAKE A LOOK',evWaits=R=>R.event&&R.event.kind==='kael'?(R.event.before?r2U(bossNow().name)+' IS ON THE CHANNEL.':bossNow().traceWait||bossU()+' HAS BEEN HERE.'):EV_WAITS[R.event&&R.event.kind]||'A DECISION IS WAITING.';
 
 /* ---- carried between Runs, in the profile: who knows you, and which encounters you have seen lately ---- */
 function evCarry(){const c=PROFILE.ev&&typeof PROFILE.ev==='object'?PROFILE.ev:{};return {people:c.people||{},recent:Array.isArray(c.recent)?c.recent:[]};}
@@ -36,7 +36,7 @@ function evArt(id){
 }
 function evHail(E){
   if(E.toll)return {kind:'wrecker',species:'human',seed:6,who:'TOLL CORSAIR'};
-  if(E.kind==='kael')return {kind:'kael',species:'human',seed:3,who:'WARDEN IDRIS KAEL'};
+  if(E.kind==='kael')return E.quiet?null:Object.assign({},bossNow().face);
   if(E.kind==='person'&&REV.PEOPLE[E.who]){const P=REV.PEOPLE[E.who];return Object.assign({who:r2U(P.name)},P.face);}
   return null;
 }
@@ -83,7 +83,7 @@ function evWindow(pn,tr,ch,h3){
     if(D.got.length){const g=el('div','rv-tags');D.got.forEach(t=>g.appendChild(evTag(t,/^-|^OFFLINE|THREAT \+/.test(t)?'cost':'gain')));say.appendChild(g);}
     if(D.rel&&D.rel.now!==D.rel.was){const r=el('p','rv-rel');r.textContent=r2U(REV.PEOPLE[E.who].name)+(D.rel.now>D.rel.was?(D.rel.now===2?' COUNTS YOU AS A FRIEND.':' WILL KNOW YOU NEXT TIME.'):' HAS COOLED A LITTLE.');say.appendChild(r);}
     if(D.off)say.appendChild(r2VoxOff(D.off));
-    const b=r2Choice(D.fight?'BATTLE STATIONS':E.kind==='kael'?'SEE WHAT ELSE HE LEFT':'CONTINUE',[],()=>evNext(),false,D.fight?'salmon':'orange');b.classList.add('rv-go');ch.appendChild(b);
+    const b=r2Choice(D.fight?'BATTLE STATIONS':E.before?'BATTLE STATIONS':E.kind==='kael'?bossNow().traceMore:'CONTINUE',[],()=>evNext(),false,D.fight?'salmon':'orange');b.classList.add('rv-go');ch.appendChild(b);
   }else{
     if(E.hello){const q=el('p','rv-hello');q.textContent=evFill(E.hello);say.appendChild(q);}
     say.appendChild(p);evType(p,E.id+'|'+E.stage,evFill(E.text));
@@ -133,10 +133,10 @@ window.addEventListener('keydown',e=>{
   else if((e.key==='Enter'||e.key===' ')&&!(e.target&&e.target.classList&&e.target.classList.contains('btn'))){e.preventDefault();e.stopPropagation();if(evFinish()||evReading())return;const g=$('.rv-go',enc);if(g)g.click();}
 },true);
 
-/* ---- Kael on the open channel: once as you enter a sector, and at each phase of the last fight ---- */
-function evKaelHail(R,lines,key){
-  const h={kind:'kael',species:'human',seed:3,who:'WARDEN IDRIS KAEL',lines,ask:false,id:(R.hailN=(R.hailN||0)+1),key,sector:R.sector,passage:R.passage,m:R.shipMin||0,ans:!sayQuiet(),tx:true};
+/* ---- the boss on the open channel: once as you enter a sector, and at each phase of the last fight ---- */
+function evBossHail(R,lines,key){
+  const h=Object.assign({},bossNow().face,{lines:lines.map(bt),ask:false,id:(R.hailN=(R.hailN||0)+1),key,sector:R.sector,passage:R.passage,m:R.shipMin||0,ans:!sayQuiet(),tx:true});
   R.hails=(R.hails||[]).concat([h]).slice(-40);r2Vox({k:'hail',hid:h.id,t:'INCOMING HAIL',who:h.who});hbChirp();sayPages(h.lines.map(t=>({who:h.who,text:t,h})));
 }
-function evKaelEnter(R){const L=REV.KAEL_TX[R.sector];if(!L||R.flags['kaelTx'+R.sector])return;R.flags['kaelTx'+R.sector]=1;evKaelHail(R,L[hashStr(R.seed+':tx'+R.sector)%L.length].slice(),'tx'+R.sector);}
-function evKaelPhase(R){const f=R.fight,p=f&&f.enemyId==='kael'&&f.enemy&&f.enemy.phase;if(!(p>1)||R.flags['kaelPh'+p]||!REV.KAEL_PHASE[p])return;R.flags['kaelPh'+p]=1;const L=REV.KAEL_PHASE[p];evKaelHail(R,[L[hashStr(R.seed+':ph'+p)%L.length]],'ph'+p);}
+function evBossEnter(R){const L=(bossNow().tx||{})[R.sector];if(!L||!L.length||R.flags['kaelTx'+R.sector])return;R.flags['kaelTx'+R.sector]=1;evBossHail(R,L[hashStr(R.seed+':tx'+R.sector)%L.length],'tx'+R.sector);}
+function evBossPhase(R){const f=R.fight,p=f&&bossFoe(f.enemyId)&&f.enemy&&f.enemy.phase,P=bossNow().phaseLines||{};if(!(p>1)||R.flags['kaelPh'+p]||!P[p])return;R.flags['kaelPh'+p]=1;const L=P[p];evBossHail(R,[L[hashStr(R.seed+':ph'+p)%L.length]],'ph'+p);}

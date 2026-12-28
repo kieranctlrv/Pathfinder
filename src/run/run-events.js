@@ -33,7 +33,7 @@ E('anomaly', 'ion_swell', 'Ion swell', [2, 5], 'wonder',
   'An ion swell is rolling through, four hundred kilometres from crest to crest, slow as breathing. Lumite dust rides the front of it, and the bridge has gone quiet to watch. {science} says there is time to do one thing properly.', [
   C('Scoop the crest', { st: 'bold', cost: { hull: 12 }, reward: { lumite: 3 } }, 'For six seconds the ship is inside a wave. The scoops come back full, and the paint on the port side comes back a different blue.'),
   C('Listen to it', { st: 'honest', cost: { hours: 1 }, reward: { data: 16 } }, 'Slowed down, it sounds like a large animal turning over in its sleep. Speeded up, it is a bit like applause. {science} files both.'),
-  C('Coast along behind it', { st: 'practical', cost: { lumite: 1 }, reward: { threat: -7 } }, 'The swell wipes our wake as it goes. Somewhere behind us the Rearguard is following a trail that stops in the middle of nothing.')]);
+  C('Coast along behind it', { st: 'practical', cost: { lumite: 1 }, reward: { threat: -7 } }, 'The swell wipes our wake as it goes. Somewhere behind us {hunter} is following a trail that stops in the middle of nothing.')]);
 
 E('anomaly', 'dead_relay', 'Dead relay', [1, 5], 'mystery',
   'A Concord relay, seven years dark, its dish still pointed at a colony that has since moved. The core is intact. So is a queue of four hundred and six undelivered messages.', [
@@ -59,7 +59,7 @@ E('anomaly', 'echo_ship', 'The second Pathfinder', [3, 5], 'mystery',
 E('anomaly', 'glass_weather', 'Glass weather', [2, 4], 'wonder',
   'A moon broke up here and some of it melted. For sixty kilometres there is nothing but glass beads, each with a small sun in it, ringing against the hull. It is quite a nice note. It is also sandpaper.', [
   C('Go through slowly', { st: 'practical', cost: { hours: 1 }, reward: { data: 16 } }, 'An hour at walking pace. {science} works out that the note is a little flat of A, and that nobody will ever be able to use this.'),
-  C('Go through at speed', { st: 'bold', cost: { hull: 14 }, reward: { threat: -9 } }, 'It sounds like a dropped piano that never lands. Behind us the beads close up again, and the Rearguard will have to go round.'),
+  C('Go through at speed', { st: 'bold', cost: { hull: 14 }, reward: { threat: -9 } }, 'It sounds like a dropped piano that never lands. Behind us the beads close up again, and {hunter} will have to go round.'),
   C('Take some aboard', { st: 'practical', reward: { salvage: 9 }, risk: { chance: 30, penalty: { part: 1 } } }, 'Lens-grade, and a broker will pay for it. {medical} keeps one on a shelf and denies it.', 'Glass in the intake. It finds its way into something that matters, still ringing.')]);
 
 E('anomaly', 'slow_stone', 'The slow stone', [4, 5], 'mystery',
@@ -195,7 +195,7 @@ E('colony', 'night_shift', 'The night shift', [3, 5], 'tension',
   C('Mend the old drills', { st: 'practical', cost: { salvage: 4 }, reward: { lumite: 3, xp: { engineering: 4 } } }, '{engineering} has six of them running by noon. The day shift asks, a little stiffly, whether theirs could be looked at too.')]);
 
 E('colony', 'nine_days', 'Nine days of food', [2, 4], 'tension',
-  'Brisk II has sixty people, nine days of food, and a convoy that was due a month ago. They tell us that first, and then they offer us supper. The Rearguard is not far behind.', [
+  'Brisk II has sixty people, nine days of food, and a convoy that was due a month ago. They tell us that first, and then they offer us supper. {Hunter} is not far behind.', [
   C('Leave them our stores', { st: 'kind', cost: { salvage: 5 }, reward: { gate: 1, xp: { operations: 6 } } }, 'The galley gives up the frozen fish and the good flour. The colony clerk insists on writing a receipt, and pays with a chart that has the gate marked on it.'),
   C('Go and look for the convoy', { st: 'bold', cost: { hours: 1.5 }, reward: { salvage: 10 } }, 'It is a short way off, broken open, most of the grain still good. We tow it in. Sixty people stand on the landing field in their coats and do not say very much. We keep the scrap.'),
   C('Radio for a relief ship', { st: 'practical', cost: { threat: 5 }, reward: { data: 14 } }, 'Anchorage 74 can have one there in nine days. The clerk does the sum again. She says that will do, if nobody is greedy about breakfast.')]);
@@ -358,14 +358,14 @@ PV('halloran', 1, 'Halloran and the coil', '"It\'s the fold coil. It\'s making a
   C('Wish him luck', { st: 'practical', rel: -1, reward: { data: 7 }, later: '"Fair lanes. Short hail today, I\'m running behind."' }, '"No, no, you get on," he says. "We\'ll manage. We generally do." He stays on the line a moment longer, in case.')]);
 PV('halloran', 2, 'Halloran\'s route', '"Somebody sold my route. The whole flight plan, right down to the berth. I found it on a broker\'s board, marked down. I wouldn\'t mind so much, but it had Wren\'s birthday on it, because we were stopping for a cake."', [
   C('Fly alongside for a while', { st: 'kind', rel: 2, cost: { hours: 1 }, reward: { salvage: 6, xp: { security: 4 } }, later: '"I slept, that night you flew alongside. First time in a month. Wren says you snore, but I think that\'s your engines."' }, 'Nothing comes for him. Two sets of engines sit at the edge of the scope for an hour, count us, and think better of it.'),
-  C('Write him a false plan to sell', { st: 'bold', rel: 2, cost: { data: 8 }, reward: { threat: -11 }, later: '"They bought it! They bought the fake one! They\'ve been sat behind a moon since Tuesday, waiting for my turnips!"' }, 'It is a beautiful plan, full of tempting moons. He sells it back to the same board. The Rearguard, it seems, reads the board too.'),
+  C('Write him a false plan to sell', { st: 'bold', rel: 2, cost: { data: 8 }, reward: { threat: -11 }, later: '"They bought it! They bought the fake one! They\'ve been sat behind a moon since Tuesday, waiting for my turnips!"' }, 'It is a beautiful plan, full of tempting moons. He sells it back to the same board. {Hunter}, it seems, reads the board too.'),
   C('Tell him to change lanes', { st: 'practical', rel: 0, reward: { data: 7 }, later: '"I changed lanes, like you said. Cost me a week. Safe, though. I\'ll give you safe."' }, 'He had thought of that. He thanks us anyway, and asks what sort of cake we would have had.')]);
 PV('halloran', 3, 'Wren\'s third drawing', '"She\'s done you again. Two engines, she\'s been looking you up. There\'s a row of little people in the windows and she wants to know which one\'s the doctor. And I\'ve got the end of the goose story, if you have ten minutes."', [
   C('Hear about the goose', { st: 'kind', rel: 2, cost: { hours: 0.5 }, reward: { salvage: 6 }, later: '"I\'ve told that goose story four times since, and it\'s never gone so well. You\'re a good listener. Or you\'d muted me."' }, 'The goose, it turns out, was the harbourmaster. It does make sense when he tells it. He sends the drawing over with a crate he says was never his.'),
   C('Name the crew for her', { st: 'honest', rel: 2, cost: { hours: 0.5 }, reward: { lumite: 4 }, later: '"She\'s got all your crew on the wall now, Captain, with their names. She\'s done you with a hat. Do you have a hat?"' }, 'You go along window by window. A pencil scratches at the other end, and twice a small voice corrects your spelling.'),
   C('Explain that you can\'t stop', { st: 'practical', rel: -1, reward: { threat: -4 }, later: '"No goose this time, don\'t worry. I\'ve written it down for you. It\'s only nine pages."' }, '"Course. Course you can\'t," he says. "I\'ll post it on. The picture, I mean. The goose will keep."')]);
-PV('halloran', 4, 'Seven Pathfinders', '"Now don\'t say anything, Captain. I\'ve got six haulers here, all running dirty, all with their transponders set to say Pathfinder. Give us the word and the Rearguard can go and chase somebody\'s turnips. I owe you one. You\'ll say I don\'t."', [
-  C('Give the word', { st: 'bold', rel: 1, reward: { threat: -13 }, later: '"They had old Pel for an hour, the Rearguard did. He gave them turnips. They paid him!"' }, 'Seven Pathfinders scatter in seven directions. One of them has a cat painted on it.'),
+PV('halloran', 4, 'Seven Pathfinders', '"Now don\'t say anything, Captain. I\'ve got six haulers here, all running dirty, all with their transponders set to say Pathfinder. Give us the word and {hunter} can go and chase somebody\'s turnips. I owe you one. You\'ll say I don\'t."', [
+  C('Give the word', { st: 'bold', rel: 1, reward: { threat: -13 }, later: '"They had old Pel for an hour, {hunter} did. He gave them turnips. They paid him!"' }, 'Seven Pathfinders scatter in seven directions. One of them has a cat painted on it.'),
   C('Keep them out of it', { st: 'kind', rel: 2, reward: { lumite: 3 }, later: '"They\'re still a bit sore with you, the lads. They\'d painted the names on and everything."' }, '"Thought you\'d say that," he says, and they each send over what lumite they can spare. He asks if they can keep the name on for the run home. Just the one night.'),
   C('Ask them to carry post instead', { st: 'practical', rel: 1, cost: { hours: 0.5 }, reward: { gate: 1, salvage: 5 }, later: '"All your letters got there, Captain. One lady gave me a pie for you. I should tell you now that the pie didn\'t get there."' }, 'Four hundred and ten letters home, seven ways. In return we get every lane they know, drawn on the back of a turnip invoice.')]);
 PQ('halloran', 'Halloran calls', ['"Nothing to report, Captain. I just like knowing someone\'s out here. Wren\'s put a cat in the captain\'s chair. I told her you\'d have words about that."', '"She\'s got as far as deck nine. She wants to know what\'s on deck nine. I said it was secret, and now there\'s a dragon on it."', '"She\'s sold one, Captain. A drawing of you. To Brava, at Brandt\'s Rest, for actual money. I had to sit down."', '"She\'s taller than the hatch lever. I only noticed because she opened it."'], [
@@ -418,7 +418,7 @@ PQ('marit', 'A call from Oryn', ['"No news. The garden is doing well. I wanted t
   C('Tell her that you\'re glad', { st: 'honest', rel: 0, reward: { data: 7 } }, '"Good," she says. "So am I." It seems to surprise her.')]);
 
 /* ---- Commodore Vael: the tally on the wall ---- */
-PV('vael', 1, 'The second warehouse', 'She reads the order out loud: pursue Kael, no reinforcements, report weekly. Then you hear her put it down. "What I would do instead is give you what is in my second warehouse. It is very badly guarded. I guard it."', [
+PV('vael', 1, 'The second warehouse', 'She reads the order out loud: pursue {boss}, no reinforcements, report weekly. Then you hear her put it down. "What I would do instead is give you what is in my second warehouse. It is very badly guarded. I guard it."', [
   C('Take the spare parts', { st: 'bold', rel: 1, reward: { salvage: 5 }, later: '"The inventory shows two crates lost to damp. For the record, it is extremely damp."' }, 'Two crates, both marked FILING. She signs for them herself, in a hand that nobody could possibly read.'),
   C('Take hull plate', { st: 'practical', rel: 1, reward: { hull: 40 }, later: '"The Hall has queried the plating. I have told them that it is holding something up. For the record, it is."' }, 'Four sheets of it, and a dock crew who happen to be taking their break beside our hull with their tools out.'),
   C('Leave it for her patrols', { st: 'kind', rel: 2, reward: { xp: { operations: 4 } }, later: '"You left me my warehouse. Two patrols went out on it. I thought that you would like the number."' }, 'There is a short silence. "Noted," she says. "I shall lose the paperwork anyway, for practice."')]);
@@ -609,6 +609,7 @@ const NODES = { anomaly: 'anomaly', distress: 'distress', colony: 'colony', sign
 const KIND_W = { 1: { anomaly: 2, distress: 3, colony: 4, signal: 2, person: 4 }, 2: { anomaly: 3, distress: 4, colony: 3, signal: 3, person: 4 }, 3: { anomaly: 4, distress: 3, colony: 3, signal: 4, person: 4 },
   4: { anomaly: 4, distress: 3, colony: 2, signal: 4, person: 4 }, 5: { anomaly: 4, distress: 3, colony: 2, signal: 3, person: 3 } };
 const WEIGHT = 1.6;              /* on the sector's 'anomaly' weight, which now stands for every kind of encounter */
+const BOSS_SHARE = 0.55;
 const PERSON_MAX = 2;            /* conversations in one Run */
 const MUL = 0.12;                /* salvage and data, both ways, grow this much per sector after the first */
 const FOES = { wrecker: ['cutter', 'raider', 'raider', 'raider', 'raider'], cordon: ['picket', 'lancer', 'lancer', 'ironclad', 'ironclad'], toll: ['corsair', 'corsair', 'corsair', 'corsair', 'corsair'] };
@@ -625,9 +626,11 @@ function pickEvent(R, rnd) {
   const s = R.sector, seen = R.evSeen = R.evSeen || [], recent = R.evRecent || [], off = R.evOffered = R.evOffered || [], met = R.evMet = R.evMet || [], tones = R.evTones || [];
   const here = (R.cards || []).map(c => c.ev).filter(Boolean);
   const wk = (list, w) => { let r = rnd() * list.reduce((a, x) => a + w(x), 0); for (const x of list) if ((r -= w(x)) < 0) return x; return list[list.length - 1]; };
-  const all = k => EVENTS.filter(e => e.kind === k && inSector(e, s) && here.indexOf(e.id) < 0), pool = {}, plain = ['anomaly', 'distress', 'colony', 'signal'];
+  const boss = R.boss || 'kael', all = k => EVENTS.filter(e => (!e.boss || e.boss === boss) && e.kind === k && inSector(e, s) && here.indexOf(e.id) < 0), pool = {}, plain = ['anomaly', 'distress', 'colony', 'signal'];
   plain.forEach(k => { pool[k] = all(k).filter(e => seen.indexOf(e.id) < 0); });
   pool.person = met.length >= PERSON_MAX ? [] : Object.keys(PEOPLE).filter(w => met.indexOf(w) < 0 && inSector(PEOPLE[w], s)).map(w => personEvent(R, w)).filter(e => e && here.indexOf(e.id) < 0);
+  /* about half of what you meet belongs to this hunt, as long as it has something new to say here */
+  const own = plain.filter(k => pool[k].some(e => e.boss)); if (own.length && rnd() < BOSS_SHARE) { plain.concat('person').forEach(k => { pool[k] = own.indexOf(k) >= 0 ? pool[k].filter(e => e.boss) : []; }); }
   let kinds = Object.keys(pool).filter(k => pool[k].length);
   if (!kinds.length) { R.evSeen = []; plain.forEach(k => { pool[k] = all(k); }); kinds = plain.filter(k => pool[k].length); }
   const W = KIND_W[s] || KIND_W[5], late = !met.length && s >= 3 ? 2.5 : 1;   /* nobody met by the Murk: make a familiar voice likelier */
@@ -639,9 +642,9 @@ function pickEvent(R, rnd) {
   if (off.indexOf(ev.id) < 0) off.push(ev.id);
   return { ev: ev.id, kind: ev.kind };
 }
-/* Kael's part for this sector, in a version you have not met for the longest time */
+/* the boss's trace for this sector (kind 'kael' for every boss), in a version you have not met for the longest time */
 function pickKael(R, rnd) {
-  const L = EVENTS.filter(e => e.kind === 'kael' && e.part === R.sector), rec = R.evRecent || [], fresh = L.filter(e => rec.indexOf(e.id) < 0);
+  const L = EVENTS.filter(e => e.kind === 'kael' && e.boss === (R.boss || 'kael') && e.part === R.sector), rec = R.evRecent || [], fresh = L.filter(e => rec.indexOf(e.id) < 0);
   if (!fresh.length) return L.slice().sort((a, b) => rec.lastIndexOf(a.id) - rec.lastIndexOf(b.id))[0].id;
   return fresh[Math.floor(rnd() * fresh.length)].id;
 }
@@ -676,13 +679,6 @@ const scaled = (R, k, n) => (k === 'salvage' || k === 'data') ? Math.round(n * (
 const DEPTS = { science: 'Science', security: 'Security', operations: 'Operations', engineering: 'Engineering', medical: 'Medical' };
 /* names: a function dept -> name; without one the department stands in, which reads correctly everywhere */
 function fill(t, names) { return String(t == null ? '' : t).replace(/\{(science|security|operations|engineering|medical)\}/g, (m, d) => (names && names(d)) || DEPTS[d]); }
-/* Kael's last hail, from what you did with his traces. n: any whole number, so it is stable for a Run */
-function kaelHail(R, n) {
-  const c = {}; (R.kael || []).forEach(k => { c[k] = (c[k] || 0) + 1; });
-  const key = Object.keys(c).sort((a, b) => c[b] - c[a])[0] || 'none', at = (L, k) => L[Math.abs(Math.floor(n / k)) % L.length];
-  return [at(KAEL_HAIL.open[key] || KAEL_HAIL.open.none, 1), at(KAEL_HAIL.case, 3), at(KAEL_HAIL.close, 13)];
-}
-
-const api = { EVENTS, KINDS, NODES, KIND_W, WEIGHT, PEOPLE, LEVELS, KAEL_TX, KAEL_HAIL, KAEL_PHASE, EPILOGUE, FOES, DEPTS, byId, pickEvent, pickKael, open, mark, relate, person, level, foe, scaled, fill, kaelHail };
+const api = { EVENTS, KINDS, NODES, KIND_W, WEIGHT, PEOPLE, LEVELS, KAEL_TX, KAEL_HAIL, KAEL_PHASE, EPILOGUE, FOES, DEPTS, byId, pickEvent, pickKael, open, mark, relate, person, level, foe, scaled, fill };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RunEvents = api;
 })(typeof window !== 'undefined' ? window : globalThis);

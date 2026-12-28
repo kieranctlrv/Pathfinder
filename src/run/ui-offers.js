@@ -9,9 +9,9 @@ const OF_TEXT={
   trader:['A small dock with a kettle on. Two things on the shelf, and the owner would like one of them gone by supper.','The lights are on and the scales are honest. It says so on a sign, twice.','Room for one ship at the dock, and today it is us.'],
   shop:['The biggest shop in the sector. Everything has a price on it, and the prices are not a conversation.','Three decks of shelves, and somebody whose whole job is to follow the captain round with a basket.','Parts, plate, lumite and a smell of new paint. The clock is stopped, so read the labels.'],
   trace:['Kael\'s people broke camp here in a hurry, which is not like them. We can take one thing before the trail cools.','He left the stores stacked and labelled. There is time to lift one thing.','A Cordon supply drop, neat as a drawer. One thing will not be missed until morning.'],
-  gate:['A proper dock, with clamps, and people who know what they are doing. Past the gate, the Rearguard has to start looking all over again.','The dockmaster has already seen the dent. She would like to talk about the dent.','Hot food, clean air and a crew with real tools. Mend what matters. The next sector is not going anywhere.']
+  gate:['A proper dock, with clamps, and people who know what they are doing. Past the gate, {hunter} has to start looking all over again.','The dockmaster has already seen the dent. She would like to talk about the dent.','Hot food, clean air and a crew with real tools. Mend what matters. The next sector is not going anywhere.']
 };
-const ofSay=k=>{const b=OF_TEXT[k]||OF_TEXT.wreck,R=R2.R;return b[hashStr(R.seed+':'+k+R.sector+'.'+R.passage)%b.length];};
+const ofSay=k=>{const R=R2.R,b=bossPool(OF_TEXT[k]||OF_TEXT.wreck,'offers',k);return bt(b[hashStr(R.seed+':'+k+R.sector+'.'+R.passage)%b.length]);};
 /* a part on offer, written out: what it does, what it would replace, and any link it would complete */
 function ofPartSub(part,brief){
   const F=ydFacts(part),d=el('span','of-sub of-part');if(!F)return d;

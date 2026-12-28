@@ -48,8 +48,8 @@ function hailMake(R){
   if(t==='gate'){x.next=R.sector+1;x.beyond=R.sector<5?lnSay('beyond',LN_BEYOND,x):'No sector lies beyond. Clearance granted.';const hurt=x.hull<.4;return {kind:'machine',species:'human',seed:lnSeed(),who:'GATE CONTROL',lines:lnPick(hurt?'gateh':'gate',hurt?LN_GATE_HURT:LN_GATE,x).map(q=>lnFill(q,x))};}
   if(t==='contact'||t==='guardian'||t==='intercept'||t==='anomaly'){
     const f=R.fight;if(!f)return null;const def=RD.ENEMIES[f.enemyId]||{},nm=x.foe=RC.view(f).enemy.name||def.name||'Contact',mk=(kind,species,who,lines)=>({kind,species,seed:lnSeed(),who,lines}),m=f.meta||{};
-    if(f.enemyId==='kael')return {kind:'kael',species:'human',seed,who:'WARDEN IDRIS KAEL',lines:REV.kaelHail(R,hashStr(R.seed+':kael'))};
-    if(t==='intercept'||(m.hunt!=null&&m.hunt>=0)){const n=clamp((R.marks||1)-1,0,2);return mk('rear','human','REARGUARD · '+r2U(nm),[lnSay('rear'+n,LN_REAR[n],x),lnSay('rearx',LN_REARX,x)]);}
+    if(bossFoe(f.enemyId))return Object.assign({},bossNow().face,{lines:RB.lastHail(R,hashStr(R.seed+':kael'))});
+    if(t==='intercept'||(m.hunt!=null&&m.hunt>=0)){const n=clamp((R.marks||1)-1,0,2);return mk(bossNow().hunterKind||'rear','human',bossNow().hunterTag+' · '+r2U(nm),[lnSay('rear'+n,LN_REAR[n],x),lnSay('rearx',LN_REARX,x)]);}
     if(t==='guardian')return mk(def.faction==='Wreckers'?'wrecker':'cordon','human','GATE WARDEN · '+r2U(nm),[lnSay('ward',LN_WARD,x),lnSay('wardx',LN_WARDX,x)]);
     if(f.enemyId==='corsair')return mk('trader',sp,r2U(nm),lnPick('cors',LN_SAIR,x).slice());
     if(def.faction==='Quiet Houses')return mk('anomaly','none','NO CALLSIGN',lnPick('house',LN_HOUSE,x).map(q=>lnFill(q,x)));
@@ -62,7 +62,7 @@ const lnSeed=()=>Math.floor(Math.random()*1e6);
 /* one hail per place: made when you arrive (called from r2Render) */
 function r2HailCheck(){
   const R=R2.R;if(!R||R.over||!R.cur)return;
-  evKaelPhase(R);
+  evBossPhase(R);
   const ok=R.phase==='offers'||R.phase==='event'||R.phase==='refit'||(R.phase==='fight'&&R.fight&&R.fight.turn<=1);if(!ok)return;
   const key=R.sector+'|'+R.passage+'|'+R.cur.type+'|'+(R.stats.fights||0);if(R.hailKey===key)return;R.hailKey=key;
   const h=hailMake(R);sayArrive(R,h);if(!h)return;
@@ -141,11 +141,12 @@ function r2HailPrompt(box){const R=R2.R,h=(R.hails||[]).slice(-1)[0];if(!hailLiv
 function cmChatter(R){
   const thr=R.threat,sec=Object.values(RD.ENEMIES).filter(e=>e.sectors&&R.sector>=e.sectors[0]&&R.sector<=e.sectors[1]),wr=sec.some(e=>e.faction==='Wreckers'),s=Math.floor(Math.random()*1e6);
   const pool=[];
-  pool.push(['CORDON TRAFFIC','cordon',thr<25?hPick(['Picket four, sweep complete. Lanes are quiet.','Hold position. Nothing on the board.'],s):thr<60?hPick(['Rearguard reports a contact running for the gate.','All pickets, tighten the sweep. The Rearguard is moving.'],s):hPick(['All units, she\'s close. Converge on the Rearguard\'s mark.','Warden\'s orders: no one passes the gate.'],s)]);
+  pool.push(['CORDON TRAFFIC','cordon',thr<25?hPick(['Picket four, sweep complete. Lanes are quiet.','Hold position. Nothing on the board.'],s):thr<60?hPick(['{Hunter} reports a contact running for the gate.','All pickets, tighten the sweep. {Hunter} is moving.'],s):hPick(['All units, she\'s close. Converge on {hunter}\'s mark.','Orders from the top: no one passes the gate.'],s)]);
   if(wr)pool.push(['WRECKER BAND','wrecker',hPick(['That\'s my salvage, Dray. Back off.','Split it fair or I split you.','Cordon\'s sniffing around again. Keep your drives cold.'],s)]);
   pool.push(['TRADE BAND','trader',hPick(['Lumite\'s up again. Blame the Cordon tolls.','Buying hull plate, any grade. Paying in salvage.','Anyone heading coreward? I\'ve cargo and no escort.'],s)]);
   if(R.sector>=4)pool.push(['CORDON TRAFFIC','cordon',hPick(['The Warden wants hourly reports. Send them.','Kael\'s flagship is at the last gate. Nothing gets through.'],s)]);
-  return hPick(pool,s);
+  const own=(bossNow().lines.hail||{}).chatter;if(own)own.forEach(q=>pool.push(q));
+  const fit=pool.filter(q=>RB.ok(q[2],bossNow())),q=hPick(fit.length?fit:pool,s);return [q[0],q[1],bt(q[2])];
 }
 function r2CommsDraw(dt){
   const host=$('#cm-ch'),c=$('#cm-cv'),R=R2.R;if(!host||!c||!R||c.offsetParent===null)return;

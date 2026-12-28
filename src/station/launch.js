@@ -90,7 +90,7 @@ function renderLaunch(){
   if(!LC.bg||!LC.bg.isConnected){L.innerHTML='';LC.bg=el('canvas','lx-bg');LC.bg.setAttribute('aria-hidden','true');L.appendChild(LC.bg);lcSky(R?R.sector:1);}
   const was=$('.lx-in',L);if(was)was.remove();
   const inn=el('div','lx-in'+(LC.view==='main'?' home':'')),side=el('nav','lx-menu');side.setAttribute('aria-label','Main menu');
-  side.appendChild(Object.assign(el('h1'),{textContent:'PATHFINDER'}));side.appendChild(Object.assign(el('p','lx-sub'),{textContent:'THE HUNT FOR WARDEN KAEL'}));
+  side.appendChild(Object.assign(el('h1'),{textContent:'PATHFINDER'}));side.appendChild(Object.assign(el('p','lx-sub'),{textContent:R&&S0.k==='live'?'THE HUNT FOR '+r2U(RB.of(R).name):'THE HUNT'}));
   const item=(t,sub,fn,cls)=>{const b=el('button','lx-b'+(cls?' '+cls:''));b.type='button';b.appendChild(Object.assign(el('b'),{textContent:t}));if(sub)b.appendChild(Object.assign(el('small'),{textContent:sub}));b.addEventListener('click',fn);side.appendChild(b);return b;};
   const ships=lcShips(),last=lcShip(lcLastShip()),page=(v,t,sub)=>item(t,sub,()=>lcSet(LC.view===v?'main':v),LC.view===v?'on':'');
   if(S0.k==='live'){item('CONTINUE','Sector '+R.sector+', '+r2SecName(R.sector),()=>lcLaunch({fresh:false}),'go');page('new','NEW RUN');}
@@ -130,12 +130,12 @@ function lcMain(main,S0){
     add('Passage '+r2PassN(R).toLowerCase()+'. '+(R.stats.won?R.stats.won+' fight'+(R.stats.won===1?'':'s')+' won. ':'No fights yet. ')+up+' of 5 officers aboard.');
     add((lcShips().length>1&&sh?'Flying the '+sh.name+'. ':'')+r2Time(R.secs)+' played, saved '+ago(S0.ts)+'.','lx-p dim');
   }else if(S0.k==='over'){
-    h(R.over==='won'?'KAEL IS BEATEN':(R.flags&&R.flags.abandoned)?'THE LAST VOYAGE WAS CALLED OFF':'LOST IN '+r2U(r2SecName(R.sector)));
-    add(R.over==='won'?'The last Run went all the way, for '+R.score+' points. He has a great many officers. There will be another.':'The last Run scored '+R.score+' points. The yard has another hull ready and the crew have opinions about what went wrong.');
+    h(R.over==='won'?r2U(RB.of(R).short)+' IS BEATEN':(R.flags&&R.flags.abandoned)?'THE LAST VOYAGE WAS CALLED OFF':'LOST IN '+r2U(r2SecName(R.sector)));
+    add(R.over==='won'?'The last Run went all the way, for '+R.score+' points. There is always another name on the list.':'The last Run scored '+R.score+' points. The yard has another hull ready and the crew have opinions about what went wrong.');
     const b=plainBtn('SEE HOW IT ENDED','var(--lav)',()=>lcLaunch({fresh:false}));card.appendChild(b);
   }else{
     h(S0.k==='old'?'A NEW SHIP':'WELCOME ABOARD');
-    add(S0.k==='old'?LC_OLD:'Warden Idris Kael has taken his fleet over the edge of the map, and yours is the ship going after him. Five sectors, one hull, five officers.');
+    add(S0.k==='old'?LC_OLD:'Somebody has to be stopped, and yours is the ship going after them. Who it is changes every time. Five sectors, one hull, five officers.');
     if(S0.k!=='old')add('It takes about an hour, and explains itself as you go.');
   }
 }
@@ -157,9 +157,14 @@ function lcNew(main,S0){
     show.forEach(k=>{const p=P.byId[fit[k]],w=el('div','lx-pt');w.style.setProperty('--tc',TEAM_COL[p.team]||'var(--frame)');w.appendChild(partPic(p.id,48));const t=el('div');t.appendChild(Object.assign(el('b'),{textContent:p.name}));if(p.team)t.appendChild(Object.assign(el('i'),{textContent:P.TEAMS[p.team].name}));t.appendChild(Object.assign(el('span'),{textContent:p.does}));w.appendChild(t);g.appendChild(w);});
     d.appendChild(g);
   }
+  /* the target: a surprise, or anyone you have already beaten (ui-boss.js) */
+  const open=RB.LIST.filter(b=>bossRec(b.id).w);
+  if(open.length){const w=el('div','lx-tg');w.setAttribute('role','radiogroup');w.setAttribute('aria-label','Who to hunt');w.appendChild(Object.assign(el('span'),{textContent:'WHO TO HUNT'}));if(LC.boss&&!open.some(b=>b.id===LC.boss))LC.boss='';
+    [{id:'',short:'Surprise me'}].concat(open).forEach(b=>{const on=(LC.boss||'')===b.id,q=el('button',on?'on':'');q.type='button';q.setAttribute('role','radio');q.setAttribute('aria-checked',on?'true':'false');q.textContent=r2U(b.short);q.addEventListener('click',()=>{LC.boss=b.id;SND.tap();renderLaunch();});w.appendChild(q);});
+    const left=RB.LIST.length-open.length;w.appendChild(Object.assign(el('small'),{textContent:left?'Beat someone once and you can choose them. '+left+' to go.':'All of them, at one time or another.'}));main.appendChild(w);}
   const ft=el('div','lx-foot');main.appendChild(ft);
   if(S0.k==='live')ft.appendChild(el('p','lx-warn')).textContent='You have a Run in progress. Setting out now ends it. One backup is kept in Settings.';
-  const go=()=>lcLaunch({fresh:true,run:{seed:LC.seed,ship:LC.ship||undefined}});
+  const go=()=>lcLaunch({fresh:true,run:{seed:LC.seed,ship:LC.ship||undefined,boss:LC.boss||undefined}});
   ft.appendChild(plainBtn(S0.k==='live'?'END IT AND SET OUT':'SET OUT',S0.k==='live'?'var(--salmon)':'var(--orange)',go,'big lx-go'));
   const lb=el('label','lx-seed'),si=el('input');si.type='text';si.placeholder='RANDOM';si.maxLength=12;si.value=LC.seed;si.addEventListener('input',()=>{LC.seed=si.value=si.value.toUpperCase().replace(/[^A-Z0-9]/g,'');});si.addEventListener('keydown',e=>{if(e.key==='Enter')go();});
   lb.appendChild(Object.assign(el('span'),{textContent:'SEED'}));lb.appendChild(si);lb.appendChild(Object.assign(el('small'),{textContent:'Type one to fly the same voyage as somebody else. Blank is a new one.'}));ft.appendChild(lb);
@@ -170,7 +175,7 @@ function lcRecord(main){
   if(lcRuns(main))return;   /* past Runs with their logs (ui-codex.js); the short list below is for profiles without any */
   const H=PROFILE.history.filter(h=>h&&h.v2);
   if(!H.length)main.appendChild(el('p','lx-p')).textContent='Nothing here yet. Every Run you finish is kept, with its captain\'s log.';
-  H.forEach(h=>{const p=el('p','lc-run'+(h.won?' win':''));p.textContent=(h.won?'Kael beaten':'Lost in sector '+h.sector)+'. Score '+h.score+'. '+r2Time(h.secs)+'. Seed '+h.seed+'.';main.appendChild(p);});
+  H.forEach(h=>{const p=el('p','lc-run'+(h.won?' win':''));p.textContent=(h.won?RB.get(h.boss).short+' beaten':'Lost in sector '+h.sector)+'. Score '+h.score+'. '+r2Time(h.secs)+'. Seed '+h.seed+'.';main.appendChild(p);});
 }
 function lcLibrary(main){r2CodexView(main);}
 function lcSettings(main){

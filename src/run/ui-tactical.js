@@ -32,7 +32,7 @@ function trSay(R){
   if(sh.hull<sh.hullMax*.5)return 'Hull\'s under half. I\'d patch up before we pick a fight.';
   if(sh.torpedoes<2)return 'We\'re nearly dry on torpedoes. Energy weapons only, mostly.';
   if((R.power.shields||0)<15)return 'Shields are starved. The arcs will come back slowly.';
-  if(m!=null&&m-R.threat<8)return 'Rearguard\'s close. Expect company soon.';
+  if(m!=null&&m-R.threat<8)return bt('{Hunter} is close. Expect company soon.');
   return 'Weapons warm, arcs full. We\'re ready for them.';
 }
 

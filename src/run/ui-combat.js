@@ -105,7 +105,7 @@ function r2CombatHome(){}   /* the Campaign's Home combat layout: a Run never op
 R2V.tactical=root=>{
   const R=R2.R,f=R.fight;
   if(!f){r2TacReady(root);return;}   /* readiness outside a fight (ui-tactical.js) */
-  const v=RC.view(f),kael=f.enemyId==='kael';cfPaceCss();
+  const v=RC.view(f),kael=bossFoe(f.enemyId);cfPaceCss();
   const title=f.meta&&f.meta.guardian?(kael?'THE LAST FIGHT':'GUARDIAN'):f.meta&&f.meta.hunt!=null&&f.meta.hunt>=0?'INTERCEPT '+['I','II','III'][f.meta.hunt]:'BATTLE STATIONS';
   root.style.gridTemplateColumns='minmax(0,1.55fr) minmax(376px,1fr)';root.classList.remove('tr');root.classList.add('r2-tac');   /* a fight can begin with Tactical already open: drop the readiness layout */
 
@@ -247,8 +247,8 @@ function r2Stage(host,f,v,opt){
 }
 /* how it ended, over the stage: what the fight came to, before anything is claimed */
 function cfEndPlate(f,v){
-  const w=v.over==='won',b=el('div','r2-end '+v.over+(f.enemyId==='kael'?' kael':'')),h0=f.meta&&f.meta.hull0,lost=h0!=null?Math.max(0,Math.round(h0-v.hull)):null;b.innerHTML='<b></b><span></span><small></small>';
-  b.children[0].textContent=w?(f.enemyId==='kael'?'KAEL IS BEATEN':f.meta&&f.meta.guardian?'THE GATE IS CLEAR':'VICTORY'):v.over==='fled'?'AWAY':'HULL BREACHED';
+  const w=v.over==='won',b=el('div','r2-end '+v.over+(bossFoe(f.enemyId)?' kael':'')),h0=f.meta&&f.meta.hull0,lost=h0!=null?Math.max(0,Math.round(h0-v.hull)):null;b.innerHTML='<b></b><span></span><small></small>';
+  b.children[0].textContent=w?(bossFoe(f.enemyId)?bossU()+' IS BEATEN':f.meta&&f.meta.guardian?'THE GATE IS CLEAR':'VICTORY'):v.over==='fled'?'AWAY':'HULL BREACHED';
   b.children[1].textContent=w?r2U(v.enemy.name)+' BEATEN IN '+v.turn+' TURN'+(v.turn===1?'':'S'):v.over==='fled'?'NO SALVAGE. EVERYONE ABOARD':'ALL HANDS TO THE BOATS';
   const evs=f.log||[];let top=null;evs.forEach(e=>{if(e.t==='hit'&&e.hull>0&&(!top||e.hull>top.hull))top=e;});
   b.children[2].textContent=w?[lost===0?'THEY NEVER REACHED THE HULL':lost!=null?'IT COST US '+lost+' HULL':'',top?'BEST SHOT: '+r2U(cfPName(cfPid(f,top.slot)))+', '+Math.round(top.hull):''].filter(Boolean).join(' · '):v.over==='lost'?r2U(v.enemy.name)+' HAS '+Math.round(v.enemy.hull)+' HULL LEFT':r2U(v.enemy.name)+' IS STILL OUT THERE';

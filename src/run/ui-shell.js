@@ -10,7 +10,7 @@ R2.t={S:()=>S,setCourse:id=>setCourse(id),engage:()=>engage(),go:v=>go(v),remoun
 const R2_MK=['I','II','III'],R2_RANK=['ENSIGN','LIEUTENANT','LT COMMANDER','COMMANDER'];
 const R2_DEPT={engineering:'ENGINEERING',operations:'OPERATIONS',science:'SCIENCE',security:'SECURITY',medical:'MEDICAL'};
 const R2_CK={engineering:'eng',security:'sec',science:'sci',medical:'med',operations:'ops'};
-const R2_TYPE={contact:'HOSTILE CONTACT',wreck:'WRECK',outpost:'TRADER',shop:'SHOP',anomaly:'ANOMALY',trace:'KAEL TRACE',guardian:'GUARDIAN',gate:'REFIT GATE'};
+const R2_TYPE={contact:'HOSTILE CONTACT',wreck:'WRECK',outpost:'TRADER',shop:'SHOP',anomaly:'ANOMALY',guardian:'GUARDIAN',gate:'REFIT GATE'};
 const R2_NODE={contact:'hostile',guardian:'hostile',wreck:'derelict',outpost:'base',shop:'base',anomaly:'anomaly',trace:'mystery',gate:'gate'};
 const R2_CH=['propulsion','shields','sensors','weapons'];
 const R2_CHC={propulsion:'orange',shields:'lav',sensors:'blue',weapons:'salmon'};
@@ -38,8 +38,8 @@ function r2Save(){
 function r2Record(){
   const R=R2.R;if(!R||!R.over||R.flags.recorded)return;R.flags.recorded=1;
   R.prevBest=PROFILE.best||0;   /* what the end screen compares with */
-  PROFILE.runs++;if(R.over==='won')PROFILE.wins++;PROFILE.best=Math.max(PROFILE.best||0,R.score||0);
-  PROFILE.history.unshift({v2:1,won:R.over==='won',sector:R.sector,score:R.score,seed:R.seed,secs:R.secs});PROFILE.history=PROFILE.history.slice(0,8);saveProfile();
+  bossCount(R);PROFILE.runs++;if(R.over==='won')PROFILE.wins++;PROFILE.best=Math.max(PROFILE.best||0,R.score||0);
+  PROFILE.history.unshift({v2:1,won:R.over==='won',sector:R.sector,score:R.score,seed:R.seed,secs:R.secs,boss:R.boss});PROFILE.history=PROFILE.history.slice(0,8);saveProfile();
   crewRecord(R);
 }
 
@@ -123,7 +123,7 @@ function r2Top(R,sec,st,fight){
     host.appendChild(res);
     host.appendChild(el('span','tb-where'));
     host.appendChild(el('span','tb-gap'));
-    const th=el('button','tb-r tb-thr');th.type='button';th.dataset.k='thr';th.title='THREAT: HOW CLOSE THE REARGUARD IS';th.innerHTML='<i class="pxi i-thr"></i><span></span>';th.addEventListener('click',()=>go('tactical'));host.appendChild(th);
+    const th=el('button','tb-r tb-thr');th.type='button';th.dataset.k='thr';th.title='THREAT: HOW CLOSE '+hunterU()+' IS';th.innerHTML='<i class="pxi i-thr"></i><span></span>';th.addEventListener('click',()=>go('tactical'));host.appendChild(th);
     const tm=el('span','tb-r tb-time');tm.innerHTML='<i class="pxi i-time"></i><span></span>';host.appendChild(tm);
     const snd=el('button','tb-btn tb-snd');snd.type='button';snd.addEventListener('click',()=>{setMute(!S.mute);r2Top(R2.R,r2Sec(),r2ShipTime(R2.R),R2.R.phase==='fight');});host.appendChild(snd);
     const pb=el('button','tb-btn tb-pause');pb.type='button';pb.title='Pause the Run (P). Ship time stops.';pb.addEventListener('click',()=>{if(!R2.R||R2.R.over)return;R2.pause=!R2.pause;if(R2.pause)r2Save();r2Render();});host.appendChild(pb);
@@ -186,14 +186,14 @@ function r2Start(o){
   if(!R){
     if(d)backupSlot('run');
     const seed=(o.run&&o.run.seed)||Math.random().toString(36).slice(2,8).toUpperCase();
-    const ship=o.run&&o.run.ship||lcLastShip();R=RM.newRun(Object.assign({seed:seed,crew:crewForRun(),ship:ship},evCarry()));if(ship&&!R.shipId)R.shipId=ship;R2.last='SECTOR ENTRY';
+    const ship=o.run&&o.run.ship||lcLastShip();R=RM.newRun(Object.assign({seed:seed,crew:crewForRun(),ship:ship,boss:o.run&&o.run.boss||bossFor(seed)},evCarry()));if(ship&&!R.shipId)R.shipId=ship;R2.last='SECTOR ENTRY';
     if(!PROFILE.runs&&!window.__NOLAUNCH__){const c=R.cards.map((c,i)=>({c,i})).filter(o=>o.c.p&&!o.c.found).sort((a,b)=>a.c.d-b.c.d)[0];if(c){R.nose=spUnit(c.c.p);R.hintIx=c.i;}}   /* the very first Run: the bow already points at something, so the first scan finds it */
   }
   R2.R=R;R2.busy=false;R2.sel=null;R2.pop=null;R2.pause=false;R2.live=true;R2.course=null;R2.encHide=false;R2.encKey='';
   S.alert='green';S.mode='run';
   r2Bridge();
   if(!R2.inited){R2.inited=true;init();}
-  if(!R2.artOn){R2.artOn=true;requestAnimationFrame(r2ArtLoop);}
+  if(!R2.artOn){R2.artOn=true;bossArtIn();requestAnimationFrame(r2ArtLoop);}
   S.logs=[];S.clog=[];
   try{r2Skin();}catch(e){}
   r2Alert(R.phase==='fight'?'red':'green');
@@ -216,8 +216,8 @@ function r2Start(o){
   r2Save();go(R.phase==='fight'&&!R.over?'tactical':'home');r2Render();
   if(!(R.shipMin>0)&&R.phase==='choose')secShow();   /* a new Run opens on its orders (ui-sector.js) */
 }
-function r2NewRun(seed){
-  const R=RM.newRun({seed:seed||Math.random().toString(36).slice(2,8).toUpperCase(),crew:crewForRun(),ship:lcLastShip(),...evCarry()});if(!R.shipId)R.shipId=lcLastShip();   /* the same ship as last time (launch.js) */
+function r2NewRun(seed,boss){
+  seed=seed||Math.random().toString(36).slice(2,8).toUpperCase();const R=RM.newRun({seed,boss:boss||bossFor(seed),crew:crewForRun(),ship:lcLastShip(),...evCarry()});if(!R.shipId)R.shipId=lcLastShip();   /* the same ship as last time (launch.js) */
   R2.R=R;R2.busy=false;R2.sel=null;R2.pop=null;R2.pause=false;R2.course=null;R2.encHide=false;R2.encKey='';R2.last='SECTOR ENTRY';
   S.homeSel=null;S.logs=[];S.clog=[];r2Alert('green');r2Save();go('home');r2Render();secShow();
   r2Say('RUN STARTED. SEED '+R.seed+'.');
@@ -364,7 +364,7 @@ function r2PhaseText(){
   const R=R2.R;
   if(R.over)return {won:'THE RUN IS WON.',abandoned:'THE VOYAGE IS ABANDONED.',stranded:'THE PATHFINDER IS STRANDED.'}[erKind(R)]||'THE PATHFINDER IS LOST.';
   if(R.phase==='fight'){const f=R.fight,v=f&&RC.view(f);return v?'BATTLE STATIONS. TURN '+v.turn+' AGAINST '+r2U(v.enemy.name)+'.':'BATTLE STATIONS.';}
-  if(R.phase==='choose'&&R.intercept)return 'REARGUARD INBOUND, AFT. IT REACHES YOU ON YOUR NEXT SCAN OR FOLD.';
+  if(R.phase==='choose'&&R.intercept)return hunterU()+' INBOUND, AFT. IT REACHES YOU ON YOUR NEXT SCAN OR FOLD.';
   if(R.phase==='choose'&&R.resume)return 'BACK ON STATION. '+r2ResumeText(R.resume)+' IS READY TO RESUME.';
   if(R.phase==='offers')return 'OFFERS ARE WAITING AT '+(R.cur?r2U(R2_TYPE[R.cur.type]):'THIS SITE')+'.';
   if(R.phase==='event')return evWaits(R);
@@ -407,7 +407,7 @@ function r2CardTags(c){
   if(c.type==='wreck')L.push('LOOT: 2 SAFE PICKS, 2 RISKY');
   if(c.type==='outpost')L.push('A TRADER: SPEND SALVAGE');
   if(c.type==='shop')L.push('THE SHOP: SPEND SALVAGE');
-  if(c.type==='trace')L.push('KAEL LEFT SOMETHING. +6 DATA, THEN 2 SAFE PICKS, 2 RISKY');
+  if(c.type==='trace')L.push(bossU()+' LEFT SOMETHING. +6 DATA, THEN 2 SAFE PICKS, 2 RISKY');
   if(c.type==='anomaly')L.push({distress:'SOMEBODY NEEDS HELP',colony:'A SETTLEMENT IS CALLING',signal:'NO REGISTRY, NO ANSWER',person:'A HAIL FROM SOMEONE WHO KNOWS THE SHIP'}[c.kind]||'SOMETHING ODD: A CHOICE TO MAKE');
   if(c.type==='gate')L.push('REPAIR, RESUPPLY, TEACH A PART');
   if(c.crossesMark)L.push(I.hunt?'CROSSES AN INTERCEPT MARK: '+r2U(I.hunt):'CROSSES AN INTERCEPT MARK');
@@ -474,7 +474,7 @@ window.addEventListener('blur',()=>{R2.ff=false;});
 /* one short line for a destination card: what kind of place, and the one thing to know before going */
 function r2CardShort(c){
   const T=r2CardTags(c);if(c.type==='contact'||c.type==='guardian')return c.type==='guardian'?'GUARDIAN OF THE GATE':T.find(t=>/^DANGEROUS/.test(t))?'HOSTILE. TOUGHER THAN MOST':T.find(t=>/TOLL/.test(t))?'MAY TAKE A TOLL INSTEAD':'HOSTILE';
-  return {wreck:'SALVAGE: TAKE ONE THING',outpost:'SPEND SALVAGE',shop:'SPEND SALVAGE, FULL SHELVES',gate:'REPAIR, REFIT, MOVE ON',trace:'KAEL WAS HERE'}[c.type]||r2TypeName(c);
+  return {wreck:'SALVAGE: TAKE ONE THING',outpost:'SPEND SALVAGE',shop:'SPEND SALVAGE, FULL SHELVES',gate:'REPAIR, REFIT, MOVE ON',trace:bossU()+' WAS HERE'}[c.type]||r2TypeName(c);
 }
 function r2DestCards(host){
   const R=R2.R,w=S.warpSet>=1?S.warpSet:Math.min(6,maxWarp()),pv=RM.scanPreview(R,spAim(),SP.mode);
@@ -532,7 +532,7 @@ function r2Contacts(){
   if(R.phase==='fight'&&R.fight){const E=RC.view(R.fight).enemy;rows.push({n:r2U(E.name),d:'ENGAGED',s:'HOSTILE',c:'--salmon'});}
   else if(R.phase==='choose')R.cards.forEach((c,i)=>{if(c.type==='contact'||c.type==='guardian'){const I=RM.cardIntel(R,c);rows.push({n:I.foe?r2U(I.foe):r2NodeName(c,i,R.cards),d:'FOLD '+(Math.round(c.fuel*100)/100),s:c.type==='guardian'?'GUARDIAN':'',c:'--salmon',id:'c'+i});}});
   const m=r2NextMark();
-  if(!R.over)rows.push({n:m!=null?'KAEL\'S REARGUARD':'KAEL\'S REARGUARD',d:m!=null?'INTERCEPT AT '+m+'%':'NO INTERCEPTS LEFT',s:Math.round(R.threat)+'%',c:'--yellow'});
+  if(!R.over)rows.push({n:hunterU(),d:m!=null?'INTERCEPT AT '+m+'%':'NO INTERCEPTS LEFT',s:Math.round(R.threat)+'%',c:'--yellow'});
   rows.forEach(r=>{
     const b=el('button','row'+(r.id&&S.homeSel===r.id?' sel':''));b.style.setProperty('--rcol','var('+r.c+')');
     b.innerHTML='<span></span><span></span><span></span>';b.children[0].textContent=r.n;b.children[1].textContent=r.d;b.children[2].textContent=r.s;
@@ -558,7 +558,7 @@ function r2CommsPanel(){
   $('#cm-t').textContent='COMMS';
   b.innerHTML='';
   const m=r2NextMark();
-  b.appendChild(el('p','cm-l',R.over?'CHANNEL CLOSED.':'KAEL\'S REARGUARD: '+Math.round(R.threat)+'%.'));
+  b.appendChild(el('p','cm-l',R.over?'CHANNEL CLOSED.':hunterU()+': '+Math.round(R.threat)+'%.'));
   b.appendChild(el('p','cm-l',m!=null?'NEXT INTERCEPT AT '+m+'%.':'NO INTERCEPTS LEFT.'));
   const o=el('button','mini','OPEN COMMS');o.addEventListener('click',()=>{SND.tap();go('comms');});b.appendChild(o);
 }
@@ -709,9 +709,9 @@ function r2FoldCard(ix){
   R2.last=label;R2.course=null;S.homeSel=null;R2.encHide=false;R2.holdOpen=null;SP.aim=null;SP.anim=null;
   {const t=360+(R.shipMin||0),x=Math.floor(t%1440);r2Vox({k:'div',t:'PASSAGE '+r2PassN(R)+' · '+r2U(r2Sec().name)+' · '+pad(Math.floor(x/60),2)+':'+pad(x%60,2)});}
   {const cu=R.cur||{},m=R.fight&&R.fight.meta,E=R.fight?RC.view(R.fight).enemy:null,rows=r2CardTags(c).filter(t=>!/^UNIDENTIFIED/.test(t));
-   if(m&&m.hunt!=null&&m.hunt>=0){r2VoxCard('INTERCEPT '+['I','II','III'][m.hunt]+': '+(E?E.name:'THE REARGUARD'),['KAEL\'S REARGUARD HAS CAUGHT UP. THREAT '+Math.round(R.threat)+'%.','THE FOLD TO '+label+' RESUMES AFTER THE FIGHT.'],'red');}
+   if(m&&m.hunt!=null&&m.hunt>=0){r2VoxCard('INTERCEPT '+['I','II','III'][m.hunt]+': '+(E?E.name:hunterU()),[hunterU()+' HAS CAUGHT UP. THREAT '+Math.round(R.threat)+'%.','THE FOLD TO '+label+' RESUMES AFTER THE FIGHT.'],'red');}
    else r2VoxCard('ARRIVED: '+(E?E.name+', '+label:label),rows,R.phase==='fight'?'red':'');
-   if(m&&m.hunt!=null&&m.hunt>=0)r2ArriveCard('INTERCEPT','THE REARGUARD HAS CAUGHT UP','red');
+   if(m&&m.hunt!=null&&m.hunt>=0)r2ArriveCard('INTERCEPT',hunterU()+' HAS CAUGHT UP','red');
    else if(R.phase==='fight')r2ArriveCard('CONTACT',E?r2U(E.name):label,'red');
    else if(R.phase==='refit')r2ArriveCard('GATE REACHED','REFIT GATE · SECTOR '+R.sector,'gold');
    else r2ArriveCard('ARRIVED',r2NodeName(c,ix,R.cards)===label?label:r2NodeName(c,ix,R.cards)+' · '+label,'');
@@ -719,7 +719,7 @@ function r2FoldCard(ix){
    if(!(R.ship.lumite<1.5&&r2Voice('lumiteLow')))r2Voice('arrive_'+(c.kind||c.type),{foe:E?E.name:(c.foe&&RD.ENEMIES[c.foe]?RD.ENEMIES[c.foe].name:'a warship')});}
   if(R.phase==='fight'){
     R2.sel=null;R2.feed=[];R2.busy=false;R2.pop=null;const m=R.fight.meta||{};
-    r2Say(m.hunt!=null&&m.hunt>=0?'INTERCEPT '+['I','II','III'][m.hunt]+': THE REARGUARD CLOSES IN':'CONTACT. BATTLE STATIONS',true);
+    r2Say(m.hunt!=null&&m.hunt>=0?'INTERCEPT '+['I','II','III'][m.hunt]+': '+hunterU()+' CLOSES IN':'CONTACT. BATTLE STATIONS',true);
     r2Alert('red');if(curView!=='tactical')go('tactical');
   }else if(R.phase==='offers'||R.phase==='event'||R.phase==='refit'){
     R2.defer=true;
@@ -747,10 +747,10 @@ function r2Watch(quiet){
   if(R.partUps)R.partUps=[];if(typeof ydReadyWatch==='function')ydReadyWatch();   /* a part with an upgrade to pick says so (ui-yard.js) */
   const I=R.intercept;
   if(I&&!I.warned){I.warned=true;const E=RD.ENEMIES[I.foe];
-    r2VoxCard('SECURITY: THE REARGUARD IS INBOUND',['A FAST ENERGY SIGNATURE IS CLOSING FROM AFT: '+(E?E.name:'KAEL\'S REARGUARD')+'.','THREAT '+Math.round(R.threat)+'%. IT REACHES YOU ON YOUR NEXT SCAN OR FOLD.','TIME TO GET READY: SET YOUR POWER NOW, OR ON YOUR FIRST TURN.'],'red');
+    r2VoxCard('SECURITY: '+hunterU()+' IS INBOUND',['A FAST ENERGY SIGNATURE IS CLOSING FROM AFT: '+(E?E.name:hunterU())+'.','THREAT '+Math.round(R.threat)+'%. IT REACHES YOU ON YOUR NEXT SCAN OR FOLD.','TIME TO GET READY: SET YOUR POWER NOW, OR ON YOUR FIRST TURN.'],'red');
     r2Voice('interceptWarn',{},{urgent:true});
     r2Alert('yellow',true);r2Save();if(!quiet)r2Render();}   /* ui-audio.js sounds the warning */
-  if(I&&I.closer){I.closer=false;r2VoxCard('SECURITY: THEY HAVEN\'T FOUND US YET',['THE REARGUARD IS STILL CLOSING. IT REACHES YOU IN '+(I.grace+1)+' MORE ACTION'+(I.grace?'S':'')+'.'],'');r2Voice('interceptCloser',{},{urgent:true});}
+  if(I&&I.closer){I.closer=false;r2VoxCard('SECURITY: THEY HAVEN\'T FOUND US YET',[hunterU()+' IS STILL CLOSING. IT REACHES YOU IN '+(I.grace+1)+' MORE ACTION'+(I.grace?'S':'')+'.'],'');r2Voice('interceptCloser',{},{urgent:true});}
   if(R.slipNote){const n=R.slipNote;R.slipNote=0;r2VoxCard('SECURITY: WE SLIPPED PAST THEM',['INTERCEPT '+['I','II','III'][n-1]+' LOST OUR TRAIL. NO FIGHT.'],'good');r2Voice('interceptSlip',{},{urgent:true});r2Alert('green');}
   if(R.phase==='choose'&&R.resume&&!R.resume.told){R.resume.told=true;r2VoxCard('BACK ON STATION',[r2ResumeText(R.resume)+' IS READY WHEN YOU ARE.','NOTHING STARTS UNTIL YOU SAY SO.'],'');r2Voice('backOnStation',{},{urgent:true});}
 }
@@ -760,9 +760,9 @@ function r2MeetIntercept(resume){
   if(r.slipped){r2Watch();r2Save();r2Render();return false;}
   S.engaged=false;S.dest=null;S.distLeft=0;S.distTotal=0;S.warpEff=0;SP.aim=null;SP.anim=null;S.homeSel=null;
   const E=RC.view(R.fight).enemy;
-  r2VoxCard('INTERCEPT '+['I','II','III'][r.idx]+': '+E.name,['KAEL\'S REARGUARD HAS CAUGHT UP. THREAT '+Math.round(R.threat)+'%.','YOUR '+r2ResumeText(resume)+' WAITS UNTIL THE FIGHT IS OVER.'],'red');
+  r2VoxCard('INTERCEPT '+['I','II','III'][r.idx]+': '+E.name,[hunterU()+' HAS CAUGHT UP. THREAT '+Math.round(R.threat)+'%.','YOUR '+r2ResumeText(resume)+' WAITS UNTIL THE FIGHT IS OVER.'],'red');
   R2.sel=null;R2.feed=[];R2.busy=false;R2.pop=null;
-  r2Say('INTERCEPT '+['I','II','III'][r.idx]+': THE REARGUARD CLOSES IN',true);r2Voice('interceptStart',{},{urgent:true});
+  r2Say('INTERCEPT '+['I','II','III'][r.idx]+': '+hunterU()+' CLOSES IN',true);r2Voice('interceptStart',{},{urgent:true});
   r2Snd('alert');r2Alert('red');r2Save();if(curView!=='tactical')go('tactical');r2Render();cutIntercept(r.idx,R.fight.enemyId,E.name,resume);
   return true;
 }

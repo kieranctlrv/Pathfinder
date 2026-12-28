@@ -32,10 +32,10 @@ const R2_VB={
   arrive_gate:['operations',['Gate\'s live. Refit crews are standing by.','There she is. The way out of this sector.','Gate control has us. They\'ve asked for our papers, and then for our autographs.','Gate ahead, lights on. I never get tired of that.']],
   arrive_contact:['security',['{foe}, and they\'ve seen us. Battle stations.','They\'re turning to meet us. {foe}.','{foe}, dead ahead. So much for quiet.','{foe}. They were waiting. Everyone to stations, please.']],
   arrive_guardian:['security',['That\'s the big one. {foe}. Everything we\'ve got, Captain.','Sector guardian. {foe}. We don\'t get past without going through.','{foe}, right across the gate. They\'ve had time to get comfortable.','There\'s the door, and there\'s {foe} in front of it. Stations, please.']],
-  interceptWarn:['security',['Fast mover off our stern. It\'s the Rearguard. They\'ll be on us soon.','Kael\'s dogs have our scent. Aft, closing. Get us ready, Captain.','Contact aft, coming hard. That\'s the Rearguard.','Somebody\'s behind us and they\'re not lost. Rearguard.','Rearguard\'s found us. We\'ve a little time. I\'d spend it well.','Aft watch just said a word I won\'t repeat. Rearguard, closing.']],
+  interceptWarn:['security',['Fast mover off our stern. It\'s {hunter}. They\'ll be on us soon.','{Hunter} has our scent. Aft, closing. Get us ready, Captain.','Contact aft, coming hard. That\'s {hunter}.','Somebody\'s behind us and they\'re not lost. {hunter}.','{hunter}\'s found us. We\'ve a little time. I\'d spend it well.','Aft watch just said a word I won\'t repeat. {hunter}, closing.']],
   interceptCloser:['security',['They\'re still sniffing about. The jammer\'s buying us time.','They lost us for a moment. Not for long.','They\'ve turned the wrong way. They\'ll notice.','Still back there, still looking. Nobody drop anything.']],
   interceptSlip:['security',['They went right past us. Don\'t make me do that again.','Gone. They\'re chasing a ghost.','They\'re off after our echo. I hope it leads them a dance.','That\'s them gone. You can all breathe. I\'m told it helps.']],
-  interceptStart:['security',['Here they come. Shields up.','Rearguard\'s on us. Weapons free when you\'re ready.','That\'s as far as we run. Stations, please.','They\'ve caught us up. Let\'s make them sorry about the effort.']],
+  interceptStart:['security',['Here they come. Shields up.','{hunter}\'s on us. Weapons free when you\'re ready.','That\'s as far as we run. Stations, please.','They\'ve caught us up. Let\'s make them sorry about the effort.']],
   fightWin:['security',['Target\'s down.','That\'s done. Nice shooting, Captain.','Threat\'s gone. I\'ll take it.','She\'s finished. Their boats are away, I counted.','All clear. Gun crews would like it known that they\'re wonderful.','That\'s the last of it. Standing down, one eye open.','Down. I\'ve started the report. It\'s a short one.','And that\'s that. I\'d like a sandwich.']],
   fightWinHurt:['engineering',['We won. The ship\'s not happy about it. Hull\'s at {hull}.','She\'s holding together. Barely. {hull} hull.','{hull} hull. I\'ve seen worse. I\'ve seen worse on this ship, last week.','We\'re in one piece, if you\'re generous about what counts as a piece. {hull} hull.','I\'ve got {hull} of a hull and a list. The list is longer.','Nobody lean on deck six. {hull} hull, and I\'m working on it.']],
   fightFled:['operations',['We\'re clear. Nobody\'s following. Yet.','Out of range. Let\'s not do that twice.','We\'re away. I\'ll log it as a brisk withdrawal.','Clear. That was closer than I\'ll be telling my mother.']],
@@ -66,11 +66,11 @@ const R2_VB={
 };
 /* one line from a bank, never one of the last few it gave (half the bank, at least two). {d, t}; a line may name its own speaker as "dept|text" */
 function r2VLine(ev,vars){
-  const R=R2.R,b=R2_VB[ev];if(!R||!b)return null;const L=b[1],seen=(R.vSeen=R.vSeen||{})[ev]||[];
+  const R=R2.R,b=R2_VB[ev];if(!R||!b)return null;const L=bossPool(b[1],'voice',ev),seen=(R.vSeen=R.vSeen||{})[ev]||[];
   let pick=[];L.forEach((_,i)=>{if(seen.indexOf(i)<0)pick.push(i);});if(!pick.length)pick=L.map((_,i)=>i);
   const i=pick[Math.floor(Math.random()*pick.length)];R.vSeen[ev]=[i].concat(seen.filter(x=>x!==i)).slice(0,Math.min(Math.max(2,Math.floor(L.length/2)),L.length-1));
   let t=L[i],d=b[0];const m=/^(science|security|operations|engineering|medical)\|/.exec(t);if(m){d=m[1];t=t.slice(m[0].length);}
-  return {d,t:t.replace(/\{(\w+)\}/g,(q,k)=>vars&&vars[k]!=null?vars[k]:'')};
+  return {d,t:bt(t).replace(/\{(\w+)\}/g,(q,k)=>vars&&vars[k]!=null?vars[k]:'')};
 }
 /* speak: pick a line, name the officer, write it to the feed. One officer line per moment unless urgent */
 function r2Voice(ev,vars,o){

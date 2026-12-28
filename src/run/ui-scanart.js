@@ -115,7 +115,7 @@ function r2Space(c){
    /* the Rearguard, drawn behind you: the closer threat gets to the next intercept mark, the closer it sits */
    if(!R.intercept&&R.phase!=='fight'&&!R.over){const mk=RM.MARKS?RM.MARKS:[25,50,75],nx=mk.find((m,i)=>i>=(R.marks||0)&&m>R.threat),gap=nx!=null?nx-R.threat:Math.max(0,100-R.threat),dd=clamp(gap/25*8,.8,9),sp=spShipPos(),pv=tr.length>1?tr[tr.length-2]:null,bk=pv?spUnit([sp[0]-pv[0],sp[1]-pv[1],sp[2]-pv[2]]):null,gd=bk&&isFinite(bk[0])&&Math.hypot(sp[0]-pv[0],sp[1]-pv[1])>.3?bk:(R.gateDir||[1,0,0]),rp=[sp[0]-gd[0]*dd,sp[1]-gd[1]*dd,sp[2]-gd[2]*dd+.6],q=P(rp);
      const pu=(Math.sin(now/260)+1)/2;x.fillStyle='rgba(240,80,110,'+(.25+pu*.35).toFixed(2)+')';x.fillRect(Math.round(q[0])-2,Math.round(q[1])-2,5,5);x.fillStyle='#f0506e';x.fillRect(Math.round(q[0])-1,Math.round(q[1])-1,3,3);
-     hv.push({x:q[0],y:q[1],key:'rg',t:'REARGUARD · '+fmt(dd)+' LY'+(nx!=null?' · INTERCEPT AT '+nx+'%':''),col:'rgb('+spHex('salmon')+')'});}}
+     hv.push({x:q[0],y:q[1],key:'rg',t:hunterU()+' · '+fmt(dd)+' LY'+(nx!=null?' · INTERCEPT AT '+nx+'%':''),col:'rgb('+spHex('salmon')+')'});}}
   const list=choose?R.cards.map((cc,ix)=>({cc,ix})).filter(o=>o.cc.p&&o.cc.found&&!pending.has(o.ix)&&(!S.engaged||o.ix===dest)):[],labels=[],nums=[];
   list.sort((a,b)=>P(a.cc.p)[2]-P(b.cc.p)[2]).forEach(({cc,ix})=>{
     const q=P(cc.p),B=P([cc.p[0],cc.p[1],0]),col='rgb('+saRGB(cc.id?spCol(cc):'lav').join(',')+')';
@@ -137,7 +137,7 @@ function r2Space(c){
     for(let i=1;i<14;i++){x.fillStyle='rgba('+sal+','+(.5-i*.035).toFixed(2)+')';x.fillRect(Math.round(q[0]-ux*i*2),Math.round(q[1]-uy*i*2),2,2);}
     x.fillStyle='rgb('+sal+')';for(let i=0;i<5;i++)for(let j=-i;j<=i;j++)x.fillRect(Math.round(q[0]+ux*(4-i)-uy*j),Math.round(q[1]+uy*(4-i)+ux*j),1,1);
     x.globalAlpha=pu*.5;x.strokeStyle='rgb('+sal+')';x.strokeRect(Math.round(q[0])-8.5,Math.round(q[1])-8.5,17,17);x.globalAlpha=1;
-    labels.push({x:q[0],y:q[1],t:'REARGUARD · INBOUND',col:'rgb('+sal+')',bold:1});hv.push({x:q[0],y:q[1],key:'ri',t:'REARGUARD · INBOUND · REACHES YOU ON YOUR NEXT SCAN OR FOLD',col:'rgb('+sal+')'});}
+    labels.push({x:q[0],y:q[1],t:hunterU()+' · INBOUND',col:'rgb('+sal+')',bold:1});hv.push({x:q[0],y:q[1],key:'ri',t:hunterU()+' · INBOUND · REACHES YOU ON YOUR NEXT SCAN OR FOLD',col:'rgb('+sal+')'});}
   /* fold trail while under way */
   /* thruster puffs */
   SCA.puffs=SCA.puffs.filter(f=>(f.t+=dt)<0.6);SCA.puffs.forEach(f=>{const q=P(f.p);x.fillStyle='rgba(220,230,255,'+(0.6-f.t).toFixed(2)+')';x.fillRect(Math.round(q[0]+(f.t*14)*(Math.random()-.5)),Math.round(q[1]+(f.t*14)*(Math.random()-.5)),1,1);});

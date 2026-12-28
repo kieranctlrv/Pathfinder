@@ -69,10 +69,12 @@ const TL_FULL=13;
 function tlDrones(f,hull){const E=f.enemy;for(const k of['drones','count','swarm'])if(typeof E[k]==='number')return Math.max(0,Math.round(E[k]));return Math.max(hull>0?1:0,Math.ceil(TL_FULL*hull/E.hullMax));}
 /* the picture of an enemy as it is now, for combat, viewer and map alike */
 function tlArtNow(k){
-  if(k!=='kael'&&k!=='swarm')return null;const f=R2.R&&R2.R.fight;if(!f||f.enemyId!==k)return null;const d=R2_ARTDEF[k];if(!d)return null;
-  if(k==='kael'){const p=clamp((R2.busy&&R2.pre&&R2.pre.phase)||f.enemy.phase||1,1,3);return p>1?{kit:d.kit,params:Object.assign({},d.params,{phase:p}),skin:'warden'+p}:null;}
+  if(!bossFoe(k)&&k!=='swarm')return null;const f=R2.R&&R2.R.fight;if(!f||f.enemyId!==k)return null;const d=R2_ARTDEF[k];if(!d)return null;
+  if(bossFoe(k))return tlPhaseArt(k,clamp((R2.busy&&R2.pre&&R2.pre.phase)||f.enemy.phase||1,1,3));
   const n=tlDrones(f,f.enemy.hull),b=n>9?13:n>6?9:n>3?6:3;return {kit:d.kit,params:Object.assign({},d.params,{n:b}),skin:d.skin};
 }
+/* a boss as it looks in phase p, or null for as it arrived */
+function tlPhaseArt(k,p){const d=R2_ARTDEF[k];if(!(p>1))return null;if(k==='kael')return {kit:d.kit,params:Object.assign({},d.params,{phase:p}),skin:'warden'+p};const q=(d.ph||{})[p]||{};return {kit:d.kit,params:Object.assign({},d.params,{phase:p},q.params),skin:q.skin||d.skin};}
 
 /* ---- each class: where its nose, engines, guns and fires are on the model, and how it carries itself ---- */
 const TL_SHIP={
@@ -243,8 +245,8 @@ function tlBreak(cv,X,Y,n,push){
 function tlKill(quiet){
   if(TL.broke)return;TL.broke=true;const p=TL.foe;if(!p)return;const id=TL.sc.id,X=p.x,Y=p.y,E=[X*CF_U,Y*CF_U];
   if(id==='swarm'){TL.mite.forEach((m,i)=>cfBoom([m.x*CF_U,m.y*CF_U],.6,i*.05));TL.mite=[];cfDebris(E,20);return;}
-  if(TL.comp)tlBreak(TL.comp,X,Y,id==='kael'?8:['ironclad','screenship','raider','snare','hook'].indexOf(id)>=0?6:4,REDUCED?3:id==='ironclad'||id==='kael'?7:12);
-  if(!quiet&&id==='kael'){for(let i=0;i<9;i++)cfBoom([E[0]+(Math.random()*280-140),E[1]+(Math.random()*90-45)],1+Math.random(),.3+i*.16);}
+  if(TL.comp)tlBreak(TL.comp,X,Y,bossFoe(id)?8:['ironclad','screenship','raider','snare','hook'].indexOf(id)>=0?6:4,REDUCED?3:id==='ironclad'||bossFoe(id)?7:12);
+  if(!quiet&&bossFoe(id)){for(let i=0;i<9;i++)cfBoom([E[0]+(Math.random()*280-140),E[1]+(Math.random()*90-45)],1+Math.random(),.3+i*.16);}
 }
 function tlWreck(x,dt){TL.wreck.forEach(q=>{q.t+=dt;const dr=Math.exp(-q.t*.5)*.9+.1;q.x+=q.vx*dt*dr;q.y+=q.vy*dt*dr;q.a+=q.va*dt*dr;x.save();x.translate(Math.round(q.x),Math.round(q.y));x.rotate(q.a);x.imageSmoothingEnabled=false;x.globalAlpha=Math.max(.42,1-q.t*.22);x.drawImage(q.c,-q.mx,-q.my);const h=1-q.t/1.6;if(h>0){x.globalAlpha=h;x.drawImage(q.g,-q.mx,-q.my);}x.restore();
   if(q.big&&!REDUCED&&q.t<3&&Math.random()<dt*9)cfSmoke([q.x*CF_U,q.y*CF_U]);});}
@@ -313,7 +315,7 @@ function tlDraw(x,now,dt){
   const wantB=tk==='broadside',goal=wantB?TL_BROAD:0;if(REDUCED)TL.yaw=goal;else TL.yaw+=(goal-TL.yaw)*Math.min(1,dt*7);
   const step=TL.yaw<TL_BROAD*.75?TL_BROAD:TL.yaw<TL_BROAD*.25?TL_BROAD/2:0;let s=tlSpr(id,step);if(!s&&step)s=tlSpr(id,0);
   if(s)TL.last={id,s};else if(TL.last&&TL.last.id===id)s=TL.last.s;else return;   /* a picture still being rendered: hold the one before it */
-  if(!TL.wait){if(A.guns)[TL_BROAD,TL_BROAD/2].forEach(y=>mdGet(tlDef(id,y)));if(id==='kael'&&sc.phase<3){const n=Math.max(1,sc.phase)+1,d=R2_ARTDEF.kael,a={kit:d.kit,params:Object.assign({},d.params,{phase:n}),skin:'warden'+n};[0,TL_BROAD].forEach(y=>mdGet(tlDef(id,y,a)));}}   /* turned views, and Kael's next phase, ready before they are needed */
+  if(!TL.wait){if(A.guns)[TL_BROAD,TL_BROAD/2].forEach(y=>mdGet(tlDef(id,y)));if(bossFoe(id)&&sc.phase<3){const a=tlPhaseArt(id,Math.max(1,sc.phase)+1);[0,TL_BROAD].forEach(y=>mdGet(tlDef(id,y,a)));}}   /* turned views, and Kael's next phase, ready before they are needed */
   if(!TL.comp||TL.comp.width!==s.W||TL.comp.height!==s.H){TL.comp=document.createElement('canvas');TL.comp.width=s.W;TL.comp.height=s.H;}
   const c=TL.comp.getContext('2d',{willReadFrequently:true});c.clearRect(0,0,s.W,s.H);c.save();c.scale(-1,1);c.drawImage(s.cv,-s.W,0);c.restore();
   const w0=[Math.round(X-s.W/2),Math.round(Y-s.H/2)];
@@ -324,7 +326,7 @@ function tlDraw(x,now,dt){
   if(sc.cloak&&!sc.found)tlEdge(x,s,w0,now);
   if(hot&&!(sc.fx.d&&!sc.fx.d.eh))tlTint(x,TL.comp,X,Y,true,.85);
   const P=m=>{const q=tlP(s,m);return [X+q[0],Y+q[1]];};
-  if(!sc.cloak){const fr=A.fires||[[-.6,.3,0]];if(id==='kael'?sc.hp<.5||sc.phase>1:sc.hp<.35)fr.slice(0,id==='kael'?(sc.hp<.25||sc.phase>2?4:sc.hp<.5?3:2):1).forEach((m,i)=>tlBurn(x,P(m),now,i,id==='kael'));}
+  if(!sc.cloak){const fr=A.fires||[[-.6,.3,0]];if(bossFoe(id)?sc.hp<.5||sc.phase>1:sc.hp<.35)fr.slice(0,bossFoe(id)?(sc.hp<.25||sc.phase>2?4:sc.hp<.5?3:2):1).forEach((m,i)=>tlBurn(x,P(m),now,i,bossFoe(id)));}
   if(sc.burn)tlFire(x,X,Y,s,sc.burn,now,id);
   if(tk&&!(sc.firing&&T>.1))tlWind(x,tk,id,s,X,Y,t,u,now);
   /* where its shots leave from (stage units), for the effects */
@@ -348,7 +350,7 @@ function tlReadout(host,f,v,D,opt){
   const E=v.enemy,def=RD.ENEMIES[f.enemyId]||{},home=!!(opt&&opt.home),sc=TL.sc,T=sc?sc.tell:null,n=el('div','tl-es'+(home?' home':''));
   const pip=(a,m)=>m?'◆'.repeat(clamp(a,0,m))+'◇'.repeat(Math.max(0,m-Math.max(0,a))):'NONE',max=E.screenPipsMax,es=D.es==null?E.screenPips:Math.ceil(D.es/RC.PIP),am=Math.max(def.armourPips||0,E.armourMax||0,E.armour||0);
   const A=el('div','a');A.innerHTML='<h3></h3><small></small>';A.children[0].textContent=r2U(E.name||def.name);
-  const ph=sc&&sc.phase,kael=f.enemyId==='kael';A.children[1].textContent=(kael?'':r2U(def.faction||'')+' · ')+'SPEED '+v.speed.enemy+(f.enemyId==='swarm'?' · '+sc.drones+' DRONE'+(sc.drones===1?'':'S'):'')+(sc&&sc.cloak?' · CLOAKED':'');
+  const ph=sc&&sc.phase,kael=bossFoe(f.enemyId);A.children[1].textContent=(kael?'':r2U(def.faction||'')+' · ')+'SPEED '+v.speed.enemy+(f.enemyId==='swarm'?' · '+sc.drones+' DRONE'+(sc.drones===1?'':'S'):'')+(sc&&sc.cloak?' · CLOAKED':'');
   if(kael)n.classList.add('kael');
   if(ph){const b=el('b','tl-ph');b.textContent='PHASE '+ph+' OF '+(E.phases||3);A.children[1].prepend(b,' · ');}n.appendChild(A);
   const B=el('div','b');B.innerHTML='<div class="r2-bar"><span>HULL</span><div class="qb"><i></i></div><b></b></div><div class="r2-pp"><span>SCREEN</span><b class="sc"></b><span>ARMOUR</span><b class="ar"></b></div>';n.appendChild(B);

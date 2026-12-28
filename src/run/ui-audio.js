@@ -187,7 +187,7 @@ function muWant(){
   if(!R2.live||!R||S.mute||document.hidden||AUV.m<=0)return null;
   if(R.over)return R.over==='won'?'win':'loss';
   if(R2.pause&&performance.now()>MU.prev)return null;
-  if(R.phase==='fight'&&R.fight){const m=R.fight.meta||{};return R.fight.enemyId==='kael'?'kael':m.guardian?'guardian':'fight';}
+  if(R.phase==='fight'&&R.fight){const m=R.fight.meta||{};return bossFoe(R.fight.enemyId)?'kael':m.guardian?'guardian':'fight';}
   const t=R.cur&&R.cur.type,O=R.offers;
   if(R.phase==='refit'||(R.phase==='offers'&&O&&(O.shop||O.trader)))return 'port';
   if(R.phase==='event'&&t!=='anomaly')return 'people';
@@ -339,7 +339,7 @@ function auStep(l){
   if(e.t==='offline'){r2Snd('partKnocked');const p=r2Part(((f&&f.ship.fitted[e.slot])||{}).part);auSaid(f,'out'+e.slot,'partOffline',{part:p?p.name:'part'});return true;}
   if(e.t==='enemy'){
     if(!e.atk)return true;const def=RD.ENEMIES[f&&f.enemyId]||{};
-    r2Snd(/broadside|torp|shell|ram|cut/.test(e.atk)?'eBroad':def.id==='swarm'?'eSwarm':def.id==='kael'?'eKael':def.faction==='Wreckers'?'eRust':'eCordon');return true;
+    r2Snd(/broadside|torp|shell|ram|cut/.test(e.atk)?'eBroad':def.id==='swarm'?'eSwarm':bossFoe(def.id)?'eKael':def.faction==='Wreckers'?'eRust':'eCordon');return true;
   }
   if(e.t==='hitTaken'){if(e.screen)r2Snd('hScreen');if(e.hull)r2Snd('hHull');return true;}
   if(e.t==='special'){r2Snd({phase:'rear',turret:'eBroad',board:'hPart',injured:'hArcDown',grapple:'fit',lock:'hArcDown',relay:'eCordon',strain:'hPart',shear:'foldOut',cloak:'scanNone',decloak:'blipId',charge:'foldIn',dronesLost:'hFoeLost',boardHeld:'braceHold',boardSnapped:'braceHold',lockBroken:'braceUp',lockMissed:'hMiss'}[e.id]||'blip');return true;}   /* the new enemies' moves */

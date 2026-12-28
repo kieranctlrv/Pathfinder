@@ -90,7 +90,7 @@ function r2HelmView(root){
 }
 /* the operations officer's line, from what is going on */
 function hlSay(R,c,ix,G){
-  if(R.intercept)return 'Rearguard\'s right behind us. Fight it or outrun it, but decide now.';
+  if(R.intercept)return bt('{Hunter} is right behind us. Fight it or outrun it, but decide now.');
   if(G.card)return 'The gate\'s on the board. One clean fold and we\'re through.';
   if(c&&c.old)return 'Going back costs us. Make sure what\'s there is worth it.';
   if(R.ship.lumite<2)return 'Lumite\'s thin. Short hops until we find more.';

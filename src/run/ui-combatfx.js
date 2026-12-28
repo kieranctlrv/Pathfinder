@@ -11,7 +11,7 @@ const CF_SKY={K:['#0d0610','#3a1320','#6b2a22'],1:['#0b1024','#1a2a55','#253a78'
 /* called by r2Stage: a backdrop first, the effects layer once the ships are in */
 function cfBack(wrap){
   const c=el('canvas','cf-bg');c.setAttribute('aria-hidden','true');wrap.insertBefore(c,wrap.firstChild);CF.bg=c;CF.wrap=wrap;
-  const f=R2.R&&R2.R.fight;CF.sec=f&&f.enemyId==='kael'?'K':(R2.R&&R2.R.sector)||1;cfLoop();
+  const f=R2.R&&R2.R.fight;CF.sec=f&&bossFoe(f.enemyId)?'K':(R2.R&&R2.R.sector)||1;cfLoop();
 }
 function cfFront(wrap,f,v,D,fx,ep,fsz,wn){
   const c=el('canvas','cf-fx');c.setAttribute('aria-hidden','true');wrap.appendChild(c);CF.cv=c;
@@ -44,7 +44,7 @@ function cfStart(key,f,v,D,fx,ep,fsz,wn){
     if(fx.miss){const d=fx.decoy?cfDecoyAt():null;if(d)tp=d;else{const vx=tp[0]-src[0],vy=tp[1]-src[1],l=Math.hypot(vx,vy)||1,o=us[1]>tp[1]?-1:1;tp=[src[0]+vx/l*900-vy/l*170*o,src[1]+vy/l*900+vx/l*170*o];}}
     if(fx.decoy)CF.decoy={t:t0,hit:0};
     if(fx.kin)for(let i=0;i<(fx.heavy?10:6);i++){const o=(i%6-2.5)*22*fsz;add({k:'shell',i,wide:fx.miss&&!fx.decoy,from:G?G.g[i%6]:[E[0]+o,E[1]+(i%2?8:-8)*fsz],to:[tp[0]+(Math.random()*30-15),tp[1]+(Math.random()*24-12)],t:i*(fx.heavy?.045:.06),dur:.28});}
-    else add({k:'beam',from:src,to:tp,t:0,dur:.45,wide:fx.miss&&!fx.decoy,heavy:fx.heavy,ragged:def.faction==='Wreckers',warden:def.id==='kael'});
+    else add({k:'beam',from:src,to:tp,t:0,dur:.45,wide:fx.miss&&!fx.decoy,heavy:fx.heavy,ragged:def.faction==='Wreckers',warden:bossFoe(def.id)});
   }
   if(fx.decoy&&!fx.beam&&CF.decoy){CF.decoy.hit=t0;const p=cfDecoyAt();cfBoom(p,.9);cfSparks(p,22,['#b3a7ff','#73eff7','#f4f4f4'],1.3,.6);}
   if(fx.hitYou&&fx.arc)add({k:'impact',at:arcPt(fx.arc),t:0,shield:!!(fx.d&&fx.d.ap),hull:!!(fx.d&&fx.d.ph),you:1,big});

@@ -52,7 +52,7 @@ function sayTick(dt){
   if(!SAY.el){if(sayFree())sayOpen();return;}
   if(!R2.live||!R2.R||R2.R.over||!$('#launch').hidden){sayShut();return;}
   const now=performance.now();SAY.el.hidden=!!R2.pause;if(R2.pause){SAY.next=now;return;}
-  const p=SAY.q[0],T=p.text,cps=SAY_CPS[SAY_SPD]*(p.h&&p.h.kind==='kael'?.7:1);let moved=0;
+  const p=SAY.q[0],T=p.text,cps=SAY_CPS[SAY_SPD]*(p.h&&p.h.boss?.7:1);let moved=0;
   while(SAY.ch<T.length&&now>=SAY.next){const c=T[SAY.ch++];moved=1;if(p.h&&SAY.ch%2)hbBlip(Object.assign({ask:/\?\s*$/.test(T)},p.h),c,SAY.ch,T.length);SAY.next+=/[,;:]/.test(c)?1000/cps*4:/[.!?]/.test(c)?1000/cps*8:1000/cps;}
   if(moved)sayShow(p);if(SAY.ch>=T.length&&!SAY.done)SAY.done=now;
   HP.glitch=Math.max(0,(HP.glitch||0)-dt*2.5);
@@ -73,7 +73,7 @@ function sayArrive(R,h){
   const c=R.cur;if(!c||sayQuiet())return;const f=R.phase==='fight'?R.fight:null,m=f&&f.meta||{},hunt=m.hunt!=null&&m.hunt>=0,k=f?(m.guardian?'guardian':'contact'):R.phase==='refit'?'gate':c.type==='anomaly'?(c.kind||'anomaly'):c.type;
   const L=[],x=lnCtx(R);if(f)x.foe=RC.view(f).enemy.name;
   const art=f?{foe:f.enemyId}:h&&h.art?{md:h.art}:c.ev&&R.phase==='event'?{ev:c.ev}:{node:c.type==='anomaly'?'wreck':c.type};
-  if(!hunt&&!(f&&f.enemyId==='kael')&&LN_ARR[k]){
+  if(!hunt&&!(f&&bossFoe(f.enemyId))&&LN_ARR[k]){
     const of=Math.random()<.4?r2VLine('arrive_'+(f?k:c.kind||c.type),{foe:x.foe||'a warship'}):null,o=of&&r2Officer(of.d);
     if(o&&o.alive)L.push(sayOfficer(of.d,o,of.t));else L.push({text:lnSay('arr_'+k,LN_ARR[k],x),art,tone:f?'red':''});
   }

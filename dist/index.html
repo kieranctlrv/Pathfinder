@@ -1631,6 +1631,7 @@ body.skin-pixel .lg-f .mini,body.skin-pixel .ph .mini{font-size:calc(12px*var(--
 body{font-variant-ligatures:none}
 body.skin-pixel .post .post-pk li{opacity:.85}
 @media (max-width:1400px){#home .dc-hint{display:none}#home .dc span{white-space:pre-line!important}.p-res .gauges .gp{font-size:calc(14px*var(--ts,1));letter-spacing:-.04em}}
+.lx-tg{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}.lx-tg span{font-family:var(--fonth);font-size:calc(13px*var(--ts,1));color:var(--yellow);margin-right:6px}.lx-tg button{border:0;background:#1f2747;color:var(--chalk);font:inherit;font-size:calc(19px*var(--ts,1));padding:5px 14px 7px;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,.35)}.lx-tg button:hover{background:#2c386a}.lx-tg button.on{background:var(--yellow);color:#1a1c2c}.lx-tg small{color:#94b0c2;font-size:calc(16px*var(--ts,1))}
 /* combat part 3 (ui-tells.js): the tag under the enemy, the readout strip beside the stage, hold-to-fast-forward */
 .r2sv .r2-ah{fill:none;stroke:transparent;stroke-width:46;pointer-events:stroke;cursor:pointer}
 .r2sv .r2-ah:hover{stroke:rgba(255,205,117,.16)}
@@ -3217,7 +3218,9 @@ function view(f) {
   };
 }
 
-const api = { BLOW_MAX, KNOCK, FIRE, XP, expectedShot, expectedFire, shotPower, nextSpecial, hazardNext, hazardById, strain, STRAIN_AT, partReady, partGain, teamCount, links, linked, burning, screenHeld, canLose, outParts, isGun, isTubes, weaponWait, reloadTurns, arcCap, refreshHull, slotOpen, bracedAt, rating, luck, weaponPowerMul, ARC_CAP, PIP_SIZE: PIP, hitChance, weaponReady, repairCost, once, rnd, ARCS, RANGES, XP_LEVELS, ORDERS, PIP, newShip, newOfficers, fitPart, slotsAvailable, start, act, order, legal, setPower, finish, view, stat, wstat, ceiling, timeline, channelPower, dodgeChance, partById, slotById, arcRegen, lanceRecharge, playerSpeed };
+/* for the boss files: their special moves are written with these */
+const kit = { special, pick, rnd, stat, log, enemyAttack: (f, atk, arc, mul) => enemyAttack(f, D.ENEMIES[f.enemyId].attacks.find(a => a.id === atk), arc, mul), hurtFoe, settleFoe, backAt, knockPart, bracedAt, anchored, heldBack, makeIntent, enterPhase, mendHull, canLose, ARCS, ARC_NAME, RANGES, rangeIdx, PIP };
+const api = { SPECIAL, kit, BLOW_MAX, KNOCK, FIRE, XP, expectedShot, expectedFire, shotPower, nextSpecial, hazardNext, hazardById, strain, STRAIN_AT, partReady, partGain, teamCount, links, linked, burning, screenHeld, canLose, outParts, isGun, isTubes, weaponWait, reloadTurns, arcCap, refreshHull, slotOpen, bracedAt, rating, luck, weaponPowerMul, ARC_CAP, PIP_SIZE: PIP, hitChance, weaponReady, repairCost, once, rnd, ARCS, RANGES, XP_LEVELS, ORDERS, PIP, newShip, newOfficers, fitPart, slotsAvailable, start, act, order, legal, setPower, finish, view, stat, wstat, ceiling, timeline, channelPower, dodgeChance, partById, slotById, arcRegen, lanceRecharge, playerSpeed };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RunCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -3257,7 +3260,7 @@ E('anomaly', 'ion_swell', 'Ion swell', [2, 5], 'wonder',
   'An ion swell is rolling through, four hundred kilometres from crest to crest, slow as breathing. Lumite dust rides the front of it, and the bridge has gone quiet to watch. {science} says there is time to do one thing properly.', [
   C('Scoop the crest', { st: 'bold', cost: { hull: 12 }, reward: { lumite: 3 } }, 'For six seconds the ship is inside a wave. The scoops come back full, and the paint on the port side comes back a different blue.'),
   C('Listen to it', { st: 'honest', cost: { hours: 1 }, reward: { data: 16 } }, 'Slowed down, it sounds like a large animal turning over in its sleep. Speeded up, it is a bit like applause. {science} files both.'),
-  C('Coast along behind it', { st: 'practical', cost: { lumite: 1 }, reward: { threat: -7 } }, 'The swell wipes our wake as it goes. Somewhere behind us the Rearguard is following a trail that stops in the middle of nothing.')]);
+  C('Coast along behind it', { st: 'practical', cost: { lumite: 1 }, reward: { threat: -7 } }, 'The swell wipes our wake as it goes. Somewhere behind us {hunter} is following a trail that stops in the middle of nothing.')]);
 
 E('anomaly', 'dead_relay', 'Dead relay', [1, 5], 'mystery',
   'A Concord relay, seven years dark, its dish still pointed at a colony that has since moved. The core is intact. So is a queue of four hundred and six undelivered messages.', [
@@ -3283,7 +3286,7 @@ E('anomaly', 'echo_ship', 'The second Pathfinder', [3, 5], 'mystery',
 E('anomaly', 'glass_weather', 'Glass weather', [2, 4], 'wonder',
   'A moon broke up here and some of it melted. For sixty kilometres there is nothing but glass beads, each with a small sun in it, ringing against the hull. It is quite a nice note. It is also sandpaper.', [
   C('Go through slowly', { st: 'practical', cost: { hours: 1 }, reward: { data: 16 } }, 'An hour at walking pace. {science} works out that the note is a little flat of A, and that nobody will ever be able to use this.'),
-  C('Go through at speed', { st: 'bold', cost: { hull: 14 }, reward: { threat: -9 } }, 'It sounds like a dropped piano that never lands. Behind us the beads close up again, and the Rearguard will have to go round.'),
+  C('Go through at speed', { st: 'bold', cost: { hull: 14 }, reward: { threat: -9 } }, 'It sounds like a dropped piano that never lands. Behind us the beads close up again, and {hunter} will have to go round.'),
   C('Take some aboard', { st: 'practical', reward: { salvage: 9 }, risk: { chance: 30, penalty: { part: 1 } } }, 'Lens-grade, and a broker will pay for it. {medical} keeps one on a shelf and denies it.', 'Glass in the intake. It finds its way into something that matters, still ringing.')]);
 
 E('anomaly', 'slow_stone', 'The slow stone', [4, 5], 'mystery',
@@ -3419,7 +3422,7 @@ E('colony', 'night_shift', 'The night shift', [3, 5], 'tension',
   C('Mend the old drills', { st: 'practical', cost: { salvage: 4 }, reward: { lumite: 3, xp: { engineering: 4 } } }, '{engineering} has six of them running by noon. The day shift asks, a little stiffly, whether theirs could be looked at too.')]);
 
 E('colony', 'nine_days', 'Nine days of food', [2, 4], 'tension',
-  'Brisk II has sixty people, nine days of food, and a convoy that was due a month ago. They tell us that first, and then they offer us supper. The Rearguard is not far behind.', [
+  'Brisk II has sixty people, nine days of food, and a convoy that was due a month ago. They tell us that first, and then they offer us supper. {Hunter} is not far behind.', [
   C('Leave them our stores', { st: 'kind', cost: { salvage: 5 }, reward: { gate: 1, xp: { operations: 6 } } }, 'The galley gives up the frozen fish and the good flour. The colony clerk insists on writing a receipt, and pays with a chart that has the gate marked on it.'),
   C('Go and look for the convoy', { st: 'bold', cost: { hours: 1.5 }, reward: { salvage: 10 } }, 'It is a short way off, broken open, most of the grain still good. We tow it in. Sixty people stand on the landing field in their coats and do not say very much. We keep the scrap.'),
   C('Radio for a relief ship', { st: 'practical', cost: { threat: 5 }, reward: { data: 14 } }, 'Anchorage 74 can have one there in nine days. The clerk does the sum again. She says that will do, if nobody is greedy about breakfast.')]);
@@ -3582,14 +3585,14 @@ PV('halloran', 1, 'Halloran and the coil', '"It\'s the fold coil. It\'s making a
   C('Wish him luck', { st: 'practical', rel: -1, reward: { data: 7 }, later: '"Fair lanes. Short hail today, I\'m running behind."' }, '"No, no, you get on," he says. "We\'ll manage. We generally do." He stays on the line a moment longer, in case.')]);
 PV('halloran', 2, 'Halloran\'s route', '"Somebody sold my route. The whole flight plan, right down to the berth. I found it on a broker\'s board, marked down. I wouldn\'t mind so much, but it had Wren\'s birthday on it, because we were stopping for a cake."', [
   C('Fly alongside for a while', { st: 'kind', rel: 2, cost: { hours: 1 }, reward: { salvage: 6, xp: { security: 4 } }, later: '"I slept, that night you flew alongside. First time in a month. Wren says you snore, but I think that\'s your engines."' }, 'Nothing comes for him. Two sets of engines sit at the edge of the scope for an hour, count us, and think better of it.'),
-  C('Write him a false plan to sell', { st: 'bold', rel: 2, cost: { data: 8 }, reward: { threat: -11 }, later: '"They bought it! They bought the fake one! They\'ve been sat behind a moon since Tuesday, waiting for my turnips!"' }, 'It is a beautiful plan, full of tempting moons. He sells it back to the same board. The Rearguard, it seems, reads the board too.'),
+  C('Write him a false plan to sell', { st: 'bold', rel: 2, cost: { data: 8 }, reward: { threat: -11 }, later: '"They bought it! They bought the fake one! They\'ve been sat behind a moon since Tuesday, waiting for my turnips!"' }, 'It is a beautiful plan, full of tempting moons. He sells it back to the same board. {Hunter}, it seems, reads the board too.'),
   C('Tell him to change lanes', { st: 'practical', rel: 0, reward: { data: 7 }, later: '"I changed lanes, like you said. Cost me a week. Safe, though. I\'ll give you safe."' }, 'He had thought of that. He thanks us anyway, and asks what sort of cake we would have had.')]);
 PV('halloran', 3, 'Wren\'s third drawing', '"She\'s done you again. Two engines, she\'s been looking you up. There\'s a row of little people in the windows and she wants to know which one\'s the doctor. And I\'ve got the end of the goose story, if you have ten minutes."', [
   C('Hear about the goose', { st: 'kind', rel: 2, cost: { hours: 0.5 }, reward: { salvage: 6 }, later: '"I\'ve told that goose story four times since, and it\'s never gone so well. You\'re a good listener. Or you\'d muted me."' }, 'The goose, it turns out, was the harbourmaster. It does make sense when he tells it. He sends the drawing over with a crate he says was never his.'),
   C('Name the crew for her', { st: 'honest', rel: 2, cost: { hours: 0.5 }, reward: { lumite: 4 }, later: '"She\'s got all your crew on the wall now, Captain, with their names. She\'s done you with a hat. Do you have a hat?"' }, 'You go along window by window. A pencil scratches at the other end, and twice a small voice corrects your spelling.'),
   C('Explain that you can\'t stop', { st: 'practical', rel: -1, reward: { threat: -4 }, later: '"No goose this time, don\'t worry. I\'ve written it down for you. It\'s only nine pages."' }, '"Course. Course you can\'t," he says. "I\'ll post it on. The picture, I mean. The goose will keep."')]);
-PV('halloran', 4, 'Seven Pathfinders', '"Now don\'t say anything, Captain. I\'ve got six haulers here, all running dirty, all with their transponders set to say Pathfinder. Give us the word and the Rearguard can go and chase somebody\'s turnips. I owe you one. You\'ll say I don\'t."', [
-  C('Give the word', { st: 'bold', rel: 1, reward: { threat: -13 }, later: '"They had old Pel for an hour, the Rearguard did. He gave them turnips. They paid him!"' }, 'Seven Pathfinders scatter in seven directions. One of them has a cat painted on it.'),
+PV('halloran', 4, 'Seven Pathfinders', '"Now don\'t say anything, Captain. I\'ve got six haulers here, all running dirty, all with their transponders set to say Pathfinder. Give us the word and {hunter} can go and chase somebody\'s turnips. I owe you one. You\'ll say I don\'t."', [
+  C('Give the word', { st: 'bold', rel: 1, reward: { threat: -13 }, later: '"They had old Pel for an hour, {hunter} did. He gave them turnips. They paid him!"' }, 'Seven Pathfinders scatter in seven directions. One of them has a cat painted on it.'),
   C('Keep them out of it', { st: 'kind', rel: 2, reward: { lumite: 3 }, later: '"They\'re still a bit sore with you, the lads. They\'d painted the names on and everything."' }, '"Thought you\'d say that," he says, and they each send over what lumite they can spare. He asks if they can keep the name on for the run home. Just the one night.'),
   C('Ask them to carry post instead', { st: 'practical', rel: 1, cost: { hours: 0.5 }, reward: { gate: 1, salvage: 5 }, later: '"All your letters got there, Captain. One lady gave me a pie for you. I should tell you now that the pie didn\'t get there."' }, 'Four hundred and ten letters home, seven ways. In return we get every lane they know, drawn on the back of a turnip invoice.')]);
 PQ('halloran', 'Halloran calls', ['"Nothing to report, Captain. I just like knowing someone\'s out here. Wren\'s put a cat in the captain\'s chair. I told her you\'d have words about that."', '"She\'s got as far as deck nine. She wants to know what\'s on deck nine. I said it was secret, and now there\'s a dragon on it."', '"She\'s sold one, Captain. A drawing of you. To Brava, at Brandt\'s Rest, for actual money. I had to sit down."', '"She\'s taller than the hatch lever. I only noticed because she opened it."'], [
@@ -3642,7 +3645,7 @@ PQ('marit', 'A call from Oryn', ['"No news. The garden is doing well. I wanted t
   C('Tell her that you\'re glad', { st: 'honest', rel: 0, reward: { data: 7 } }, '"Good," she says. "So am I." It seems to surprise her.')]);
 
 /* ---- Commodore Vael: the tally on the wall ---- */
-PV('vael', 1, 'The second warehouse', 'She reads the order out loud: pursue Kael, no reinforcements, report weekly. Then you hear her put it down. "What I would do instead is give you what is in my second warehouse. It is very badly guarded. I guard it."', [
+PV('vael', 1, 'The second warehouse', 'She reads the order out loud: pursue {boss}, no reinforcements, report weekly. Then you hear her put it down. "What I would do instead is give you what is in my second warehouse. It is very badly guarded. I guard it."', [
   C('Take the spare parts', { st: 'bold', rel: 1, reward: { salvage: 5 }, later: '"The inventory shows two crates lost to damp. For the record, it is extremely damp."' }, 'Two crates, both marked FILING. She signs for them herself, in a hand that nobody could possibly read.'),
   C('Take hull plate', { st: 'practical', rel: 1, reward: { hull: 40 }, later: '"The Hall has queried the plating. I have told them that it is holding something up. For the record, it is."' }, 'Four sheets of it, and a dock crew who happen to be taking their break beside our hull with their tools out.'),
   C('Leave it for her patrols', { st: 'kind', rel: 2, reward: { xp: { operations: 4 } }, later: '"You left me my warehouse. Two patrols went out on it. I thought that you would like the number."' }, 'There is a short silence. "Noted," she says. "I shall lose the paperwork anyway, for practice."')]);
@@ -3833,6 +3836,7 @@ const NODES = { anomaly: 'anomaly', distress: 'distress', colony: 'colony', sign
 const KIND_W = { 1: { anomaly: 2, distress: 3, colony: 4, signal: 2, person: 4 }, 2: { anomaly: 3, distress: 4, colony: 3, signal: 3, person: 4 }, 3: { anomaly: 4, distress: 3, colony: 3, signal: 4, person: 4 },
   4: { anomaly: 4, distress: 3, colony: 2, signal: 4, person: 4 }, 5: { anomaly: 4, distress: 3, colony: 2, signal: 3, person: 3 } };
 const WEIGHT = 1.6;              /* on the sector's 'anomaly' weight, which now stands for every kind of encounter */
+const BOSS_SHARE = 0.55;
 const PERSON_MAX = 2;            /* conversations in one Run */
 const MUL = 0.12;                /* salvage and data, both ways, grow this much per sector after the first */
 const FOES = { wrecker: ['cutter', 'raider', 'raider', 'raider', 'raider'], cordon: ['picket', 'lancer', 'lancer', 'ironclad', 'ironclad'], toll: ['corsair', 'corsair', 'corsair', 'corsair', 'corsair'] };
@@ -3849,9 +3853,11 @@ function pickEvent(R, rnd) {
   const s = R.sector, seen = R.evSeen = R.evSeen || [], recent = R.evRecent || [], off = R.evOffered = R.evOffered || [], met = R.evMet = R.evMet || [], tones = R.evTones || [];
   const here = (R.cards || []).map(c => c.ev).filter(Boolean);
   const wk = (list, w) => { let r = rnd() * list.reduce((a, x) => a + w(x), 0); for (const x of list) if ((r -= w(x)) < 0) return x; return list[list.length - 1]; };
-  const all = k => EVENTS.filter(e => e.kind === k && inSector(e, s) && here.indexOf(e.id) < 0), pool = {}, plain = ['anomaly', 'distress', 'colony', 'signal'];
+  const boss = R.boss || 'kael', all = k => EVENTS.filter(e => (!e.boss || e.boss === boss) && e.kind === k && inSector(e, s) && here.indexOf(e.id) < 0), pool = {}, plain = ['anomaly', 'distress', 'colony', 'signal'];
   plain.forEach(k => { pool[k] = all(k).filter(e => seen.indexOf(e.id) < 0); });
   pool.person = met.length >= PERSON_MAX ? [] : Object.keys(PEOPLE).filter(w => met.indexOf(w) < 0 && inSector(PEOPLE[w], s)).map(w => personEvent(R, w)).filter(e => e && here.indexOf(e.id) < 0);
+  /* about half of what you meet belongs to this hunt, as long as it has something new to say here */
+  const own = plain.filter(k => pool[k].some(e => e.boss)); if (own.length && rnd() < BOSS_SHARE) { plain.concat('person').forEach(k => { pool[k] = own.indexOf(k) >= 0 ? pool[k].filter(e => e.boss) : []; }); }
   let kinds = Object.keys(pool).filter(k => pool[k].length);
   if (!kinds.length) { R.evSeen = []; plain.forEach(k => { pool[k] = all(k); }); kinds = plain.filter(k => pool[k].length); }
   const W = KIND_W[s] || KIND_W[5], late = !met.length && s >= 3 ? 2.5 : 1;   /* nobody met by the Murk: make a familiar voice likelier */
@@ -3863,9 +3869,9 @@ function pickEvent(R, rnd) {
   if (off.indexOf(ev.id) < 0) off.push(ev.id);
   return { ev: ev.id, kind: ev.kind };
 }
-/* Kael's part for this sector, in a version you have not met for the longest time */
+/* the boss's trace for this sector (kind 'kael' for every boss), in a version you have not met for the longest time */
 function pickKael(R, rnd) {
-  const L = EVENTS.filter(e => e.kind === 'kael' && e.part === R.sector), rec = R.evRecent || [], fresh = L.filter(e => rec.indexOf(e.id) < 0);
+  const L = EVENTS.filter(e => e.kind === 'kael' && e.boss === (R.boss || 'kael') && e.part === R.sector), rec = R.evRecent || [], fresh = L.filter(e => rec.indexOf(e.id) < 0);
   if (!fresh.length) return L.slice().sort((a, b) => rec.lastIndexOf(a.id) - rec.lastIndexOf(b.id))[0].id;
   return fresh[Math.floor(rnd() * fresh.length)].id;
 }
@@ -3900,16 +3906,65 @@ const scaled = (R, k, n) => (k === 'salvage' || k === 'data') ? Math.round(n * (
 const DEPTS = { science: 'Science', security: 'Security', operations: 'Operations', engineering: 'Engineering', medical: 'Medical' };
 /* names: a function dept -> name; without one the department stands in, which reads correctly everywhere */
 function fill(t, names) { return String(t == null ? '' : t).replace(/\{(science|security|operations|engineering|medical)\}/g, (m, d) => (names && names(d)) || DEPTS[d]); }
-/* Kael's last hail, from what you did with his traces. n: any whole number, so it is stable for a Run */
-function kaelHail(R, n) {
-  const c = {}; (R.kael || []).forEach(k => { c[k] = (c[k] || 0) + 1; });
-  const key = Object.keys(c).sort((a, b) => c[b] - c[a])[0] || 'none', at = (L, k) => L[Math.abs(Math.floor(n / k)) % L.length];
-  return [at(KAEL_HAIL.open[key] || KAEL_HAIL.open.none, 1), at(KAEL_HAIL.case, 3), at(KAEL_HAIL.close, 13)];
-}
-
-const api = { EVENTS, KINDS, NODES, KIND_W, WEIGHT, PEOPLE, LEVELS, KAEL_TX, KAEL_HAIL, KAEL_PHASE, EPILOGUE, FOES, DEPTS, byId, pickEvent, pickKael, open, mark, relate, person, level, foe, scaled, fill, kaelHail };
+const api = { EVENTS, KINDS, NODES, KIND_W, WEIGHT, PEOPLE, LEVELS, KAEL_TX, KAEL_HAIL, KAEL_PHASE, EPILOGUE, FOES, DEPTS, byId, pickEvent, pickKael, open, mark, relate, person, level, foe, scaled, fill };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RunEvents = api;
 })(typeof window !== 'undefined' ? window : globalThis);
+/* ==== WHO WE ARE HUNTING ====
+   Every Run hunts one boss (R.boss). A boss is one record in its own file (boss-<id>.js) and brings everything that belongs to it:
+   the ship and its fight, the hunters and gate guards, encounters and traces, hails, log lines and endings. Shared text stays shared:
+   it may use {boss} {he} {him} {his} {He} {hunter} {Hunter}, and a line that names somebody else's boss (rec.mine) is never shown.
+   No DOM. Node and browser. See README "Bosses" for the record. */
+(function (root) {
+'use strict';
+const node = typeof require !== 'undefined';
+const D = node ? require('./run-data.js') : root.RunData, C = node ? require('./run-core.js') : root.RunCore, EV = node ? require('./run-events.js') : root.RunEvents;
+const LIST = [], BY = {}, FOE = {};
+function add(b) {
+  Object.assign(D.ENEMIES, b.enemies || {}); Object.assign(D.INTENTS, b.intents || {}); Object.assign(C.SPECIAL, b.specials || {});
+  (b.events || []).forEach(e => { e.boss = b.id; if (!EV.byId(e.id)) EV.EVENTS.push(e); });
+  LIST.push(b); BY[b.id] = b; FOE[b.foe] = b; return b;
+}
+const get = id => BY[id] || BY.kael || LIST[0], of = R => get(R && R.boss || 'kael'), byFoe = id => FOE[id] || null;
+function hash(s) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
+/* the target for a seed, never the one you hunted last */
+function draw(seed, last) { const L = LIST.filter(b => b.id !== last), P = L.length ? L : LIST; return P[hash(String(seed) + ':boss') % P.length].id; }
+/* may this line be said on a hunt for b? */
+function ok(t, b) { t = String(t); return LIST.every(x => x === b || !x.mine || !x.mine.test(t)); }
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function fill(t, b) {
+  return String(t == null ? '' : t).replace(/\{(boss|he|him|his|He|His|hunter|Hunter)\}/g, (m, k) => k === 'boss' ? b.short : k === 'hunter' ? b.hunter : k === 'Hunter' ? cap(b.hunter) : k === 'He' ? cap(b.he) : k === 'His' ? cap(b.his) : b[k]);
+}
+/* which way you went with the things it left behind: the key you chose most, or 'none' */
+function leaning(R) { const c = {}; (R.keys || R.kael || []).forEach(k => { c[k] = (c[k] || 0) + 1; }); return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || 'none'; }
+const has = (R, k) => (R.keys || R.kael || []).indexOf(k) >= 0;
+/* the last hail, from b.hail {open:{key:[...],none:[...]}, cas:[...], close:[...]}. n: any whole number, stable for a Run */
+function lastHail(R, n) {
+  const b = of(R), H = b.hail, at = (L, k) => L[Math.abs(Math.floor(n / k)) % L.length], o = H.open[leaning(R)] || H.open.none;
+  return [at(o, 1), at(H.cas, 3), at(H.close, 13)];
+}
+const api = { LIST, add, get, of, byFoe, draw, ok, fill, leaning, has, lastHail };
+if (node && typeof module !== 'undefined' && module.exports) { module.exports = api; ['kael', 'queen', 'concord'].forEach(id => { try { require('./boss-' + id + '.js')(api); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; } }); }
+else root.RunBosses = api;
+})(typeof self !== 'undefined' ? self : this);
+/* Warden Idris Kael: the first boss. His traces, calls and endings still live in run-events.js (KAEL_*, EPILOGUE); his ship in run-data.js. */
+(function (root, make) { if (typeof module === 'object' && module.exports) module.exports = B => make(B, require('./run-events.js')); else make(root.RunBosses, root.RunEvents); })(typeof self !== 'undefined' ? self : this, function (B, EV) {
+EV.EVENTS.filter(e => e.kind === 'kael' || ['last_house', 'three_who_left', 'fog_memory', 'mailbag'].indexOf(e.id) >= 0).forEach(e => { e.boss = 'kael'; });
+return B.add({
+  id: 'kael', foe: 'kael', name: 'Warden Idris Kael', short: 'Kael', title: 'THE WARDEN', he: 'he', him: 'him', his: 'his',
+  mine: /Kael|Idris|Rearguard|\bthe Warden\b|\bWarden's|Unmoved/,
+  about: 'He held the Ninth Cordon for nine years and would not stand down. Now he is taking his fleet off the edge of the charts.',
+  hunter: 'the Rearguard', hunterTag: 'REARGUARD', traceName: 'KAEL TRACE', traceLook: 'SEE WHAT HE LEFT', traceMore: 'SEE WHAT ELSE HE LEFT',
+  face: { kind: 'kael', species: 'human', seed: 3, who: 'WARDEN IDRIS KAEL' },
+  brief: ['Warden Idris Kael held the Ninth Cordon for the Concord. When the Hall told him to stand down, he would not, and now he is taking the last of his fleet off the edge of the charts.', 'He taught you to fly. You carried the order he refused.'],
+  entrance: 'His screens, then his armour, then him. Three fights on one hull.',
+  won: 'KAEL IS BEATEN. THE TRAIL ENDS HERE.',
+  hunters: { 1: ['picket', 'picket', 'raider'], 2: ['picket', 'lancer', 'lancer'], 3: ['lancer', 'screenship', 'ironclad'], 4: ['lancer', 'ironclad', 'ironclad'], 5: ['lancer', 'screenship', 'ironclad'] },
+  guardians: { 1: 'raider', 2: 'lancer', 3: 'ironclad', 4: 'screenship' },
+  tx: EV.KAEL_TX, phaseLines: EV.KAEL_PHASE, hail: { open: EV.KAEL_HAIL.open, cas: EV.KAEL_HAIL.case, close: EV.KAEL_HAIL.close },
+  epilogue: { win: EV.EPILOGUE.win, byStance: EV.EPILOGUE.byStance, loss: EV.EPILOGUE.loss.kael },
+  lines: {}
+});
+});
 
 /* Pathfinder Watchstation v0.2 - Run structure (R2a). Plain JSON state, seeded, no timers, no DOM.
    charter "The Hunt": 5 sectors, each with its own list of beats (PLANS): an arrival, a build-up, a choice of risk, a shop,
@@ -3919,6 +3974,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api; else 
 const D = (typeof require !== 'undefined') ? require('./run-data.js') : root.RunData;
 const C = (typeof require !== 'undefined') ? require('./run-core.js') : root.RunCore;
 const EV = (typeof require !== 'undefined') ? require('./run-events.js') : root.RunEvents;
+const RB = (typeof require !== 'undefined') ? require('./run-bosses.js') : root.RunBosses;
 const RP = (typeof require !== 'undefined') ? require('./run-parts.js') : root.RunParts;
 const VERSION = 3;   /* 3: 12 slots, 35 parts, no torpedo count. Runs saved before that are refused by restore() */
 const SECTORS = [
@@ -3945,7 +4001,8 @@ const atBeat = (R, b, n) => planOf(R, n).indexOf(b) + 1;      // the passage a b
 const guardianAt = (R, n) => atBeat(R, 'guardian', n), gateAt = (R, n) => atBeat(R, 'gate', n), traceAt = (R, n) => atBeat(R, 'trace', n), shopAt = (R, n) => atBeat(R, 'shop', n);
 const hazard = R => (R && D.HAZARDS[R.sector]) || null;
 const MARKS = [25, 50, 75];
-const GUARDIANS = { 1: 'raider', 2: 'lancer', 3: 'ironclad', 4: 'screenship', 5: 'kael' };
+const GUARDIANS = RB.get('kael').guardians;   /* the first boss's; ask guardianFoe(R, n) */
+const guardianFoe = (R, n) => { const b = RB.of(R); n = n || R.sector; return n === 5 ? b.foe : (b.guardians || {})[n] || GUARDIANS[n]; };
 /* ---- difficulty (step 7b): one curve and one dial. Enemies grow a little each passage; roles set how hard a fight is meant to be;
    traits change how a fight plays, by progress, not by luck. DIFFICULTY.dial scales everything (1 = standard) ---- */
 const DIFFICULTY = { dial: 1.42, dmgDial: 1.38, hard: { hp: 1.12, dmg: 1.1 }, hpPerPassage: 0.043, dmgPerPassage: 0.016,   /* dial: hull, dmgDial: damage */
@@ -3966,7 +4023,7 @@ const THREAT_PER_HOUR = 8, IDLE_THREAT = 0.2, SECTOR_THREAT = 0.3, SECTOR_START 
 const DEFENCE = { propulsion: 20, shields: 60, sensors: 10, weapons: 10 };
 /* each sector's own cast. The Rearguard is Kael's: it sends Cordon ships, heavier with each intercept (sector 1 hires a Wrecker) */
 const CONTACTS = { 1: ['cutter', 'picket', 'raider'], 2: ['hook', 'corsair', 'raider'], 3: ['veil', 'lancer', 'corsair', 'hook'], 4: ['swarm', 'snare', 'screenship', 'corsair'], 5: ['ironclad', 'veil', 'snare', 'swarm'] };
-const REARGUARD = { 1: ['picket', 'picket', 'raider'], 2: ['picket', 'lancer', 'lancer'], 3: ['lancer', 'screenship', 'ironclad'], 4: ['lancer', 'ironclad', 'ironclad'], 5: ['lancer', 'screenship', 'ironclad'] };
+const REARGUARD = RB.get('kael').hunters;
 const slotById = C.slotById, partById = C.partById;
 
 /* ---- encounters live in run-events.js; the old name stays for lookups by id ---- */
@@ -4015,7 +4072,7 @@ function newRun(opts) {
     origin: [0, 0, 0], pos: [0, 0, 0], trail: [[0, 0, 0]], world: [],
     phase: 'choose', cards: [], cur: null, fight: null, offers: null, event: null, over: null, why: '', score: 0, traces: 0,
     stats: { fights: 0, won: 0, folds: 0, hunts: 0, partsFound: 0, fled: 0, dataEarned: 0 }, data: 0, flags: {}, log: [] };
-  R.shipId = R.ship.id; R.favoured = favourOf(seed);
+  R.boss = RB.LIST.some(b => b.id === opts.boss) ? opts.boss : RB.draw(seed); R.shipId = R.ship.id; R.favoured = favourOf(seed);
   if (opts.crew) applyCrew(R, opts.crew);
   R.people = JSON.parse(JSON.stringify(opts.people || {})); R.evRecent = (opts.recent || []).slice();   /* carried by the screen side between Runs (run-events.js) */
   if (opts.start) opts.start(R);
@@ -4026,7 +4083,7 @@ function newRun(opts) {
 }
 
 /* ---- cards (the 2-3 choices after each passage) ---- */
-function contactFoe(R) { const L = CONTACTS[R.sector], seen = R.foes || [], fresh = L.filter(x => seen.indexOf(x) < 0), fair = R.flags['toll' + R.sector] ? fresh.filter(x => !D.ENEMIES[x].toll) : fresh; return pick(R, fair.length ? fair : L); }   /* not one of the last two you met, and one toll a sector */
+function contactFoe(R) { const L = (RB.of(R).contacts || {})[R.sector] || CONTACTS[R.sector], seen = R.foes || [], fresh = L.filter(x => seen.indexOf(x) < 0), fair = R.flags['toll' + R.sector] ? fresh.filter(x => !D.ENEMIES[x].toll) : fresh; return pick(R, fair.length ? fair : L); }   /* not one of the last two you met, and one toll a sector */
 function foldCost(R, base) {
   return Math.max(0, Math.round((base || FOLD_FUEL) * stat(R, 'foldCost', 1) * 100) / 100);
 }
@@ -4080,7 +4137,7 @@ function nextCards(R) {
   const mk = (type, extra) => Object.assign({ type, fuel: foldCost(R), threat: threatCost(R, FOLD_THREAT) }, extra || {});
   const beat = beatAt(R), K = R.kinds || [], stale = K.length > 1 && K[K.length - 1] === K[K.length - 2] ? K[K.length - 1] : null;   /* the same kind of place never three times running */
   if (beat === 'gate') cards.push({ type: 'gate', fuel: foldCost(R), threat: 0 });
-  else if (beat === 'guardian') cards.push(mk('guardian', { foe: GUARDIANS[R.sector] }));
+  else if (beat === 'guardian') cards.push(mk('guardian', { foe: guardianFoe(R) }));
   else {
     const used = {}, hot = (hard) => cards.push(mk('contact', { foe: contactFoe(R), threat: threatCost(R, FOLD_THREAT + 4), fuel: foldCost(R, 1), hard: hard ? 1 : undefined }));
     let n = beat === 'shop' || beat === 'risk' ? 1 : 2 + (rnd(R) < 0.45 ? 1 : 0);
@@ -4153,6 +4210,7 @@ function startFight(R, foe, guardian, hunt, hard) {      /* red alert keeps your
   const sc = scale(R, guardian, hunt, foe, hard); R.foes = (R.foes || []).concat([foe]).slice(-2);
   R.fight = C.start(R.ship, R.officers, foe, Math.floor(rnd(R) * 4294967295) + 1, R.power, sc);
   R.fight.meta = { guardian: !!guardian, hunt: hunt === undefined ? null : hunt, hull0: R.ship.hull, hard: !!hard };
+  if (guardian && R.sector === 5 && RB.of(R).prep) R.fight.meta.edge = RB.of(R).prep(R.fight, R, C.kit) || null;   /* what you learned on the way: [{t}] shown before the fight */
   if (perk(R, 'calmCrew')) R.fight.flags.calmCrew = 1;
   if (perk(R, 'fastReroute')) R.fight.flags.fastRR = 1;   /* one more Overcharge */
   R.stats.fights++; R.phase = 'fight'; emit(R, 'fight.start', { foe, guardian: !!guardian });
@@ -4163,7 +4221,11 @@ function arrive(R, c) {
   R.kinds = (R.kinds || []).concat([c.type]).slice(-2);
   if (c.type === 'contact' && D.ENEMIES[c.foe].toll) return tollStop(R, c);
   if (c.type === 'contact') return startFight(R, c.foe, false, undefined, c.hard);
-  if (c.type === 'guardian') return startFight(R, c.foe, true);
+  if (c.type === 'guardian') {
+    const b = RB.of(R), ev = R.sector === 5 && b.before && !R.flags.before && b.before(R);   /* a word before the last fight, if you have earned one */
+    if (ev) { R.flags.before = 1; R.event = Object.assign({ id: 'before', kind: 'kael', before: 1, boss: b.id, done: null }, ev); R.phase = 'event'; return { ok: true, phase: 'event' }; }
+    return startFight(R, c.foe, true);
+  }
   emit(R, 'node.arrive', { card: c }); R.fightStreak = 0;
   if (c.type === 'wreck') { R.offers = nodeOptions(R, 'wreck'); R.phase = 'offers'; return { ok: true, phase: 'offers' }; }
   if (c.type === 'outpost') { R.offers = traderOffers(R); R.phase = 'offers'; return { ok: true, phase: 'offers' }; }
@@ -4205,7 +4267,7 @@ function resolveFight(R) {
   if (meta.hunt !== null && meta.hunt !== undefined) R.threat = Math.max(0, R.threat - HUNT_DROP);
   if (meta.guardian || (meta.hunt !== null && meta.hunt !== undefined)) R.breather = 1;   /* pacing: the next passage offers no hostile contact */
   R.fight = null;
-  if (meta.guardian && R.sector === 5) { endRun(R, 'won', 'KAEL IS BEATEN. THE TRAIL ENDS HERE.'); return { ok: true, result: 'won' }; }
+  if (meta.guardian && R.sector === 5) { endRun(R, 'won', RB.of(R).won); return { ok: true, result: 'won' }; }
   emit(R, 'fight.win', { guardian: !!meta.guardian, hunt: meta.hunt });
   if (meta.guardian) emit(R, 'guardian.kill', {});
   R.offers = combatDrop(R, !!meta.guardian, meta.hunt !== null && meta.hunt !== undefined, meta.hard);
@@ -4442,7 +4504,7 @@ function eventChoice(R, ix) {
     Object.keys(rew.xp || {}).forEach(d => { got.push(EV.DEPTS[d].toUpperCase() + ' XP +' + rew.xp[d]); if (giveXp(R, d, rew.xp[d])) ups.push(d); });
   }
   let rel = null; if (E.kind === 'person') rel = EV.relate(R, E, ix, ch);
-  if (ch.key) (R.kael = R.kael || []).push(ch.key);
+  if (ch.key) (R.keys = R.keys || R.kael || []).push(ch.key);
   const fight = bad ? ch.risk.fight || null : ch.fight || null;
   log(R, 'event', { id: E.id, choice: ix, bad, stage: E.stage || null, label: ch.label });
   if (ch.next && !bad) { openEvent(R, E.id, ch.next); return { ok: true, bad: false, next: true, st: ch.st }; }
@@ -4451,8 +4513,9 @@ function eventChoice(R, ix) {
 }
 function eventNext(R) {
   if (R.phase !== 'event' || !R.event) return { ok: false, why: 'no event' };
-  const E = R.event, d = E.done; if (!d && E.kind !== 'kael') return { ok: false, why: 'not decided yet' };
+  const E = R.event, d = E.done; if (!d && (E.kind !== 'kael' || E.before)) return { ok: false, why: 'not decided yet' };
   if (d && d.fight) { R.event = null; return startFight(R, EV.foe(R, d.fight, D.ENEMIES), false); }
+  if (E.before) { R.event = null; return startFight(R, RB.of(R).foe, true); }
   if (E.kind === 'kael') { R.event = null; R.offers = nodeOptions(R, 'trace'); R.phase = 'offers'; return { ok: true, phase: 'offers' }; }
   R.event = null; const a = after(R);
   if (R.evChart && R.phase === 'choose') { const c = R.cards.filter(x => x.p && !x.found).sort((x, y) => x.d - y.d)[0]; if (c) c.found = c.id = true; R.evChart = 0; }
@@ -4560,7 +4623,7 @@ function passTime(R, minutes, idle) {
 /* ---- intercepts (core loop step 5): a crossed threat mark sends the Rearguard. It shows as a fast blip aft,
    and reaches you on your next scan or fold. That action waits until the fight is over and is then offered again. ---- */
 /* the Rearguard sends Kael's own ships, and the third intercept sends the heaviest of them (step 7b) */
-function interceptFoe(R, idx) { const L = REARGUARD[R.sector] || REARGUARD[1]; return L[Math.max(0, Math.min(L.length - 1, idx))]; }
+function interceptFoe(R, idx) { const H = RB.of(R).hunters || REARGUARD, L = H[R.sector] || H[1]; return L[Math.max(0, Math.min(L.length - 1, idx))]; }
 function checkMarks(R) {
   if (R.over || R.intercept) return null;
   let idx = -1; MARKS.forEach((m, i) => { if (i >= R.marks && R.threat >= m) idx = i; });
@@ -4666,7 +4729,7 @@ function foldMinutes(R, d, factor) { return 410.9 * d / (Math.pow(Math.max(1, fa
 function save(R) { return JSON.stringify(R); }
 function restore(s) { const R = JSON.parse(s); if (R.v !== VERSION) throw new Error('old save'); if (R.fight) { R.ship = R.fight.ship; R.officers = R.fight.officers; R.power = R.fight.power; }   /* one ship again, not two copies */ return R; }
 
-const api = { PLANS, planOf, passages, beatAt, guardianAt, gateAt, traceAt, shopAt, hazard, foldMinutes, interceptFoe, REARGUARD, DIFFICULTY, OPERK, role, perk, meetIntercept, checkMarks, scan, scanPreview, scanReach, scanMinutes, SCAN_HALF, passTime, applyPending, foldFuelMult, THREAT_PER_HOUR, SECTOR_THREAT, IDLE_THREAT, DEFENCE, combatDrop, on, emit, HOOKS, GRADES, lootBonus, rollGrade, dropOf, nodeOptions, shopStock, reroll, rerollCost, tuneCost, TUNE_COST, TUNE_XP, VERSION, SECTORS, SHIPS: D.SHIPS, MARKS, GUARDIANS, CONTACTS, ANOMALIES, newRun, cardIntel, fold, resolveFight, claim, leave, eventChoice, eventNext, eventPreview, eventLock, openEvent, fitFromHold, takeOff, sellHold, sellFromHold: sellHold, saleValue, upgradePart, partReady, partPreview, partWeight, begun, favourOf, freeRepairs, repairPart, refit, leaveGate, setPower, save, restore, stat, endRun, repairCost, foldCost };
+const api = { PLANS, planOf, passages, beatAt, guardianAt, gateAt, traceAt, shopAt, hazard, foldMinutes, interceptFoe, REARGUARD, DIFFICULTY, OPERK, role, perk, meetIntercept, checkMarks, scan, scanPreview, scanReach, scanMinutes, SCAN_HALF, passTime, applyPending, foldFuelMult, THREAT_PER_HOUR, SECTOR_THREAT, IDLE_THREAT, DEFENCE, combatDrop, on, emit, HOOKS, GRADES, lootBonus, rollGrade, dropOf, nodeOptions, shopStock, reroll, rerollCost, tuneCost, TUNE_COST, TUNE_XP, VERSION, SECTORS, SHIPS: D.SHIPS, MARKS, GUARDIANS, guardianFoe, CONTACTS, ANOMALIES, newRun, cardIntel, fold, resolveFight, claim, leave, eventChoice, eventNext, eventPreview, eventLock, openEvent, fitFromHold, takeOff, sellHold, sellFromHold: sellHold, saleValue, upgradePart, partReady, partPreview, partWeight, begun, favourOf, freeRepairs, repairPart, refit, leaveGate, setPower, save, restore, stat, endRun, repairCost, foldCost };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RunMap = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -5833,7 +5896,7 @@ function loadProfile(){
     const j=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null');
     if(j&&j.v===1){
       PROFILE.runs=+j.runs||0;PROFILE.wins=+j.wins||0;PROFILE.best=+j.best||0;PROFILE.pts=+j.pts||0;PROFILE.diffWins=j.diffWins&&typeof j.diffWins==='object'?j.diffWins:{};PROFILE.history=Array.isArray(j.history)?j.history.slice(0,8):[];
-      PROFILE.crew=j.crew&&typeof j.crew==='object'?j.crew:{};PROFILE.ev=j.ev&&typeof j.ev==='object'?j.ev:{};PROFILE.endings=j.endings&&typeof j.endings==='object'?j.endings:{};PROFILE.unlocks=j.unlocks&&typeof j.unlocks==='object'?j.unlocks:{};PROFILE.guide=j.guide&&typeof j.guide==='object'?j.guide:{};
+      PROFILE.bosses=j.bosses&&typeof j.bosses==='object'?j.bosses:null;PROFILE.crew=j.crew&&typeof j.crew==='object'?j.crew:{};PROFILE.ev=j.ev&&typeof j.ev==='object'?j.ev:{};PROFILE.endings=j.endings&&typeof j.endings==='object'?j.endings:{};PROFILE.unlocks=j.unlocks&&typeof j.unlocks==='object'?j.unlocks:{};PROFILE.guide=j.guide&&typeof j.guide==='object'?j.guide:{};
     }
   }catch(e){}
 }
@@ -6262,7 +6325,7 @@ R2.t={S:()=>S,setCourse:id=>setCourse(id),engage:()=>engage(),go:v=>go(v),remoun
 const R2_MK=['I','II','III'],R2_RANK=['ENSIGN','LIEUTENANT','LT COMMANDER','COMMANDER'];
 const R2_DEPT={engineering:'ENGINEERING',operations:'OPERATIONS',science:'SCIENCE',security:'SECURITY',medical:'MEDICAL'};
 const R2_CK={engineering:'eng',security:'sec',science:'sci',medical:'med',operations:'ops'};
-const R2_TYPE={contact:'HOSTILE CONTACT',wreck:'WRECK',outpost:'TRADER',shop:'SHOP',anomaly:'ANOMALY',trace:'KAEL TRACE',guardian:'GUARDIAN',gate:'REFIT GATE'};
+const R2_TYPE={contact:'HOSTILE CONTACT',wreck:'WRECK',outpost:'TRADER',shop:'SHOP',anomaly:'ANOMALY',guardian:'GUARDIAN',gate:'REFIT GATE'};
 const R2_NODE={contact:'hostile',guardian:'hostile',wreck:'derelict',outpost:'base',shop:'base',anomaly:'anomaly',trace:'mystery',gate:'gate'};
 const R2_CH=['propulsion','shields','sensors','weapons'];
 const R2_CHC={propulsion:'orange',shields:'lav',sensors:'blue',weapons:'salmon'};
@@ -6290,8 +6353,8 @@ function r2Save(){
 function r2Record(){
   const R=R2.R;if(!R||!R.over||R.flags.recorded)return;R.flags.recorded=1;
   R.prevBest=PROFILE.best||0;   /* what the end screen compares with */
-  PROFILE.runs++;if(R.over==='won')PROFILE.wins++;PROFILE.best=Math.max(PROFILE.best||0,R.score||0);
-  PROFILE.history.unshift({v2:1,won:R.over==='won',sector:R.sector,score:R.score,seed:R.seed,secs:R.secs});PROFILE.history=PROFILE.history.slice(0,8);saveProfile();
+  bossCount(R);PROFILE.runs++;if(R.over==='won')PROFILE.wins++;PROFILE.best=Math.max(PROFILE.best||0,R.score||0);
+  PROFILE.history.unshift({v2:1,won:R.over==='won',sector:R.sector,score:R.score,seed:R.seed,secs:R.secs,boss:R.boss});PROFILE.history=PROFILE.history.slice(0,8);saveProfile();
   crewRecord(R);
 }
 
@@ -6375,7 +6438,7 @@ function r2Top(R,sec,st,fight){
     host.appendChild(res);
     host.appendChild(el('span','tb-where'));
     host.appendChild(el('span','tb-gap'));
-    const th=el('button','tb-r tb-thr');th.type='button';th.dataset.k='thr';th.title='THREAT: HOW CLOSE THE REARGUARD IS';th.innerHTML='<i class="pxi i-thr"></i><span></span>';th.addEventListener('click',()=>go('tactical'));host.appendChild(th);
+    const th=el('button','tb-r tb-thr');th.type='button';th.dataset.k='thr';th.title='THREAT: HOW CLOSE '+hunterU()+' IS';th.innerHTML='<i class="pxi i-thr"></i><span></span>';th.addEventListener('click',()=>go('tactical'));host.appendChild(th);
     const tm=el('span','tb-r tb-time');tm.innerHTML='<i class="pxi i-time"></i><span></span>';host.appendChild(tm);
     const snd=el('button','tb-btn tb-snd');snd.type='button';snd.addEventListener('click',()=>{setMute(!S.mute);r2Top(R2.R,r2Sec(),r2ShipTime(R2.R),R2.R.phase==='fight');});host.appendChild(snd);
     const pb=el('button','tb-btn tb-pause');pb.type='button';pb.title='Pause the Run (P). Ship time stops.';pb.addEventListener('click',()=>{if(!R2.R||R2.R.over)return;R2.pause=!R2.pause;if(R2.pause)r2Save();r2Render();});host.appendChild(pb);
@@ -6438,14 +6501,14 @@ function r2Start(o){
   if(!R){
     if(d)backupSlot('run');
     const seed=(o.run&&o.run.seed)||Math.random().toString(36).slice(2,8).toUpperCase();
-    const ship=o.run&&o.run.ship||lcLastShip();R=RM.newRun(Object.assign({seed:seed,crew:crewForRun(),ship:ship},evCarry()));if(ship&&!R.shipId)R.shipId=ship;R2.last='SECTOR ENTRY';
+    const ship=o.run&&o.run.ship||lcLastShip();R=RM.newRun(Object.assign({seed:seed,crew:crewForRun(),ship:ship,boss:o.run&&o.run.boss||bossFor(seed)},evCarry()));if(ship&&!R.shipId)R.shipId=ship;R2.last='SECTOR ENTRY';
     if(!PROFILE.runs&&!window.__NOLAUNCH__){const c=R.cards.map((c,i)=>({c,i})).filter(o=>o.c.p&&!o.c.found).sort((a,b)=>a.c.d-b.c.d)[0];if(c){R.nose=spUnit(c.c.p);R.hintIx=c.i;}}   /* the very first Run: the bow already points at something, so the first scan finds it */
   }
   R2.R=R;R2.busy=false;R2.sel=null;R2.pop=null;R2.pause=false;R2.live=true;R2.course=null;R2.encHide=false;R2.encKey='';
   S.alert='green';S.mode='run';
   r2Bridge();
   if(!R2.inited){R2.inited=true;init();}
-  if(!R2.artOn){R2.artOn=true;requestAnimationFrame(r2ArtLoop);}
+  if(!R2.artOn){R2.artOn=true;bossArtIn();requestAnimationFrame(r2ArtLoop);}
   S.logs=[];S.clog=[];
   try{r2Skin();}catch(e){}
   r2Alert(R.phase==='fight'?'red':'green');
@@ -6468,8 +6531,8 @@ function r2Start(o){
   r2Save();go(R.phase==='fight'&&!R.over?'tactical':'home');r2Render();
   if(!(R.shipMin>0)&&R.phase==='choose')secShow();   /* a new Run opens on its orders (ui-sector.js) */
 }
-function r2NewRun(seed){
-  const R=RM.newRun({seed:seed||Math.random().toString(36).slice(2,8).toUpperCase(),crew:crewForRun(),ship:lcLastShip(),...evCarry()});if(!R.shipId)R.shipId=lcLastShip();   /* the same ship as last time (launch.js) */
+function r2NewRun(seed,boss){
+  seed=seed||Math.random().toString(36).slice(2,8).toUpperCase();const R=RM.newRun({seed,boss:boss||bossFor(seed),crew:crewForRun(),ship:lcLastShip(),...evCarry()});if(!R.shipId)R.shipId=lcLastShip();   /* the same ship as last time (launch.js) */
   R2.R=R;R2.busy=false;R2.sel=null;R2.pop=null;R2.pause=false;R2.course=null;R2.encHide=false;R2.encKey='';R2.last='SECTOR ENTRY';
   S.homeSel=null;S.logs=[];S.clog=[];r2Alert('green');r2Save();go('home');r2Render();secShow();
   r2Say('RUN STARTED. SEED '+R.seed+'.');
@@ -6616,7 +6679,7 @@ function r2PhaseText(){
   const R=R2.R;
   if(R.over)return {won:'THE RUN IS WON.',abandoned:'THE VOYAGE IS ABANDONED.',stranded:'THE PATHFINDER IS STRANDED.'}[erKind(R)]||'THE PATHFINDER IS LOST.';
   if(R.phase==='fight'){const f=R.fight,v=f&&RC.view(f);return v?'BATTLE STATIONS. TURN '+v.turn+' AGAINST '+r2U(v.enemy.name)+'.':'BATTLE STATIONS.';}
-  if(R.phase==='choose'&&R.intercept)return 'REARGUARD INBOUND, AFT. IT REACHES YOU ON YOUR NEXT SCAN OR FOLD.';
+  if(R.phase==='choose'&&R.intercept)return hunterU()+' INBOUND, AFT. IT REACHES YOU ON YOUR NEXT SCAN OR FOLD.';
   if(R.phase==='choose'&&R.resume)return 'BACK ON STATION. '+r2ResumeText(R.resume)+' IS READY TO RESUME.';
   if(R.phase==='offers')return 'OFFERS ARE WAITING AT '+(R.cur?r2U(R2_TYPE[R.cur.type]):'THIS SITE')+'.';
   if(R.phase==='event')return evWaits(R);
@@ -6659,7 +6722,7 @@ function r2CardTags(c){
   if(c.type==='wreck')L.push('LOOT: 2 SAFE PICKS, 2 RISKY');
   if(c.type==='outpost')L.push('A TRADER: SPEND SALVAGE');
   if(c.type==='shop')L.push('THE SHOP: SPEND SALVAGE');
-  if(c.type==='trace')L.push('KAEL LEFT SOMETHING. +6 DATA, THEN 2 SAFE PICKS, 2 RISKY');
+  if(c.type==='trace')L.push(bossU()+' LEFT SOMETHING. +6 DATA, THEN 2 SAFE PICKS, 2 RISKY');
   if(c.type==='anomaly')L.push({distress:'SOMEBODY NEEDS HELP',colony:'A SETTLEMENT IS CALLING',signal:'NO REGISTRY, NO ANSWER',person:'A HAIL FROM SOMEONE WHO KNOWS THE SHIP'}[c.kind]||'SOMETHING ODD: A CHOICE TO MAKE');
   if(c.type==='gate')L.push('REPAIR, RESUPPLY, TEACH A PART');
   if(c.crossesMark)L.push(I.hunt?'CROSSES AN INTERCEPT MARK: '+r2U(I.hunt):'CROSSES AN INTERCEPT MARK');
@@ -6726,7 +6789,7 @@ window.addEventListener('blur',()=>{R2.ff=false;});
 /* one short line for a destination card: what kind of place, and the one thing to know before going */
 function r2CardShort(c){
   const T=r2CardTags(c);if(c.type==='contact'||c.type==='guardian')return c.type==='guardian'?'GUARDIAN OF THE GATE':T.find(t=>/^DANGEROUS/.test(t))?'HOSTILE. TOUGHER THAN MOST':T.find(t=>/TOLL/.test(t))?'MAY TAKE A TOLL INSTEAD':'HOSTILE';
-  return {wreck:'SALVAGE: TAKE ONE THING',outpost:'SPEND SALVAGE',shop:'SPEND SALVAGE, FULL SHELVES',gate:'REPAIR, REFIT, MOVE ON',trace:'KAEL WAS HERE'}[c.type]||r2TypeName(c);
+  return {wreck:'SALVAGE: TAKE ONE THING',outpost:'SPEND SALVAGE',shop:'SPEND SALVAGE, FULL SHELVES',gate:'REPAIR, REFIT, MOVE ON',trace:bossU()+' WAS HERE'}[c.type]||r2TypeName(c);
 }
 function r2DestCards(host){
   const R=R2.R,w=S.warpSet>=1?S.warpSet:Math.min(6,maxWarp()),pv=RM.scanPreview(R,spAim(),SP.mode);
@@ -6784,7 +6847,7 @@ function r2Contacts(){
   if(R.phase==='fight'&&R.fight){const E=RC.view(R.fight).enemy;rows.push({n:r2U(E.name),d:'ENGAGED',s:'HOSTILE',c:'--salmon'});}
   else if(R.phase==='choose')R.cards.forEach((c,i)=>{if(c.type==='contact'||c.type==='guardian'){const I=RM.cardIntel(R,c);rows.push({n:I.foe?r2U(I.foe):r2NodeName(c,i,R.cards),d:'FOLD '+(Math.round(c.fuel*100)/100),s:c.type==='guardian'?'GUARDIAN':'',c:'--salmon',id:'c'+i});}});
   const m=r2NextMark();
-  if(!R.over)rows.push({n:m!=null?'KAEL\'S REARGUARD':'KAEL\'S REARGUARD',d:m!=null?'INTERCEPT AT '+m+'%':'NO INTERCEPTS LEFT',s:Math.round(R.threat)+'%',c:'--yellow'});
+  if(!R.over)rows.push({n:hunterU(),d:m!=null?'INTERCEPT AT '+m+'%':'NO INTERCEPTS LEFT',s:Math.round(R.threat)+'%',c:'--yellow'});
   rows.forEach(r=>{
     const b=el('button','row'+(r.id&&S.homeSel===r.id?' sel':''));b.style.setProperty('--rcol','var('+r.c+')');
     b.innerHTML='<span></span><span></span><span></span>';b.children[0].textContent=r.n;b.children[1].textContent=r.d;b.children[2].textContent=r.s;
@@ -6810,7 +6873,7 @@ function r2CommsPanel(){
   $('#cm-t').textContent='COMMS';
   b.innerHTML='';
   const m=r2NextMark();
-  b.appendChild(el('p','cm-l',R.over?'CHANNEL CLOSED.':'KAEL\'S REARGUARD: '+Math.round(R.threat)+'%.'));
+  b.appendChild(el('p','cm-l',R.over?'CHANNEL CLOSED.':hunterU()+': '+Math.round(R.threat)+'%.'));
   b.appendChild(el('p','cm-l',m!=null?'NEXT INTERCEPT AT '+m+'%.':'NO INTERCEPTS LEFT.'));
   const o=el('button','mini','OPEN COMMS');o.addEventListener('click',()=>{SND.tap();go('comms');});b.appendChild(o);
 }
@@ -6961,9 +7024,9 @@ function r2FoldCard(ix){
   R2.last=label;R2.course=null;S.homeSel=null;R2.encHide=false;R2.holdOpen=null;SP.aim=null;SP.anim=null;
   {const t=360+(R.shipMin||0),x=Math.floor(t%1440);r2Vox({k:'div',t:'PASSAGE '+r2PassN(R)+' · '+r2U(r2Sec().name)+' · '+pad(Math.floor(x/60),2)+':'+pad(x%60,2)});}
   {const cu=R.cur||{},m=R.fight&&R.fight.meta,E=R.fight?RC.view(R.fight).enemy:null,rows=r2CardTags(c).filter(t=>!/^UNIDENTIFIED/.test(t));
-   if(m&&m.hunt!=null&&m.hunt>=0){r2VoxCard('INTERCEPT '+['I','II','III'][m.hunt]+': '+(E?E.name:'THE REARGUARD'),['KAEL\'S REARGUARD HAS CAUGHT UP. THREAT '+Math.round(R.threat)+'%.','THE FOLD TO '+label+' RESUMES AFTER THE FIGHT.'],'red');}
+   if(m&&m.hunt!=null&&m.hunt>=0){r2VoxCard('INTERCEPT '+['I','II','III'][m.hunt]+': '+(E?E.name:hunterU()),[hunterU()+' HAS CAUGHT UP. THREAT '+Math.round(R.threat)+'%.','THE FOLD TO '+label+' RESUMES AFTER THE FIGHT.'],'red');}
    else r2VoxCard('ARRIVED: '+(E?E.name+', '+label:label),rows,R.phase==='fight'?'red':'');
-   if(m&&m.hunt!=null&&m.hunt>=0)r2ArriveCard('INTERCEPT','THE REARGUARD HAS CAUGHT UP','red');
+   if(m&&m.hunt!=null&&m.hunt>=0)r2ArriveCard('INTERCEPT',hunterU()+' HAS CAUGHT UP','red');
    else if(R.phase==='fight')r2ArriveCard('CONTACT',E?r2U(E.name):label,'red');
    else if(R.phase==='refit')r2ArriveCard('GATE REACHED','REFIT GATE · SECTOR '+R.sector,'gold');
    else r2ArriveCard('ARRIVED',r2NodeName(c,ix,R.cards)===label?label:r2NodeName(c,ix,R.cards)+' · '+label,'');
@@ -6971,7 +7034,7 @@ function r2FoldCard(ix){
    if(!(R.ship.lumite<1.5&&r2Voice('lumiteLow')))r2Voice('arrive_'+(c.kind||c.type),{foe:E?E.name:(c.foe&&RD.ENEMIES[c.foe]?RD.ENEMIES[c.foe].name:'a warship')});}
   if(R.phase==='fight'){
     R2.sel=null;R2.feed=[];R2.busy=false;R2.pop=null;const m=R.fight.meta||{};
-    r2Say(m.hunt!=null&&m.hunt>=0?'INTERCEPT '+['I','II','III'][m.hunt]+': THE REARGUARD CLOSES IN':'CONTACT. BATTLE STATIONS',true);
+    r2Say(m.hunt!=null&&m.hunt>=0?'INTERCEPT '+['I','II','III'][m.hunt]+': '+hunterU()+' CLOSES IN':'CONTACT. BATTLE STATIONS',true);
     r2Alert('red');if(curView!=='tactical')go('tactical');
   }else if(R.phase==='offers'||R.phase==='event'||R.phase==='refit'){
     R2.defer=true;
@@ -6999,10 +7062,10 @@ function r2Watch(quiet){
   if(R.partUps)R.partUps=[];if(typeof ydReadyWatch==='function')ydReadyWatch();   /* a part with an upgrade to pick says so (ui-yard.js) */
   const I=R.intercept;
   if(I&&!I.warned){I.warned=true;const E=RD.ENEMIES[I.foe];
-    r2VoxCard('SECURITY: THE REARGUARD IS INBOUND',['A FAST ENERGY SIGNATURE IS CLOSING FROM AFT: '+(E?E.name:'KAEL\'S REARGUARD')+'.','THREAT '+Math.round(R.threat)+'%. IT REACHES YOU ON YOUR NEXT SCAN OR FOLD.','TIME TO GET READY: SET YOUR POWER NOW, OR ON YOUR FIRST TURN.'],'red');
+    r2VoxCard('SECURITY: '+hunterU()+' IS INBOUND',['A FAST ENERGY SIGNATURE IS CLOSING FROM AFT: '+(E?E.name:hunterU())+'.','THREAT '+Math.round(R.threat)+'%. IT REACHES YOU ON YOUR NEXT SCAN OR FOLD.','TIME TO GET READY: SET YOUR POWER NOW, OR ON YOUR FIRST TURN.'],'red');
     r2Voice('interceptWarn',{},{urgent:true});
     r2Alert('yellow',true);r2Save();if(!quiet)r2Render();}   /* ui-audio.js sounds the warning */
-  if(I&&I.closer){I.closer=false;r2VoxCard('SECURITY: THEY HAVEN\'T FOUND US YET',['THE REARGUARD IS STILL CLOSING. IT REACHES YOU IN '+(I.grace+1)+' MORE ACTION'+(I.grace?'S':'')+'.'],'');r2Voice('interceptCloser',{},{urgent:true});}
+  if(I&&I.closer){I.closer=false;r2VoxCard('SECURITY: THEY HAVEN\'T FOUND US YET',[hunterU()+' IS STILL CLOSING. IT REACHES YOU IN '+(I.grace+1)+' MORE ACTION'+(I.grace?'S':'')+'.'],'');r2Voice('interceptCloser',{},{urgent:true});}
   if(R.slipNote){const n=R.slipNote;R.slipNote=0;r2VoxCard('SECURITY: WE SLIPPED PAST THEM',['INTERCEPT '+['I','II','III'][n-1]+' LOST OUR TRAIL. NO FIGHT.'],'good');r2Voice('interceptSlip',{},{urgent:true});r2Alert('green');}
   if(R.phase==='choose'&&R.resume&&!R.resume.told){R.resume.told=true;r2VoxCard('BACK ON STATION',[r2ResumeText(R.resume)+' IS READY WHEN YOU ARE.','NOTHING STARTS UNTIL YOU SAY SO.'],'');r2Voice('backOnStation',{},{urgent:true});}
 }
@@ -7012,9 +7075,9 @@ function r2MeetIntercept(resume){
   if(r.slipped){r2Watch();r2Save();r2Render();return false;}
   S.engaged=false;S.dest=null;S.distLeft=0;S.distTotal=0;S.warpEff=0;SP.aim=null;SP.anim=null;S.homeSel=null;
   const E=RC.view(R.fight).enemy;
-  r2VoxCard('INTERCEPT '+['I','II','III'][r.idx]+': '+E.name,['KAEL\'S REARGUARD HAS CAUGHT UP. THREAT '+Math.round(R.threat)+'%.','YOUR '+r2ResumeText(resume)+' WAITS UNTIL THE FIGHT IS OVER.'],'red');
+  r2VoxCard('INTERCEPT '+['I','II','III'][r.idx]+': '+E.name,[hunterU()+' HAS CAUGHT UP. THREAT '+Math.round(R.threat)+'%.','YOUR '+r2ResumeText(resume)+' WAITS UNTIL THE FIGHT IS OVER.'],'red');
   R2.sel=null;R2.feed=[];R2.busy=false;R2.pop=null;
-  r2Say('INTERCEPT '+['I','II','III'][r.idx]+': THE REARGUARD CLOSES IN',true);r2Voice('interceptStart',{},{urgent:true});
+  r2Say('INTERCEPT '+['I','II','III'][r.idx]+': '+hunterU()+' CLOSES IN',true);r2Voice('interceptStart',{},{urgent:true});
   r2Snd('alert');r2Alert('red');r2Save();if(curView!=='tactical')go('tactical');r2Render();cutIntercept(r.idx,R.fight.enemyId,E.name,resume);
   return true;
 }
@@ -7056,6 +7119,32 @@ function r2FightDock(host){
 }
 
 /* a queued reroute landed at once (Threshold Capacitor, a Mk III capacitor, or the Engineering officer), once per sector */
+/* ==== THE BOSS ON EVERY SCREEN ====
+   Everything the screens say about who we are hunting comes through here, from the record in RunBosses. */
+const RB=window.RunBosses;
+const bossNow=()=>RB.of(R2.R);
+const bossFoe=id=>!!RB.byFoe(id);
+const bt=t=>RB.fill(t,bossNow());
+const bossU=()=>r2U(bossNow().short);
+const hunterU=()=>r2U(bossNow().hunter);            /* THE REARGUARD */
+/* a bank of lines for this hunt: the shared ones that fit, and the boss's own. Banks in BOSS_OWN belong to Kael here; another boss must bring its own */
+const BOSS_OWN={log:{trace:1,kael:1},voice:{arrive_trace:1,ev_kael:1},offers:{trace:1},arr:{trace:1},hail:{rear0:1,rear1:1,rear2:1,rearx:1}};
+const BOSS_MEMO={};
+function bossPool(L,bank,key){
+  const B=bossNow(),id=B.id+'/'+bank+'/'+key;if(BOSS_MEMO[id]&&BOSS_MEMO[id].src===L)return BOSS_MEMO[id].out;
+  const own=(B.lines[bank]||{})[key]||[],mine=(BOSS_OWN[bank]||{})[key]&&B.id!=='kael',txt=q=>typeof q==='string'?q:q&&q.t||(q&&q.l?q.l.join(' '):Array.isArray(q)?q.join(' '):'');
+  let out=(mine?[]:(L||[]).filter(q=>RB.ok(txt(q),B))).concat(own);if(!out.length)out=L||[];BOSS_MEMO[id]={src:L,out};return out;
+}
+/* the art, size and handling a boss brings for its ships (rec.art = {foeId:{kit,params,skin,size,ship:{nose,eng,guns,mv,lunge,fires},phases:{2:{params,skin}}}}) */
+function bossArtIn(){RB.LIST.forEach(b=>Object.keys(b.art||{}).forEach(id=>{const a=b.art[id];R2_ARTDEF[id]={kit:a.kit||'hull',params:a.params,skin:a.skin,ph:a.phases};if(a.size)R2_FOESZ[id]=a.size;if(a.ship)TL_SHIP[id]=a.ship;}));}
+/* who has been hunted and beaten: PROFILE.bosses = {id:{n,w}}. Wins from before there was a choice were all Kael */
+function bossRec(id){const P=PROFILE.bosses||(PROFILE.bosses={});if(!P.kael&&PROFILE.wins)P.kael={n:PROFILE.runs||PROFILE.wins,w:PROFILE.wins};return P[id]||{n:0,w:0};}
+function bossCount(R){bossRec(R.boss);const P=PROFILE.bosses,q=P[R.boss]=P[R.boss]||{n:0,w:0};q.n++;if(R.over==='won')q.w++;P.last=R.boss;}
+/* a new Run: the one you chose, or a surprise that is not the last one */
+function bossFor(seed,want){return want&&bossRec(want).w?want:RB.draw(seed,(PROFILE.bosses||{}).last);}
+/* names of the trail come from the record too */
+Object.defineProperty(R2_TYPE,'trace',{enumerable:true,get:()=>bossNow().traceName});
+Object.defineProperty(RunEvents.KINDS,'kael',{enumerable:true,get:()=>bossNow().traceName});
 
 /* ===== Core loop step 3: the scan space (Home map and Helm map in a Run) =====
    A passage is a small 3D volume around the ship. The sensors face the ship's nose; the player turns the ship to aim.
@@ -7338,7 +7427,7 @@ function r2Space(c){
    /* the Rearguard, drawn behind you: the closer threat gets to the next intercept mark, the closer it sits */
    if(!R.intercept&&R.phase!=='fight'&&!R.over){const mk=RM.MARKS?RM.MARKS:[25,50,75],nx=mk.find((m,i)=>i>=(R.marks||0)&&m>R.threat),gap=nx!=null?nx-R.threat:Math.max(0,100-R.threat),dd=clamp(gap/25*8,.8,9),sp=spShipPos(),pv=tr.length>1?tr[tr.length-2]:null,bk=pv?spUnit([sp[0]-pv[0],sp[1]-pv[1],sp[2]-pv[2]]):null,gd=bk&&isFinite(bk[0])&&Math.hypot(sp[0]-pv[0],sp[1]-pv[1])>.3?bk:(R.gateDir||[1,0,0]),rp=[sp[0]-gd[0]*dd,sp[1]-gd[1]*dd,sp[2]-gd[2]*dd+.6],q=P(rp);
      const pu=(Math.sin(now/260)+1)/2;x.fillStyle='rgba(240,80,110,'+(.25+pu*.35).toFixed(2)+')';x.fillRect(Math.round(q[0])-2,Math.round(q[1])-2,5,5);x.fillStyle='#f0506e';x.fillRect(Math.round(q[0])-1,Math.round(q[1])-1,3,3);
-     hv.push({x:q[0],y:q[1],key:'rg',t:'REARGUARD · '+fmt(dd)+' LY'+(nx!=null?' · INTERCEPT AT '+nx+'%':''),col:'rgb('+spHex('salmon')+')'});}}
+     hv.push({x:q[0],y:q[1],key:'rg',t:hunterU()+' · '+fmt(dd)+' LY'+(nx!=null?' · INTERCEPT AT '+nx+'%':''),col:'rgb('+spHex('salmon')+')'});}}
   const list=choose?R.cards.map((cc,ix)=>({cc,ix})).filter(o=>o.cc.p&&o.cc.found&&!pending.has(o.ix)&&(!S.engaged||o.ix===dest)):[],labels=[],nums=[];
   list.sort((a,b)=>P(a.cc.p)[2]-P(b.cc.p)[2]).forEach(({cc,ix})=>{
     const q=P(cc.p),B=P([cc.p[0],cc.p[1],0]),col='rgb('+saRGB(cc.id?spCol(cc):'lav').join(',')+')';
@@ -7360,7 +7449,7 @@ function r2Space(c){
     for(let i=1;i<14;i++){x.fillStyle='rgba('+sal+','+(.5-i*.035).toFixed(2)+')';x.fillRect(Math.round(q[0]-ux*i*2),Math.round(q[1]-uy*i*2),2,2);}
     x.fillStyle='rgb('+sal+')';for(let i=0;i<5;i++)for(let j=-i;j<=i;j++)x.fillRect(Math.round(q[0]+ux*(4-i)-uy*j),Math.round(q[1]+uy*(4-i)+ux*j),1,1);
     x.globalAlpha=pu*.5;x.strokeStyle='rgb('+sal+')';x.strokeRect(Math.round(q[0])-8.5,Math.round(q[1])-8.5,17,17);x.globalAlpha=1;
-    labels.push({x:q[0],y:q[1],t:'REARGUARD · INBOUND',col:'rgb('+sal+')',bold:1});hv.push({x:q[0],y:q[1],key:'ri',t:'REARGUARD · INBOUND · REACHES YOU ON YOUR NEXT SCAN OR FOLD',col:'rgb('+sal+')'});}
+    labels.push({x:q[0],y:q[1],t:hunterU()+' · INBOUND',col:'rgb('+sal+')',bold:1});hv.push({x:q[0],y:q[1],key:'ri',t:hunterU()+' · INBOUND · REACHES YOU ON YOUR NEXT SCAN OR FOLD',col:'rgb('+sal+')'});}
   /* fold trail while under way */
   /* thruster puffs */
   SCA.puffs=SCA.puffs.filter(f=>(f.t+=dt)<0.6);SCA.puffs.forEach(f=>{const q=P(f.p);x.fillStyle='rgba(220,230,255,'+(0.6-f.t).toFixed(2)+')';x.fillRect(Math.round(q[0]+(f.t*14)*(Math.random()-.5)),Math.round(q[1]+(f.t*14)*(Math.random()-.5)),1,1);});
@@ -7641,7 +7730,7 @@ function r2HelmView(root){
 }
 /* the operations officer's line, from what is going on */
 function hlSay(R,c,ix,G){
-  if(R.intercept)return 'Rearguard\'s right behind us. Fight it or outrun it, but decide now.';
+  if(R.intercept)return bt('{Hunter} is right behind us. Fight it or outrun it, but decide now.');
   if(G.card)return 'The gate\'s on the board. One clean fold and we\'re through.';
   if(c&&c.old)return 'Going back costs us. Make sure what\'s there is worth it.';
   if(R.ship.lumite<2)return 'Lumite\'s thin. Short hops until we find more.';
@@ -7931,7 +8020,7 @@ function trSay(R){
   if(sh.hull<sh.hullMax*.5)return 'Hull\'s under half. I\'d patch up before we pick a fight.';
   if(sh.torpedoes<2)return 'We\'re nearly dry on torpedoes. Energy weapons only, mostly.';
   if((R.power.shields||0)<15)return 'Shields are starved. The arcs will come back slowly.';
-  if(m!=null&&m-R.threat<8)return 'Rearguard\'s close. Expect company soon.';
+  if(m!=null&&m-R.threat<8)return bt('{Hunter} is close. Expect company soon.');
   return 'Weapons warm, arcs full. We\'re ready for them.';
 }
 
@@ -8031,8 +8120,8 @@ function hailMake(R){
   if(t==='gate'){x.next=R.sector+1;x.beyond=R.sector<5?lnSay('beyond',LN_BEYOND,x):'No sector lies beyond. Clearance granted.';const hurt=x.hull<.4;return {kind:'machine',species:'human',seed:lnSeed(),who:'GATE CONTROL',lines:lnPick(hurt?'gateh':'gate',hurt?LN_GATE_HURT:LN_GATE,x).map(q=>lnFill(q,x))};}
   if(t==='contact'||t==='guardian'||t==='intercept'||t==='anomaly'){
     const f=R.fight;if(!f)return null;const def=RD.ENEMIES[f.enemyId]||{},nm=x.foe=RC.view(f).enemy.name||def.name||'Contact',mk=(kind,species,who,lines)=>({kind,species,seed:lnSeed(),who,lines}),m=f.meta||{};
-    if(f.enemyId==='kael')return {kind:'kael',species:'human',seed,who:'WARDEN IDRIS KAEL',lines:REV.kaelHail(R,hashStr(R.seed+':kael'))};
-    if(t==='intercept'||(m.hunt!=null&&m.hunt>=0)){const n=clamp((R.marks||1)-1,0,2);return mk('rear','human','REARGUARD · '+r2U(nm),[lnSay('rear'+n,LN_REAR[n],x),lnSay('rearx',LN_REARX,x)]);}
+    if(bossFoe(f.enemyId))return Object.assign({},bossNow().face,{lines:RB.lastHail(R,hashStr(R.seed+':kael'))});
+    if(t==='intercept'||(m.hunt!=null&&m.hunt>=0)){const n=clamp((R.marks||1)-1,0,2);return mk(bossNow().hunterKind||'rear','human',bossNow().hunterTag+' · '+r2U(nm),[lnSay('rear'+n,LN_REAR[n],x),lnSay('rearx',LN_REARX,x)]);}
     if(t==='guardian')return mk(def.faction==='Wreckers'?'wrecker':'cordon','human','GATE WARDEN · '+r2U(nm),[lnSay('ward',LN_WARD,x),lnSay('wardx',LN_WARDX,x)]);
     if(f.enemyId==='corsair')return mk('trader',sp,r2U(nm),lnPick('cors',LN_SAIR,x).slice());
     if(def.faction==='Quiet Houses')return mk('anomaly','none','NO CALLSIGN',lnPick('house',LN_HOUSE,x).map(q=>lnFill(q,x)));
@@ -8045,7 +8134,7 @@ const lnSeed=()=>Math.floor(Math.random()*1e6);
 /* one hail per place: made when you arrive (called from r2Render) */
 function r2HailCheck(){
   const R=R2.R;if(!R||R.over||!R.cur)return;
-  evKaelPhase(R);
+  evBossPhase(R);
   const ok=R.phase==='offers'||R.phase==='event'||R.phase==='refit'||(R.phase==='fight'&&R.fight&&R.fight.turn<=1);if(!ok)return;
   const key=R.sector+'|'+R.passage+'|'+R.cur.type+'|'+(R.stats.fights||0);if(R.hailKey===key)return;R.hailKey=key;
   const h=hailMake(R);sayArrive(R,h);if(!h)return;
@@ -8124,11 +8213,12 @@ function r2HailPrompt(box){const R=R2.R,h=(R.hails||[]).slice(-1)[0];if(!hailLiv
 function cmChatter(R){
   const thr=R.threat,sec=Object.values(RD.ENEMIES).filter(e=>e.sectors&&R.sector>=e.sectors[0]&&R.sector<=e.sectors[1]),wr=sec.some(e=>e.faction==='Wreckers'),s=Math.floor(Math.random()*1e6);
   const pool=[];
-  pool.push(['CORDON TRAFFIC','cordon',thr<25?hPick(['Picket four, sweep complete. Lanes are quiet.','Hold position. Nothing on the board.'],s):thr<60?hPick(['Rearguard reports a contact running for the gate.','All pickets, tighten the sweep. The Rearguard is moving.'],s):hPick(['All units, she\'s close. Converge on the Rearguard\'s mark.','Warden\'s orders: no one passes the gate.'],s)]);
+  pool.push(['CORDON TRAFFIC','cordon',thr<25?hPick(['Picket four, sweep complete. Lanes are quiet.','Hold position. Nothing on the board.'],s):thr<60?hPick(['{Hunter} reports a contact running for the gate.','All pickets, tighten the sweep. {Hunter} is moving.'],s):hPick(['All units, she\'s close. Converge on {hunter}\'s mark.','Orders from the top: no one passes the gate.'],s)]);
   if(wr)pool.push(['WRECKER BAND','wrecker',hPick(['That\'s my salvage, Dray. Back off.','Split it fair or I split you.','Cordon\'s sniffing around again. Keep your drives cold.'],s)]);
   pool.push(['TRADE BAND','trader',hPick(['Lumite\'s up again. Blame the Cordon tolls.','Buying hull plate, any grade. Paying in salvage.','Anyone heading coreward? I\'ve cargo and no escort.'],s)]);
   if(R.sector>=4)pool.push(['CORDON TRAFFIC','cordon',hPick(['The Warden wants hourly reports. Send them.','Kael\'s flagship is at the last gate. Nothing gets through.'],s)]);
-  return hPick(pool,s);
+  const own=(bossNow().lines.hail||{}).chatter;if(own)own.forEach(q=>pool.push(q));
+  const fit=pool.filter(q=>RB.ok(q[2],bossNow())),q=hPick(fit.length?fit:pool,s);return [q[0],q[1],bt(q[2])];
 }
 function r2CommsDraw(dt){
   const host=$('#cm-ch'),c=$('#cm-cv'),R=R2.R;if(!host||!c||!R||c.offsetParent===null)return;
@@ -8163,15 +8253,17 @@ function r2CommsView(root){
    the real state of the Run (LX), so callers remark on our hull, our guns or the threat. {name} slots are filled from LX. */
 const LN={m:null,KEY:'pf-lines'};
 function lnMem(){if(!LN.m){LN.m={};try{const j=JSON.parse(localStorage.getItem(LN.KEY)||'null');if(j&&typeof j==='object')LN.m=j;}catch(e){}}return LN.m;}
+const lnId=q=>hashStr(typeof q==='string'?q:q.t||q.n||(Array.isArray(q)?q.join('|'):JSON.stringify(q)))%1e6;
 function lnPick(id,pool,x){
-  const m=lnMem(),used=Array.isArray(m[id])?m[id]:[];let ok=pool.map((_,i)=>i).filter(i=>!pool[i].if||!x||pool[i].if(x));if(!ok.length)ok=[0];
-  let L=ok.filter(i=>used.indexOf(i)<0);if(!L.length){const old=used.filter(i=>ok.indexOf(i)>=0);L=old.length?old.slice(0,Math.max(1,Math.floor(old.length/3))):ok;}
+  if(R2.R)pool=bossPool(pool,id.slice(0,4)==='arr_'?'arr':'hail',id.replace(/^arr_/,''));
+  const m=lnMem(),ids=pool.map(lnId),used=(Array.isArray(m[id])?m[id]:[]).filter(k=>ids.indexOf(k)>=0);let ok=pool.map((_,i)=>i).filter(i=>!pool[i].if||!x||pool[i].if(x));if(!ok.length)ok=[0];
+  let L=ok.filter(i=>used.indexOf(ids[i])<0);if(!L.length){const old=used.map(k=>ids.indexOf(k)).filter(i=>ok.indexOf(i)>=0);L=old.length?old.slice(0,Math.max(1,Math.floor(old.length/3))):ok;}
   const cond=L.filter(i=>pool[i].if);if(cond.length&&Math.random()<.45)L=cond;   /* a remark about the state we are in beats a general one, about half the time */
-  const i=L[Math.floor(Math.random()*L.length)];m[id]=used.filter(k=>k!==i).concat([i]).slice(-Math.max(1,Math.ceil(pool.length*.75)));
+  const i=L[Math.floor(Math.random()*L.length)];m[id]=used.filter(k=>k!==ids[i]).concat([ids[i]]).slice(-Math.max(1,Math.ceil(pool.length*.75)));
   try{localStorage.setItem(LN.KEY,JSON.stringify(m));}catch(e){}
   return pool[i];
 }
-const lnFill=(t,x)=>String(t).replace(/\{(\w+)\}/g,(q,k)=>x&&x[k]!=null?x[k]:'');
+const lnFill=(t,x)=>bt(t).replace(/\{(\w+)\}/g,(q,k)=>x&&x[k]!=null?x[k]:'');
 const lnSay=(id,pool,x)=>{const p=lnPick(id,pool,x);return lnFill(typeof p==='string'?p:p.t,x);};
 /* the state of the Run, as someone looking at the ship would see it */
 function lnCtx(R){
@@ -8202,7 +8294,7 @@ const LN_WRECK=[
 /* ---- shops ---- */
 const LN_SHOP=['Pathfinder, welcome aboard. Mind the step.','Ah, a buyer. Come in, come in.','Docking clamps are yours, captain. Wipe your boots.','We do not do refunds. We do do tea.','You are the fourth ship today. The other three were lost.','Everything on the shelf works. Everything on the floor used to.',
   'If the price has a line through it, that is my brother\'s handwriting. Ignore it.','No haggling before noon. It is always before noon.','Come in! You are letting the air out.','Look with your eyes, please. The last fellow looked with his elbow.','I had a sign made. It says OPEN. I am very proud of it.','You found us. Our own supplier cannot find us.',
-  {t:'Goodness. Did you fly here or fall here? Hull plate is on the left.',if:x=>x.hull<.5},{t:'You have parts hanging off, captain. I charge extra if they land on my floor.',if:x=>x.off>0},{t:'The Rearguard were asking about a ship like yours. I said I never look out of the window.',if:x=>x.thr>=55},{t:'I can hear your purse from here, and I like what it is saying.',if:x=>x.sal>=45},{t:'You are a bit light, captain. Browsing is free.',if:x=>x.sal<8},{t:'Is that a {gun}? I sold one of those once. I have regretted it since.',if:x=>!!x.gun},{t:'{team} fittings, all matching. Somebody aboard has taste.',if:x=>!!x.team}];
+  {t:'Goodness. Did you fly here or fall here? Hull plate is on the left.',if:x=>x.hull<.5},{t:'You have parts hanging off, captain. I charge extra if they land on my floor.',if:x=>x.off>0},{t:'{Hunter} came by, asking about a ship like yours. I said I never look out of the window.',if:x=>x.thr>=55},{t:'I can hear your purse from here, and I like what it is saying.',if:x=>x.sal>=45},{t:'You are a bit light, captain. Browsing is free.',if:x=>x.sal<8},{t:'Is that a {gun}? I sold one of those once. I have regretted it since.',if:x=>!!x.gun},{t:'{team} fittings, all matching. Somebody aboard has taste.',if:x=>!!x.team}];
 const LN_LUM=['Lumite at {lum} a load. Cheaper than the Cordon sells it.','Lumite, {lum} salvage. It glows, so you know it is fresh.','{lum} for lumite. I would do it for less, but then I would have less.','Fuel is {lum}. I carried it here myself. Mostly uphill.','Lumite is {lum} today. Tomorrow I will be somewhere else.'];
 const LN_PART=['And a {part}, if you have the salvage for it.','There is a {part} in the back. One careful owner. Several careless ones.','The {part} is real. I had it looked at by someone who knows.','I will be sorry to see the {part} go. Go on, make me sorry.','Do not tap the {part}. It taps back.','That {part} came off a ship that did not need it any more.'];
 const LN_SHOPX=['Stock turns over if you pay to see more.','The good things are under the counter. There is a fee for looking under the counter.','Take your time. I have nowhere to be until they find me.'];
@@ -8224,7 +8316,7 @@ const LN_WRK=['Nice ship. We will take it in pieces.','Look what drifted in.','T
   {t:'Oh, somebody has been at you already. Do hold still.',if:x=>x.hull<.45},{t:'Is that a {gun}? Aim for around it, everyone. AROUND it.',if:x=>!!x.gun},{t:'You are the one who has been winning. We talked about it. We are doing this anyway.',if:x=>x.won>=5},{t:'The Cordon will pay for you, too. That is twice for one job.',if:x=>x.thr>=55}];
 const LN_WRKX=['Cut your drive and maybe we leave you the hull.','Last chance to throw something valuable out of the window.','Boys, mind the windows. Windows sell.','Right. Shall we?','Say goodbye to the left side. We are starting on the left side.','No? They never say yes. One day someone will say yes.'];
 const LN_COR=['Pathfinder, this is the {foe}. You have been flagged.','Ninth Cordon. Your registry is not one we recognise. We recognise very few.','{foe} to unknown vessel. We know who you are. The form says "unknown".','This lane is closed. So is the next one. So is the one you came by.','Pathfinder, you have eleven violations outstanding. This is about the first.','I am required to read you the whole notice. I have decided not to.','You are a long way from the Concord, Pathfinder.','We have orders about you. They are short.','My gunners have been waiting for this. I have been trying to talk them down.',
-  {t:'You are venting, Pathfinder. Stand down and we will tow you. That is a kind offer.',if:x=>x.hull<.45},{t:'You have been careful up to now. The Rearguard is one fold behind you.',if:x=>x.thr>=55},{t:'Reports said one lance and an old torpedo rack. That is a {gun}. Somebody will hear about this.',if:x=>!!x.gun},{t:'{won} ships have stopped you before us. We have read the reports.',if:x=>x.won>=5}];
+  {t:'You are venting, Pathfinder. Stand down and we will tow you. That is a kind offer.',if:x=>x.hull<.45},{t:'You have been careful up to now. {Hunter} is one fold behind you.',if:x=>x.thr>=55},{t:'Reports said one lance and an old torpedo rack. That is a {gun}. Somebody will hear about this.',if:x=>!!x.gun},{t:'{won} ships have stopped you before us. We have read the reports.',if:x=>x.won>=5}];
 const LN_CORX=['Cut your drive and stand by for boarding.','Ninth Cordon authority. Stand by.','Power down, please. I did say please.','You have ten seconds. I am not going to count them for you.','Comply, or do not. There is a form for both.','Gunners, when ready.'];
 const LN_SAIR=[['No hard feelings, Pathfinder.','I have crew to feed, and you had the option.'],['I did offer you a price.','It was a good price. I want you to think about that price.'],['We could have been friends. Poorer friends, in your case.','Guns, please.'],['You know, most people just pay.','I respect it. I am still going to shoot at it.']];
 const LN_HOUSE=[['The channel opens. Nobody speaks. You can hear them breathing.','They never do say what they want.'],['A carrier tone, held for nine seconds, then cut.','{science_or} says it was not a tone. It was a word, very slowly.'],['They send back our own hail, in our own voice.','They have corrected the grammar.'],['The channel opens on a room with the lights off.','Someone in it is writing something down.'],['Four knocks on the hull. We are nowhere near anything.','The fifth one comes from inside the channel.'],['"You were expected", says the channel, and closes.','Nobody aboard told anyone we were coming.']];
@@ -8303,7 +8395,7 @@ function sayTick(dt){
   if(!SAY.el){if(sayFree())sayOpen();return;}
   if(!R2.live||!R2.R||R2.R.over||!$('#launch').hidden){sayShut();return;}
   const now=performance.now();SAY.el.hidden=!!R2.pause;if(R2.pause){SAY.next=now;return;}
-  const p=SAY.q[0],T=p.text,cps=SAY_CPS[SAY_SPD]*(p.h&&p.h.kind==='kael'?.7:1);let moved=0;
+  const p=SAY.q[0],T=p.text,cps=SAY_CPS[SAY_SPD]*(p.h&&p.h.boss?.7:1);let moved=0;
   while(SAY.ch<T.length&&now>=SAY.next){const c=T[SAY.ch++];moved=1;if(p.h&&SAY.ch%2)hbBlip(Object.assign({ask:/\?\s*$/.test(T)},p.h),c,SAY.ch,T.length);SAY.next+=/[,;:]/.test(c)?1000/cps*4:/[.!?]/.test(c)?1000/cps*8:1000/cps;}
   if(moved)sayShow(p);if(SAY.ch>=T.length&&!SAY.done)SAY.done=now;
   HP.glitch=Math.max(0,(HP.glitch||0)-dt*2.5);
@@ -8324,7 +8416,7 @@ function sayArrive(R,h){
   const c=R.cur;if(!c||sayQuiet())return;const f=R.phase==='fight'?R.fight:null,m=f&&f.meta||{},hunt=m.hunt!=null&&m.hunt>=0,k=f?(m.guardian?'guardian':'contact'):R.phase==='refit'?'gate':c.type==='anomaly'?(c.kind||'anomaly'):c.type;
   const L=[],x=lnCtx(R);if(f)x.foe=RC.view(f).enemy.name;
   const art=f?{foe:f.enemyId}:h&&h.art?{md:h.art}:c.ev&&R.phase==='event'?{ev:c.ev}:{node:c.type==='anomaly'?'wreck':c.type};
-  if(!hunt&&!(f&&f.enemyId==='kael')&&LN_ARR[k]){
+  if(!hunt&&!(f&&bossFoe(f.enemyId))&&LN_ARR[k]){
     const of=Math.random()<.4?r2VLine('arrive_'+(f?k:c.kind||c.type),{foe:x.foe||'a warship'}):null,o=of&&r2Officer(of.d);
     if(o&&o.alive)L.push(sayOfficer(of.d,o,of.t));else L.push({text:lnSay('arr_'+k,LN_ARR[k],x),art,tone:f?'red':''});
   }
@@ -8346,13 +8438,13 @@ window.__SAYT={queue:()=>SAY.q.map(p=>(p.who||'')+' '+p.text),wreck:()=>lnPick('
 const REV=window.RunEvents,EVW={key:'',t0:0,ch:0,done:true,raf:0,buf:null};
 const EV_COL=Object.assign({kael:'salmon'},SP_KCOL);   /* the colours of the map icons */
 const evName=d=>{const o=r2Officer(d);return o&&o.alive?o.nm:null;};
-const evFill=t=>REV.fill(t,evName);
+const evFill=t=>bt(REV.fill(t,evName));
 /* a card's type in words: encounters are one card type in the engine, with a kind */
 function r2TypeName(c){const k=c&&(c.kind||(c.card&&c.card.kind));return k&&c.type==='anomaly'?REV.KINDS[k]:R2_TYPE[c&&c.type];}
 
 const EV_VERB={anomaly:'TAKE A CLOSER LOOK',distress:'ANSWER THE CALL',colony:'GO AND MEET THEM',signal:'INVESTIGATE',person:'TAKE THE CALL',kael:'SEE WHAT HE LEFT'};
 const EV_WAITS={anomaly:'SOMETHING STRANGE IS OFF THE BOW.',distress:'THEY ARE WAITING FOR AN ANSWER.',colony:'THE SETTLEMENT IS WAITING FOR YOU.',signal:'THE SIGNAL IS STILL REPEATING.',person:'SOMEBODY YOU KNOW IS ON THE LINE.',kael:'KAEL LEFT SOMETHING HERE.'};
-const evVerb=R=>EV_VERB[R.event&&R.event.kind]||'TAKE A LOOK',evWaits=R=>EV_WAITS[R.event&&R.event.kind]||'A DECISION IS WAITING.';
+const evVerb=R=>R.event&&R.event.kind==='kael'?(R.event.before?'OPEN THE CHANNEL':bossNow().traceLook):EV_VERB[R.event&&R.event.kind]||'TAKE A LOOK',evWaits=R=>R.event&&R.event.kind==='kael'?(R.event.before?r2U(bossNow().name)+' IS ON THE CHANNEL.':bossNow().traceWait||bossU()+' HAS BEEN HERE.'):EV_WAITS[R.event&&R.event.kind]||'A DECISION IS WAITING.';
 
 /* ---- carried between Runs, in the profile: who knows you, and which encounters you have seen lately ---- */
 function evCarry(){const c=PROFILE.ev&&typeof PROFILE.ev==='object'?PROFILE.ev:{};return {people:c.people||{},recent:Array.isArray(c.recent)?c.recent:[]};}
@@ -8376,7 +8468,7 @@ function evArt(id){
 }
 function evHail(E){
   if(E.toll)return {kind:'wrecker',species:'human',seed:6,who:'TOLL CORSAIR'};
-  if(E.kind==='kael')return {kind:'kael',species:'human',seed:3,who:'WARDEN IDRIS KAEL'};
+  if(E.kind==='kael')return E.quiet?null:Object.assign({},bossNow().face);
   if(E.kind==='person'&&REV.PEOPLE[E.who]){const P=REV.PEOPLE[E.who];return Object.assign({who:r2U(P.name)},P.face);}
   return null;
 }
@@ -8423,7 +8515,7 @@ function evWindow(pn,tr,ch,h3){
     if(D.got.length){const g=el('div','rv-tags');D.got.forEach(t=>g.appendChild(evTag(t,/^-|^OFFLINE|THREAT \+/.test(t)?'cost':'gain')));say.appendChild(g);}
     if(D.rel&&D.rel.now!==D.rel.was){const r=el('p','rv-rel');r.textContent=r2U(REV.PEOPLE[E.who].name)+(D.rel.now>D.rel.was?(D.rel.now===2?' COUNTS YOU AS A FRIEND.':' WILL KNOW YOU NEXT TIME.'):' HAS COOLED A LITTLE.');say.appendChild(r);}
     if(D.off)say.appendChild(r2VoxOff(D.off));
-    const b=r2Choice(D.fight?'BATTLE STATIONS':E.kind==='kael'?'SEE WHAT ELSE HE LEFT':'CONTINUE',[],()=>evNext(),false,D.fight?'salmon':'orange');b.classList.add('rv-go');ch.appendChild(b);
+    const b=r2Choice(D.fight?'BATTLE STATIONS':E.before?'BATTLE STATIONS':E.kind==='kael'?bossNow().traceMore:'CONTINUE',[],()=>evNext(),false,D.fight?'salmon':'orange');b.classList.add('rv-go');ch.appendChild(b);
   }else{
     if(E.hello){const q=el('p','rv-hello');q.textContent=evFill(E.hello);say.appendChild(q);}
     say.appendChild(p);evType(p,E.id+'|'+E.stage,evFill(E.text));
@@ -8473,13 +8565,13 @@ window.addEventListener('keydown',e=>{
   else if((e.key==='Enter'||e.key===' ')&&!(e.target&&e.target.classList&&e.target.classList.contains('btn'))){e.preventDefault();e.stopPropagation();if(evFinish()||evReading())return;const g=$('.rv-go',enc);if(g)g.click();}
 },true);
 
-/* ---- Kael on the open channel: once as you enter a sector, and at each phase of the last fight ---- */
-function evKaelHail(R,lines,key){
-  const h={kind:'kael',species:'human',seed:3,who:'WARDEN IDRIS KAEL',lines,ask:false,id:(R.hailN=(R.hailN||0)+1),key,sector:R.sector,passage:R.passage,m:R.shipMin||0,ans:!sayQuiet(),tx:true};
+/* ---- the boss on the open channel: once as you enter a sector, and at each phase of the last fight ---- */
+function evBossHail(R,lines,key){
+  const h=Object.assign({},bossNow().face,{lines:lines.map(bt),ask:false,id:(R.hailN=(R.hailN||0)+1),key,sector:R.sector,passage:R.passage,m:R.shipMin||0,ans:!sayQuiet(),tx:true});
   R.hails=(R.hails||[]).concat([h]).slice(-40);r2Vox({k:'hail',hid:h.id,t:'INCOMING HAIL',who:h.who});hbChirp();sayPages(h.lines.map(t=>({who:h.who,text:t,h})));
 }
-function evKaelEnter(R){const L=REV.KAEL_TX[R.sector];if(!L||R.flags['kaelTx'+R.sector])return;R.flags['kaelTx'+R.sector]=1;evKaelHail(R,L[hashStr(R.seed+':tx'+R.sector)%L.length].slice(),'tx'+R.sector);}
-function evKaelPhase(R){const f=R.fight,p=f&&f.enemyId==='kael'&&f.enemy&&f.enemy.phase;if(!(p>1)||R.flags['kaelPh'+p]||!REV.KAEL_PHASE[p])return;R.flags['kaelPh'+p]=1;const L=REV.KAEL_PHASE[p];evKaelHail(R,[L[hashStr(R.seed+':ph'+p)%L.length]],'ph'+p);}
+function evBossEnter(R){const L=(bossNow().tx||{})[R.sector];if(!L||!L.length||R.flags['kaelTx'+R.sector])return;R.flags['kaelTx'+R.sector]=1;evBossHail(R,L[hashStr(R.seed+':tx'+R.sector)%L.length],'tx'+R.sector);}
+function evBossPhase(R){const f=R.fight,p=f&&bossFoe(f.enemyId)&&f.enemy&&f.enemy.phase,P=bossNow().phaseLines||{};if(!(p>1)||R.flags['kaelPh'+p]||!P[p])return;R.flags['kaelPh'+p]=1;const L=P[p];evBossHail(R,[L[hashStr(R.seed+':ph'+p)%L.length]],'ph'+p);}
 /* ==== THE TRADE WINDOW (Run): wrecks, traders, the shop, the refit gate, and what a won fight leaves behind ====
    The same shape as the encounter window (ui-events.js, .rv styles): a picture of the place, a few words, then numbered rows.
    A row says what the thing is, what it does, what it replaces, any link it completes, and what it costs. No rules here: r2OfferChoices and
@@ -8491,9 +8583,9 @@ const OF_TEXT={
   trader:['A small dock with a kettle on. Two things on the shelf, and the owner would like one of them gone by supper.','The lights are on and the scales are honest. It says so on a sign, twice.','Room for one ship at the dock, and today it is us.'],
   shop:['The biggest shop in the sector. Everything has a price on it, and the prices are not a conversation.','Three decks of shelves, and somebody whose whole job is to follow the captain round with a basket.','Parts, plate, lumite and a smell of new paint. The clock is stopped, so read the labels.'],
   trace:['Kael\'s people broke camp here in a hurry, which is not like them. We can take one thing before the trail cools.','He left the stores stacked and labelled. There is time to lift one thing.','A Cordon supply drop, neat as a drawer. One thing will not be missed until morning.'],
-  gate:['A proper dock, with clamps, and people who know what they are doing. Past the gate, the Rearguard has to start looking all over again.','The dockmaster has already seen the dent. She would like to talk about the dent.','Hot food, clean air and a crew with real tools. Mend what matters. The next sector is not going anywhere.']
+  gate:['A proper dock, with clamps, and people who know what they are doing. Past the gate, {hunter} has to start looking all over again.','The dockmaster has already seen the dent. She would like to talk about the dent.','Hot food, clean air and a crew with real tools. Mend what matters. The next sector is not going anywhere.']
 };
-const ofSay=k=>{const b=OF_TEXT[k]||OF_TEXT.wreck,R=R2.R;return b[hashStr(R.seed+':'+k+R.sector+'.'+R.passage)%b.length];};
+const ofSay=k=>{const R=R2.R,b=bossPool(OF_TEXT[k]||OF_TEXT.wreck,'offers',k);return bt(b[hashStr(R.seed+':'+k+R.sector+'.'+R.passage)%b.length]);};
 /* a part on offer, written out: what it does, what it would replace, and any link it would complete */
 function ofPartSub(part,brief){
   const F=ydFacts(part),d=el('span','of-sub of-part');if(!F)return d;
@@ -8609,7 +8701,7 @@ const SEC_TEXT={
   2:['What is left of the blockade, spread across a whole sector. Good pickings, and we will not be the only ones picking.','Old hulls in every direction. Some of them still have their lights on, which is worse.'],
   3:['Fog, right up against the windows. The crew have started to whisper in it, as if it could hear.','You could lose a fleet in here. People have, and some of them were hiding it.'],
   4:['Nobody flies these lanes any more. The gates still have power, and nobody told the turrets to go home.','Empty lanes, dark gates, and a marker buoy still wishing us a good morning.'],
-  5:['The last charted space there is. Past the far end of it there is no map, and Kael is standing in the doorway.','The charts stop here. So does Kael, if we are any good.']
+  5:['The last charted space there is. Past the far end of it there is no map, and {boss} is standing in the doorway.','The charts stop here. So does {boss}, if we are any good.']
 };
 const secOn=()=>!window.__NOLAUNCH__||!!window.__SECTOR__;
 function secShow(){
@@ -8620,10 +8712,9 @@ function secShow(){
   $('small',o).textContent='SECTOR '+n+' OF 5';$('h1',o).textContent=r2U(r2Sec().name);
   const T=$('.sec-t',o),p=(t,c)=>{const q=el('p',c||'');q.textContent=t;T.appendChild(q);return q;};
   if(n===1){
-    p('Warden Idris Kael held the Ninth Cordon for the Concord. When the Hall told him to stand down, he would not, and now he is taking the last of his fleet off the edge of the charts.');
-    p('He taught you to fly. You carried the order he refused.');
-    const d=el('div','sec-hz ord');d.innerHTML='<b></b><span></span>';d.children[0].textContent='YOUR ORDERS';d.children[1].textContent='Cross five sectors and stop Kael at the last one. His Rearguard is behind you, and every hour you spend brings it closer.';T.appendChild(d);
-  }else{const b=SEC_TEXT[n];p(b[hashStr(R.seed+':sec'+n)%b.length]);
+    const B=bossNow();$('small',o).textContent='THE HUNT: '+r2U(B.name);B.brief.forEach(t=>p(t));
+    const d=el('div','sec-hz ord');d.innerHTML='<b></b><span></span>';d.children[0].textContent='YOUR ORDERS';d.children[1].textContent=bt(B.orders||'Cross five sectors and stop {boss} at the last one. {Hunter} is behind you, and every hour you spend brings it closer.');T.appendChild(d);
+  }else{const b=bossPool(SEC_TEXT[n],'sec',n);p(bt(b[hashStr(R.seed+':sec'+n)%b.length]));
     if(hz){const d=el('div','sec-hz');d.innerHTML='<b></b><span></span>';d.children[0].textContent='HAZARD: '+r2U(hz.name);d.children[1].textContent=hz.text;T.appendChild(d);}}
   const b=$('button',o);b.style.setProperty('--bc','var(--orange)');b.textContent=n===1?'TAKE HER OUT':'CARRY ON';
   o.addEventListener('click',()=>{r2Snd('tap');secHide();});document.body.appendChild(o);SEC.t0=performance.now();b.focus({preventScroll:true});
@@ -8727,7 +8818,7 @@ function r2Enc(){
   const h3=$('h3',pn);box.appendChild(pn);
   if(R.over){
     const won=R.over==='won';pn.style.setProperty('--pc',won?'var(--blue)':'var(--salmon)');
-    h3.textContent=won?'RUN COMPLETE: KAEL IS BROKEN':'RUN OVER: THE PATHFINDER IS LOST';
+    h3.textContent=won?'RUN COMPLETE: '+bossU()+' IS BEATEN':'RUN OVER: THE PATHFINDER IS LOST';
     line(R.why||(won?'THE HUNT IS OVER.':'THE HUNT IS OVER.'));
     const dl=el('dl','kv');dl.innerHTML=[['SCORE',R.score],['SECTOR REACHED',R.sector+' OF 5'],['FOLDS',R.stats.folds],['FIGHTS WON',R.stats.won+' OF '+R.stats.fights],['INTERCEPTS',R.stats.hunts],['PARTS FOUND',R.stats.partsFound],['DATA EARNED',R.stats.dataEarned],['RUN TIME',r2Time(R.secs)],['SEED',R.seed]].map(x=>'<dt>'+x[0]+'</dt><dd>'+x[1]+'</dd>').join('');
     tr.appendChild(dl);
@@ -8850,13 +8941,13 @@ R2V.cargo=root=>{
 /* the Rearguard: threat, intercept marks and what is coming (shown on Tactical) */
 function r2RearPanel(root){
   const R=R2.R,m=r2NextMark();
-  const p=r2P('KAEL\'S REARGUARD','salmon'),b=r2Body(p);
+  const p=r2P(hunterU(),'salmon'),b=r2Body(p);
   const bar=el('div','r2-tbar');const i=el('i');i.style.width=clamp(R.threat,0,100)+'%';bar.appendChild(i);
   RM.MARKS.forEach((mk,ix)=>{const t=el('u',R.marks>ix?'hit':'');t.style.left=mk+'%';t.innerHTML='<em>INTERCEPT '+['I','II','III'][ix]+'</em>';bar.appendChild(t);});
   b.appendChild(bar);
   b.appendChild(r2KV([['THREAT',Math.round(R.threat)+'%'],['NEXT INTERCEPT',m!=null?'AT '+m+'%':'NONE LEFT'],['INTERCEPTS BEATEN',(R.stats.interceptsWon||0)+' OF '+R.stats.hunts],['FOLDS THIS RUN',R.stats.folds]]));
   RM.MARKS.forEach((mk,ix)=>{const f=RD.ENEMIES[RM.interceptFoe(R,ix)];b.appendChild(r2Note('INTERCEPT '+['I','II','III'][ix]+' AT '+mk+'%: '+(R.marks>ix?'TRIGGERED':(r2Stat('huntIntelType',0)>0?r2U(f.name):'FOE UNKNOWN. A SENSOR PART SHOWS IT'))));});
-  b.appendChild(r2Note('THREAT RISES WITH SHIP TIME. THE REARGUARD INTERCEPTS YOU AT EACH MARK; BEATING ONE DROPS THREAT BY 35.'));
+  b.appendChild(r2Note('THREAT RISES WITH SHIP TIME. '+hunterU()+' INTERCEPTS YOU AT EACH MARK; BEATING ONE DROPS THREAT BY 35.'));
   root.appendChild(p);
 }
 R2V.comms=root=>r2CommsView(root);   /* channel and hails (ui-comms.js) */
@@ -9697,7 +9788,7 @@ function r2CombatHome(){}   /* the Campaign's Home combat layout: a Run never op
 R2V.tactical=root=>{
   const R=R2.R,f=R.fight;
   if(!f){r2TacReady(root);return;}   /* readiness outside a fight (ui-tactical.js) */
-  const v=RC.view(f),kael=f.enemyId==='kael';cfPaceCss();
+  const v=RC.view(f),kael=bossFoe(f.enemyId);cfPaceCss();
   const title=f.meta&&f.meta.guardian?(kael?'THE LAST FIGHT':'GUARDIAN'):f.meta&&f.meta.hunt!=null&&f.meta.hunt>=0?'INTERCEPT '+['I','II','III'][f.meta.hunt]:'BATTLE STATIONS';
   root.style.gridTemplateColumns='minmax(0,1.55fr) minmax(376px,1fr)';root.classList.remove('tr');root.classList.add('r2-tac');   /* a fight can begin with Tactical already open: drop the readiness layout */
 
@@ -9839,8 +9930,8 @@ function r2Stage(host,f,v,opt){
 }
 /* how it ended, over the stage: what the fight came to, before anything is claimed */
 function cfEndPlate(f,v){
-  const w=v.over==='won',b=el('div','r2-end '+v.over+(f.enemyId==='kael'?' kael':'')),h0=f.meta&&f.meta.hull0,lost=h0!=null?Math.max(0,Math.round(h0-v.hull)):null;b.innerHTML='<b></b><span></span><small></small>';
-  b.children[0].textContent=w?(f.enemyId==='kael'?'KAEL IS BEATEN':f.meta&&f.meta.guardian?'THE GATE IS CLEAR':'VICTORY'):v.over==='fled'?'AWAY':'HULL BREACHED';
+  const w=v.over==='won',b=el('div','r2-end '+v.over+(bossFoe(f.enemyId)?' kael':'')),h0=f.meta&&f.meta.hull0,lost=h0!=null?Math.max(0,Math.round(h0-v.hull)):null;b.innerHTML='<b></b><span></span><small></small>';
+  b.children[0].textContent=w?(bossFoe(f.enemyId)?bossU()+' IS BEATEN':f.meta&&f.meta.guardian?'THE GATE IS CLEAR':'VICTORY'):v.over==='fled'?'AWAY':'HULL BREACHED';
   b.children[1].textContent=w?r2U(v.enemy.name)+' BEATEN IN '+v.turn+' TURN'+(v.turn===1?'':'S'):v.over==='fled'?'NO SALVAGE. EVERYONE ABOARD':'ALL HANDS TO THE BOATS';
   const evs=f.log||[];let top=null;evs.forEach(e=>{if(e.t==='hit'&&e.hull>0&&(!top||e.hull>top.hull))top=e;});
   b.children[2].textContent=w?[lost===0?'THEY NEVER REACHED THE HULL':lost!=null?'IT COST US '+lost+' HULL':'',top?'BEST SHOT: '+r2U(cfPName(cfPid(f,top.slot)))+', '+Math.round(top.hull):''].filter(Boolean).join(' · '):v.over==='lost'?r2U(v.enemy.name)+' HAS '+Math.round(v.enemy.hull)+' HULL LEFT':r2U(v.enemy.name)+' IS STILL OUT THERE';
@@ -10155,12 +10246,12 @@ window.addEventListener('keydown',e=>{if(!CUT.el||e.ctrlKey||e.metaKey||e.altKey
 
 /* an intercept: called by r2MeetIntercept once the fight is on Tactical */
 function cutIntercept(idx,foe,name,resume){
-  const d=cutDest(resume);cutPlay({kind:'cut',foe,over:d&&d.scan?'THE SCAN IS CUT OFF':'THE FOLD IS CUT OFF',title:'THE REARGUARD HAS US',text:name+', close astern. We fight our way clear first.',dest:d,done:(resume&&resume.done)||0});
+  const d=cutDest(resume);cutPlay({kind:'cut',foe,over:d&&d.scan?'THE SCAN IS CUT OFF':'THE FOLD IS CUT OFF',title:hunterU()+' HAS US',text:name+', close astern. We fight our way clear first.',dest:d,done:(resume&&resume.done)||0});
 }
 /* the ones that hold a gate, and the last one: once per fight, remembered on the fight so a reload doesn't repeat it */
 function cutEntrance(){
-  const R=R2.R,f=R.fight,m=f&&f.meta;if(!f||f.over||f.turn>1||!m||m.intro||!m.guardian||curView!=='tactical'||CUT.el)return;m.intro=1;const v=RC.view(f),k=f.enemyId==='kael';
-  cutPlay({kind:k?'kael':'guardian',foe:f.enemyId,over:k?'THE END OF THE CHASE':'IT HOLDS THE GATE',title:r2U(v.enemy.name),text:k?'His screens, then his armour, then him. Three fights on one hull.':v.enemy.signature?v.enemy.signature.name+'. '+v.enemy.signature.text:'Beat it and the way on is open.'});
+  const R=R2.R,f=R.fight,m=f&&f.meta;if(!f||f.over||f.turn>1||!m||m.intro||!m.guardian||curView!=='tactical'||CUT.el)return;m.intro=1;const v=RC.view(f),k=bossFoe(f.enemyId);
+  cutPlay({kind:k?'kael':'guardian',foe:f.enemyId,over:k?'THE END OF THE CHASE':'IT HOLDS THE GATE',title:r2U(v.enemy.name),text:k?bossNow().entrance+(m.edge&&m.edge.length?' '+m.edge.map(e=>e.t).join(' '):''):v.enemy.signature?v.enemy.signature.name+'. '+v.enemy.signature.text:'Beat it and the way on is open.'});
 }
 
 /* ---- after the fight: the trip carries on ---- */
@@ -10169,7 +10260,7 @@ function cutBack(){
   if(!show){if(c)c.remove();return;}
   if(!hm)return;const d=cutDest(rs),key=JSON.stringify([rs.ix,rs.kind,d,Math.round(R.ship.hull)]);if(c&&c.dataset.k===key&&hm.contains(c))return;if(c)c.remove();
   c=el('div','cf-on');c.id='cf-on';c.dataset.k=key;c.dataset.t=performance.now();const fold=rs.kind==='fold',card=fold?R.cards[rs.ix]:null,cost=card?r2FoldCost(card,rs.factor||6):0,short=card&&R.ship.lumite+1e-9<cost&&!(r2Stat('hullFold',0)>0);
-  c.append(Object.assign(el('small'),{textContent:'THE REARGUARD IS BEHIND US'}),Object.assign(el('h2'),{textContent:fold?'BACK ON COURSE':'BACK TO THE SCAN'}),cutRoute(d,rs.done||0,true));
+  c.append(Object.assign(el('small'),{textContent:hunterU()+' IS BEHIND US'}),Object.assign(el('h2'),{textContent:fold?'BACK ON COURSE':'BACK TO THE SCAN'}),cutRoute(d,rs.done||0,true));
   const hp=R.ship.hull/R.ship.hullMax,off=Object.keys(R.ship.offline).length;c.appendChild(Object.assign(el('p',hp<.4||off?'bad':''),{textContent:'Hull '+Math.round(R.ship.hull)+' of '+Math.round(R.ship.hullMax)+(off?', and '+off+' part'+(off>1?'s':'')+' knocked out':'')+(d&&d.hostile?'. There is a fight at the other end too.':'.')}));
   const row=r2Row();const go1=r2Btn(fold?'CARRY ON · ENTER':'SCAN NOW · ENTER','orange',()=>cutOn(),!!short);row.appendChild(go1);row.appendChild(r2Btn('NOT YET · ESC','lav',()=>{rs.later=1;r2Save();r2Render();}));c.appendChild(row);
   hm.appendChild(c);
@@ -10190,7 +10281,7 @@ const CF_SKY={K:['#0d0610','#3a1320','#6b2a22'],1:['#0b1024','#1a2a55','#253a78'
 /* called by r2Stage: a backdrop first, the effects layer once the ships are in */
 function cfBack(wrap){
   const c=el('canvas','cf-bg');c.setAttribute('aria-hidden','true');wrap.insertBefore(c,wrap.firstChild);CF.bg=c;CF.wrap=wrap;
-  const f=R2.R&&R2.R.fight;CF.sec=f&&f.enemyId==='kael'?'K':(R2.R&&R2.R.sector)||1;cfLoop();
+  const f=R2.R&&R2.R.fight;CF.sec=f&&bossFoe(f.enemyId)?'K':(R2.R&&R2.R.sector)||1;cfLoop();
 }
 function cfFront(wrap,f,v,D,fx,ep,fsz,wn){
   const c=el('canvas','cf-fx');c.setAttribute('aria-hidden','true');wrap.appendChild(c);CF.cv=c;
@@ -10223,7 +10314,7 @@ function cfStart(key,f,v,D,fx,ep,fsz,wn){
     if(fx.miss){const d=fx.decoy?cfDecoyAt():null;if(d)tp=d;else{const vx=tp[0]-src[0],vy=tp[1]-src[1],l=Math.hypot(vx,vy)||1,o=us[1]>tp[1]?-1:1;tp=[src[0]+vx/l*900-vy/l*170*o,src[1]+vy/l*900+vx/l*170*o];}}
     if(fx.decoy)CF.decoy={t:t0,hit:0};
     if(fx.kin)for(let i=0;i<(fx.heavy?10:6);i++){const o=(i%6-2.5)*22*fsz;add({k:'shell',i,wide:fx.miss&&!fx.decoy,from:G?G.g[i%6]:[E[0]+o,E[1]+(i%2?8:-8)*fsz],to:[tp[0]+(Math.random()*30-15),tp[1]+(Math.random()*24-12)],t:i*(fx.heavy?.045:.06),dur:.28});}
-    else add({k:'beam',from:src,to:tp,t:0,dur:.45,wide:fx.miss&&!fx.decoy,heavy:fx.heavy,ragged:def.faction==='Wreckers',warden:def.id==='kael'});
+    else add({k:'beam',from:src,to:tp,t:0,dur:.45,wide:fx.miss&&!fx.decoy,heavy:fx.heavy,ragged:def.faction==='Wreckers',warden:bossFoe(def.id)});
   }
   if(fx.decoy&&!fx.beam&&CF.decoy){CF.decoy.hit=t0;const p=cfDecoyAt();cfBoom(p,.9);cfSparks(p,22,['#b3a7ff','#73eff7','#f4f4f4'],1.3,.6);}
   if(fx.hitYou&&fx.arc)add({k:'impact',at:arcPt(fx.arc),t:0,shield:!!(fx.d&&fx.d.ap),hull:!!(fx.d&&fx.d.ph),you:1,big});
@@ -10449,10 +10540,12 @@ const TL_FULL=13;
 function tlDrones(f,hull){const E=f.enemy;for(const k of['drones','count','swarm'])if(typeof E[k]==='number')return Math.max(0,Math.round(E[k]));return Math.max(hull>0?1:0,Math.ceil(TL_FULL*hull/E.hullMax));}
 /* the picture of an enemy as it is now, for combat, viewer and map alike */
 function tlArtNow(k){
-  if(k!=='kael'&&k!=='swarm')return null;const f=R2.R&&R2.R.fight;if(!f||f.enemyId!==k)return null;const d=R2_ARTDEF[k];if(!d)return null;
-  if(k==='kael'){const p=clamp((R2.busy&&R2.pre&&R2.pre.phase)||f.enemy.phase||1,1,3);return p>1?{kit:d.kit,params:Object.assign({},d.params,{phase:p}),skin:'warden'+p}:null;}
+  if(!bossFoe(k)&&k!=='swarm')return null;const f=R2.R&&R2.R.fight;if(!f||f.enemyId!==k)return null;const d=R2_ARTDEF[k];if(!d)return null;
+  if(bossFoe(k))return tlPhaseArt(k,clamp((R2.busy&&R2.pre&&R2.pre.phase)||f.enemy.phase||1,1,3));
   const n=tlDrones(f,f.enemy.hull),b=n>9?13:n>6?9:n>3?6:3;return {kit:d.kit,params:Object.assign({},d.params,{n:b}),skin:d.skin};
 }
+/* a boss as it looks in phase p, or null for as it arrived */
+function tlPhaseArt(k,p){const d=R2_ARTDEF[k];if(!(p>1))return null;if(k==='kael')return {kit:d.kit,params:Object.assign({},d.params,{phase:p}),skin:'warden'+p};const q=(d.ph||{})[p]||{};return {kit:d.kit,params:Object.assign({},d.params,{phase:p},q.params),skin:q.skin||d.skin};}
 
 /* ---- each class: where its nose, engines, guns and fires are on the model, and how it carries itself ---- */
 const TL_SHIP={
@@ -10623,8 +10716,8 @@ function tlBreak(cv,X,Y,n,push){
 function tlKill(quiet){
   if(TL.broke)return;TL.broke=true;const p=TL.foe;if(!p)return;const id=TL.sc.id,X=p.x,Y=p.y,E=[X*CF_U,Y*CF_U];
   if(id==='swarm'){TL.mite.forEach((m,i)=>cfBoom([m.x*CF_U,m.y*CF_U],.6,i*.05));TL.mite=[];cfDebris(E,20);return;}
-  if(TL.comp)tlBreak(TL.comp,X,Y,id==='kael'?8:['ironclad','screenship','raider','snare','hook'].indexOf(id)>=0?6:4,REDUCED?3:id==='ironclad'||id==='kael'?7:12);
-  if(!quiet&&id==='kael'){for(let i=0;i<9;i++)cfBoom([E[0]+(Math.random()*280-140),E[1]+(Math.random()*90-45)],1+Math.random(),.3+i*.16);}
+  if(TL.comp)tlBreak(TL.comp,X,Y,bossFoe(id)?8:['ironclad','screenship','raider','snare','hook'].indexOf(id)>=0?6:4,REDUCED?3:id==='ironclad'||bossFoe(id)?7:12);
+  if(!quiet&&bossFoe(id)){for(let i=0;i<9;i++)cfBoom([E[0]+(Math.random()*280-140),E[1]+(Math.random()*90-45)],1+Math.random(),.3+i*.16);}
 }
 function tlWreck(x,dt){TL.wreck.forEach(q=>{q.t+=dt;const dr=Math.exp(-q.t*.5)*.9+.1;q.x+=q.vx*dt*dr;q.y+=q.vy*dt*dr;q.a+=q.va*dt*dr;x.save();x.translate(Math.round(q.x),Math.round(q.y));x.rotate(q.a);x.imageSmoothingEnabled=false;x.globalAlpha=Math.max(.42,1-q.t*.22);x.drawImage(q.c,-q.mx,-q.my);const h=1-q.t/1.6;if(h>0){x.globalAlpha=h;x.drawImage(q.g,-q.mx,-q.my);}x.restore();
   if(q.big&&!REDUCED&&q.t<3&&Math.random()<dt*9)cfSmoke([q.x*CF_U,q.y*CF_U]);});}
@@ -10693,7 +10786,7 @@ function tlDraw(x,now,dt){
   const wantB=tk==='broadside',goal=wantB?TL_BROAD:0;if(REDUCED)TL.yaw=goal;else TL.yaw+=(goal-TL.yaw)*Math.min(1,dt*7);
   const step=TL.yaw<TL_BROAD*.75?TL_BROAD:TL.yaw<TL_BROAD*.25?TL_BROAD/2:0;let s=tlSpr(id,step);if(!s&&step)s=tlSpr(id,0);
   if(s)TL.last={id,s};else if(TL.last&&TL.last.id===id)s=TL.last.s;else return;   /* a picture still being rendered: hold the one before it */
-  if(!TL.wait){if(A.guns)[TL_BROAD,TL_BROAD/2].forEach(y=>mdGet(tlDef(id,y)));if(id==='kael'&&sc.phase<3){const n=Math.max(1,sc.phase)+1,d=R2_ARTDEF.kael,a={kit:d.kit,params:Object.assign({},d.params,{phase:n}),skin:'warden'+n};[0,TL_BROAD].forEach(y=>mdGet(tlDef(id,y,a)));}}   /* turned views, and Kael's next phase, ready before they are needed */
+  if(!TL.wait){if(A.guns)[TL_BROAD,TL_BROAD/2].forEach(y=>mdGet(tlDef(id,y)));if(bossFoe(id)&&sc.phase<3){const a=tlPhaseArt(id,Math.max(1,sc.phase)+1);[0,TL_BROAD].forEach(y=>mdGet(tlDef(id,y,a)));}}   /* turned views, and Kael's next phase, ready before they are needed */
   if(!TL.comp||TL.comp.width!==s.W||TL.comp.height!==s.H){TL.comp=document.createElement('canvas');TL.comp.width=s.W;TL.comp.height=s.H;}
   const c=TL.comp.getContext('2d',{willReadFrequently:true});c.clearRect(0,0,s.W,s.H);c.save();c.scale(-1,1);c.drawImage(s.cv,-s.W,0);c.restore();
   const w0=[Math.round(X-s.W/2),Math.round(Y-s.H/2)];
@@ -10704,7 +10797,7 @@ function tlDraw(x,now,dt){
   if(sc.cloak&&!sc.found)tlEdge(x,s,w0,now);
   if(hot&&!(sc.fx.d&&!sc.fx.d.eh))tlTint(x,TL.comp,X,Y,true,.85);
   const P=m=>{const q=tlP(s,m);return [X+q[0],Y+q[1]];};
-  if(!sc.cloak){const fr=A.fires||[[-.6,.3,0]];if(id==='kael'?sc.hp<.5||sc.phase>1:sc.hp<.35)fr.slice(0,id==='kael'?(sc.hp<.25||sc.phase>2?4:sc.hp<.5?3:2):1).forEach((m,i)=>tlBurn(x,P(m),now,i,id==='kael'));}
+  if(!sc.cloak){const fr=A.fires||[[-.6,.3,0]];if(bossFoe(id)?sc.hp<.5||sc.phase>1:sc.hp<.35)fr.slice(0,bossFoe(id)?(sc.hp<.25||sc.phase>2?4:sc.hp<.5?3:2):1).forEach((m,i)=>tlBurn(x,P(m),now,i,bossFoe(id)));}
   if(sc.burn)tlFire(x,X,Y,s,sc.burn,now,id);
   if(tk&&!(sc.firing&&T>.1))tlWind(x,tk,id,s,X,Y,t,u,now);
   /* where its shots leave from (stage units), for the effects */
@@ -10728,7 +10821,7 @@ function tlReadout(host,f,v,D,opt){
   const E=v.enemy,def=RD.ENEMIES[f.enemyId]||{},home=!!(opt&&opt.home),sc=TL.sc,T=sc?sc.tell:null,n=el('div','tl-es'+(home?' home':''));
   const pip=(a,m)=>m?'◆'.repeat(clamp(a,0,m))+'◇'.repeat(Math.max(0,m-Math.max(0,a))):'NONE',max=E.screenPipsMax,es=D.es==null?E.screenPips:Math.ceil(D.es/RC.PIP),am=Math.max(def.armourPips||0,E.armourMax||0,E.armour||0);
   const A=el('div','a');A.innerHTML='<h3></h3><small></small>';A.children[0].textContent=r2U(E.name||def.name);
-  const ph=sc&&sc.phase,kael=f.enemyId==='kael';A.children[1].textContent=(kael?'':r2U(def.faction||'')+' · ')+'SPEED '+v.speed.enemy+(f.enemyId==='swarm'?' · '+sc.drones+' DRONE'+(sc.drones===1?'':'S'):'')+(sc&&sc.cloak?' · CLOAKED':'');
+  const ph=sc&&sc.phase,kael=bossFoe(f.enemyId);A.children[1].textContent=(kael?'':r2U(def.faction||'')+' · ')+'SPEED '+v.speed.enemy+(f.enemyId==='swarm'?' · '+sc.drones+' DRONE'+(sc.drones===1?'':'S'):'')+(sc&&sc.cloak?' · CLOAKED':'');
   if(kael)n.classList.add('kael');
   if(ph){const b=el('b','tl-ph');b.textContent='PHASE '+ph+' OF '+(E.phases||3);A.children[1].prepend(b,' · ');}n.appendChild(A);
   const B=el('div','b');B.innerHTML='<div class="r2-bar"><span>HULL</span><div class="qb"><i></i></div><b></b></div><div class="r2-pp"><span>SCREEN</span><b class="sc"></b><span>ARMOUR</span><b class="ar"></b></div>';n.appendChild(B);
@@ -10808,10 +10901,10 @@ const R2_VB={
   arrive_gate:['operations',['Gate\'s live. Refit crews are standing by.','There she is. The way out of this sector.','Gate control has us. They\'ve asked for our papers, and then for our autographs.','Gate ahead, lights on. I never get tired of that.']],
   arrive_contact:['security',['{foe}, and they\'ve seen us. Battle stations.','They\'re turning to meet us. {foe}.','{foe}, dead ahead. So much for quiet.','{foe}. They were waiting. Everyone to stations, please.']],
   arrive_guardian:['security',['That\'s the big one. {foe}. Everything we\'ve got, Captain.','Sector guardian. {foe}. We don\'t get past without going through.','{foe}, right across the gate. They\'ve had time to get comfortable.','There\'s the door, and there\'s {foe} in front of it. Stations, please.']],
-  interceptWarn:['security',['Fast mover off our stern. It\'s the Rearguard. They\'ll be on us soon.','Kael\'s dogs have our scent. Aft, closing. Get us ready, Captain.','Contact aft, coming hard. That\'s the Rearguard.','Somebody\'s behind us and they\'re not lost. Rearguard.','Rearguard\'s found us. We\'ve a little time. I\'d spend it well.','Aft watch just said a word I won\'t repeat. Rearguard, closing.']],
+  interceptWarn:['security',['Fast mover off our stern. It\'s {hunter}. They\'ll be on us soon.','{Hunter} has our scent. Aft, closing. Get us ready, Captain.','Contact aft, coming hard. That\'s {hunter}.','Somebody\'s behind us and they\'re not lost. {hunter}.','{hunter}\'s found us. We\'ve a little time. I\'d spend it well.','Aft watch just said a word I won\'t repeat. {hunter}, closing.']],
   interceptCloser:['security',['They\'re still sniffing about. The jammer\'s buying us time.','They lost us for a moment. Not for long.','They\'ve turned the wrong way. They\'ll notice.','Still back there, still looking. Nobody drop anything.']],
   interceptSlip:['security',['They went right past us. Don\'t make me do that again.','Gone. They\'re chasing a ghost.','They\'re off after our echo. I hope it leads them a dance.','That\'s them gone. You can all breathe. I\'m told it helps.']],
-  interceptStart:['security',['Here they come. Shields up.','Rearguard\'s on us. Weapons free when you\'re ready.','That\'s as far as we run. Stations, please.','They\'ve caught us up. Let\'s make them sorry about the effort.']],
+  interceptStart:['security',['Here they come. Shields up.','{hunter}\'s on us. Weapons free when you\'re ready.','That\'s as far as we run. Stations, please.','They\'ve caught us up. Let\'s make them sorry about the effort.']],
   fightWin:['security',['Target\'s down.','That\'s done. Nice shooting, Captain.','Threat\'s gone. I\'ll take it.','She\'s finished. Their boats are away, I counted.','All clear. Gun crews would like it known that they\'re wonderful.','That\'s the last of it. Standing down, one eye open.','Down. I\'ve started the report. It\'s a short one.','And that\'s that. I\'d like a sandwich.']],
   fightWinHurt:['engineering',['We won. The ship\'s not happy about it. Hull\'s at {hull}.','She\'s holding together. Barely. {hull} hull.','{hull} hull. I\'ve seen worse. I\'ve seen worse on this ship, last week.','We\'re in one piece, if you\'re generous about what counts as a piece. {hull} hull.','I\'ve got {hull} of a hull and a list. The list is longer.','Nobody lean on deck six. {hull} hull, and I\'m working on it.']],
   fightFled:['operations',['We\'re clear. Nobody\'s following. Yet.','Out of range. Let\'s not do that twice.','We\'re away. I\'ll log it as a brisk withdrawal.','Clear. That was closer than I\'ll be telling my mother.']],
@@ -10842,11 +10935,11 @@ const R2_VB={
 };
 /* one line from a bank, never one of the last few it gave (half the bank, at least two). {d, t}; a line may name its own speaker as "dept|text" */
 function r2VLine(ev,vars){
-  const R=R2.R,b=R2_VB[ev];if(!R||!b)return null;const L=b[1],seen=(R.vSeen=R.vSeen||{})[ev]||[];
+  const R=R2.R,b=R2_VB[ev];if(!R||!b)return null;const L=bossPool(b[1],'voice',ev),seen=(R.vSeen=R.vSeen||{})[ev]||[];
   let pick=[];L.forEach((_,i)=>{if(seen.indexOf(i)<0)pick.push(i);});if(!pick.length)pick=L.map((_,i)=>i);
   const i=pick[Math.floor(Math.random()*pick.length)];R.vSeen[ev]=[i].concat(seen.filter(x=>x!==i)).slice(0,Math.min(Math.max(2,Math.floor(L.length/2)),L.length-1));
   let t=L[i],d=b[0];const m=/^(science|security|operations|engineering|medical)\|/.exec(t);if(m){d=m[1];t=t.slice(m[0].length);}
-  return {d,t:t.replace(/\{(\w+)\}/g,(q,k)=>vars&&vars[k]!=null?vars[k]:'')};
+  return {d,t:bt(t).replace(/\{(\w+)\}/g,(q,k)=>vars&&vars[k]!=null?vars[k]:'')};
 }
 /* speak: pick a line, name the officer, write it to the feed. One officer line per moment unless urgent */
 function r2Voice(ev,vars,o){
@@ -10873,16 +10966,16 @@ function r2PerkList(d){const R=R2.R,o=R.officers[d];return RM.OPERK.filter(p=>p.
    Everything the captain says comes from the hand-written banks below; nothing here changes a rule or uses the Run's dice.
    Saved with the Run in R.cap: {id, out:[{s,p,m,t}], cur, bag, foes, cnt, sec}. */
 const CAP_BANK={
-  start:['We left the yard at six this morning with full tanks and five officers I mostly picked myself. Kael is five sectors ahead. I would like to be home before the coffee runs out.',
-    'First entry. The orders fit on half a page: find Kael, stop him, come back. Somebody at Meridian Hall underlined the last part.',
-    'Under way. Kael has a fleet and a head start. We have a good ship and a crew who laughed at my speech in roughly the right places.',
-    'Cast off on time, which I am recording because it may not happen again. Kael is out there and we are going after him.',
+  start:['We left the yard at six this morning with full tanks and five officers I mostly picked myself. {boss} is five sectors ahead. I would like to be home before the coffee runs out.',
+    'First entry. The orders fit on half a page: find {boss}, stop {him}, come back. Somebody at Meridian Hall underlined the last part.',
+    'Under way. {boss} has a head start. We have a good ship and a crew who laughed at my speech in roughly the right places.',
+    'Cast off on time, which I am recording because it may not happen again. {boss} is out there and we are going after {him}.',
     'I served under Kael once. He taught me to read a battle line. Today I took the Pathfinder out to go and find him, and I did not sleep much before it.',
     'Day one. The crew are still being polite to each other. That will wear off and we will be better for it.'],
   sector2:['The Shoals. Old hulls in every direction, most of them from the blockade. We came in slowly.','Into the Shoals this morning. It is mostly wreckage, and the pilots have stopped chatting.','The Shoals look like a yard sale after a storm. Plenty to find here, if nobody finds us first.'],
   sector3:['The Murk. The fog sits right up against the windows and the crew talk quietly in it, as if it could hear.','We are in the Murk. Science has asked me to stop saying "can you see anything".','Crossed into the Murk today. I had forgotten how much I dislike fog.'],
   sector4:['The Dead Lanes. No traffic, no chatter on the bands. I left the open channel on in the mess so it would feel less empty.','The Dead Lanes are as named. We passed a marker buoy that has been saying good morning to nobody for eleven years.','Four sectors in. The Dead Lanes are very quiet, and everyone is sleeping badly.'],
-  sector5:['The Sill. Past this there are no charts. Kael is here somewhere, and he knows we are too.','We made it to the Sill. I walked the whole ship tonight and said something to everyone I met.','Last sector. I keep thinking about what I will say to Kael, and it keeps getting shorter.'],
+  sector5:['The Sill. Past this there are no charts. {boss} is here somewhere, and {he} knows we are too.','We made it to the Sill. I walked the whole ship tonight and said something to everyone I met.','Last sector. I keep thinking about what I will say to {boss}, and it keeps getting shorter.'],
   wreck:['Went aboard a dead ship today.','Found a wreck and sent a team across.','Stopped at a wreck. Nobody left aboard to ask, so we left a note of her position for the families.','Another hull with the lights out. The team were careful with her.','Spent the afternoon picking through a wreck.','There was a wreck on the way and we were not proud.'],
   outpost:['Put in at an outpost.','Stopped with a trader who talked the whole time and gave nothing away.','An outpost took us in for an hour.','Traded at a small station. They have a cat. The crew were impossible to round up.','Docked with a trader. Friendly enough, once they saw we were not Cordon.'],
   shop:['Found a proper shop, out here of all places.','Stopped at the big trader. Half the crew went aboard for things we do not need.','A shop today. Clean floors and honest scales, which I have learned to appreciate.','Shopping. I kept the list and the purse.'],
@@ -10893,9 +10986,9 @@ const CAP_BANK={
   meet:['{A} found us and wanted an argument.','Ran into {a}.','{A} came at us with no warning worth the name.','We met {a} on the way through, and they were not in a mood to talk.','Contact today: {a}.','{A} was sitting on the route we wanted.','I picked the wrong stretch of sky and there was {a} in it.'],
   again:['Another {foe}. That makes {n}.','{A} again. The gunners have stopped looking at the recognition charts.','One more {foe} today, number {n} by my count.','We know the shape of {a} by now.'],
   guard:['{A} was holding the gate. No way round, so we went through.','The gate had {a} parked in front of it.','They had left {a} to keep the gate shut.','Before the gate, the guardian: {a}. I had us at stations an hour early and nobody complained.'],
-  hunt1:['Kael\'s Rearguard caught up with us.','The Rearguard came up from behind. I had hoped we were quieter than that.','The Rearguard found us today, first time this sector.','We had company from behind today. Kael\'s people, in a hurry.','The aft camera picked up the Rearguard before Science did, and we have all been very kind about it.','I was told we had an hour before the Rearguard. We had ten minutes.'],
-  hunt2:['The Rearguard again.','They caught us a second time. They are good at this, and I should know, we had the same teacher.','Second visit from the Rearguard. Same orders, better aim.','The Rearguard, back again. I am starting to recognise their paintwork.','Kael\'s people caught us up once more. They do not seem to sleep.'],
-  hunt3:['The Rearguard sent the heavy one this time.','Third time the Rearguard has caught us here. They must be as tired as we are.','The Rearguard once more. They have stopped bothering to hail.'],
+  hunt1:['{Hunter} caught up with us.','{Hunter} came up from behind. I had hoped we were quieter than that.','{Hunter} found us today, first time this sector.','We had company from behind today. {Hunter}, in a hurry.','The aft camera picked up {hunter} before Science did, and we have all been very kind about it.','I was told we had an hour before {hunter}. We had ten minutes.'],
+  hunt2:['{Hunter} again.','They caught us a second time. They are good at this, and I should know, we had the same teacher.','Second visit from {hunter}. Same orders, better aim.','{Hunter}, back again. I am starting to recognise their paintwork.','{Hunter} caught us up once more. I do not think they sleep.'],
+  hunt3:['{Hunter} sent the heavy one this time.','Third time {hunter} has caught us here. They must be as tired as we are.','{Hunter} once more. They have stopped bothering to hail.'],
   kael:['Kael was waiting. He looked old on the screen. I suppose I did too.','We found him. No speeches in the end, or only his.','Kael turned to meet us at the end of the Sill, exactly the way he taught me to.'],
   winClean:['We won without a mark on us. I have told the gunners not to get used to it.','Not a scratch. I checked twice.','It never laid a glove on us.','Good shooting, good helm work, and no repairs to write up. A tidy one.'],
   winLight:['We won it, for a few dents.','They are done and we are mostly fine.','It cost us a little plating. I will take that trade any day.','A few new holes, all of them small.','Won, and the damage list fits on one page.'],
@@ -10909,14 +11002,14 @@ const CAP_BANK={
   settled:['It ended without anyone being shot to pieces, which I would like more of.','We came to an arrangement. Not my finest hour, but everyone is still here.'],
   guardWin:['The gate is ours.','The way out of the sector is open.','That was the last thing between us and the gate.'],
   unlock:['The yard crew say they can open up another weapon mount now.','There is room for another gun, and Security is already measuring.'],
-  slip:['The Rearguard went right past us. We sat with the lights down until they were gone.','Shook the Rearguard off without a shot. I may have cheered.','The Rearguard lost our trail today. Whoever is in charge over there is having a worse evening than I am.'],
+  slip:['{Hunter} went right past us. We sat with the lights down until they were gone.','Shook {hunter} off without a shot. I may have cheered.','{Hunter} lost our trail today. Whoever is in charge over there is having a worse evening than I am.'],
   lost:['We lost {nm}. {Dept} is one chair short, and I do not have a good way to write that.','{nm} died today. I wrote to the family before I wrote this.','{nm} is gone. I keep starting to call down to {dept} for a report.','{nm} did not make it. The crew stood in the corridor for a while and nobody told them to.','I have to put down that {nm}, our {dept} officer, was killed today. The rest of this entry can wait.'],
   miss:['I nearly asked for {nm} by name on the bridge today.','Found a mug with {nm}\'s name on it in the galley. I washed it and put it back.','{nm} would have had something to say about today.','They still leave {nm}\'s seat until last at dinner.'],
   promo:['{nm} made {rank}. Earned, and I said so in front of everyone.','Signed the papers for {nm}: {rank} as of today.','Promoted {nm} to {rank}. There was cake, of a kind.','{nm} is a {rank} now, and is trying hard not to look at the new stripe.','{rank} {nm}. It suits them.','Pinned a new stripe on {nm} today. {rank}. I got the pin through on the third try.'],
   promoX:['Somebody earned a new stripe today, and I got to hand it over.','There was a promotion to sign, which is my favourite form.'],
   takeSafe:['Came away with {item} and no trouble.','We took {item} and left the rest for someone who needs it more.','{Item}, stowed and signed for.','The sensible choice was {item}, so that is what we took.'],
   riskHull:['I went for {item} and the ship paid for it with some plating.','Got {item} out. Part of the wreckage came with it, through our side.'],
-  riskThreat:['We took {item}, and made enough noise about it that the Rearguard will have heard.','{Item} came aboard, but it took time, and time is what the Rearguard wants from us.'],
+  riskThreat:['We took {item}, and made enough noise about it that {hunter} will have heard.','{Item} came aboard, but it took time, and time is what {hunter} wants from us.'],
   riskLumite:['{Item} for a bit of our lumite. I think that was fair.','It took lumite to pry it loose, but we have {item}.'],
   riskPart:['We got {item}. Something of ours burned out doing it, and Engineering has not forgiven me.','{Item} is aboard. One of our own systems is not speaking to us as a result.'],
   dropPart:['Pulled {item} out of what was left of them.','There was {item} in the debris, still in one piece.','They had {item} aboard. It is ours now.'],
@@ -10931,12 +11024,12 @@ const CAP_BANK={
   scanMany:['It took us {n} scans to find a way forward.','{n} scans before anything useful turned up. Science would like it known that the equipment is fine.','We spent most of the watch listening to nothing.'],
   lowHull:['The hull is down to {hull} percent. I can hear it when the ship turns.','{hull} percent hull. We need a yard, or luck.','I would not take this ship into a fight tonight. Hull is at {hull} percent.','Engineering have run out of polite words for the state of the hull.'],
   lowLumite:['Lumite is low. We are counting folds now.','Not much lumite left. I have asked for slower folds and colder corridors.','The tank is nearly dry and I am doing sums on the back of my hand.'],
-  threat:['The Rearguard is close. You can tell by how quiet the bridge is.','They are not far behind us now.','I looked at the aft camera more than I needed to today.'],
+  threat:['{Hunter} is close. You can tell by how quiet the bridge is.','They are not far behind us now.','I looked at the aft camera more than I needed to today.'],
   fine:['The ship is in good order tonight.','Everyone ate together this evening. That is worth writing down.','No complaints, which on this ship is suspicious.','A good day, on the whole.'],
   musing:['The tea is holding out. I check.','{nm} has started a chess ladder. I am already losing it.','Slept five hours, a personal best.','{nm} asked me what I plan to do after this. I said "fishing", and I have never fished.','Somebody has put a lucky coin on the helm console. I have pretended not to see it.','I read the crew letters list tonight. Everyone had one but the reactor.','{nm} hums on watch. Nobody has the heart to say so.','Wrote half a letter home. I will finish it when there is an ending.','The recycler makes a noise now. {nm} says it is a good noise.','I walked the lower deck after supper. It is a decent ship, this.','{nm} beat the simulator record and has told everyone twice.','We are out of the good biscuits. I hid the last tin, and then I confessed.'],
-  late:['He is close. I have stopped rehearsing.','I keep thinking of Kael as my captain. I should stop doing that before we meet.','Not far now. Everyone can feel it.'],
-  endWon:['It is over. Kael is beaten and the lanes are open. I have set a course for home and I do not intend to hurry.','We did it. I thought I would feel more, and then {nm} started laughing and I could not stop either.','Kael is finished. He told me once that a captain\'s job is to bring them back. I am going to go and do that.'],
-  endLost:['Hull is open and the lights are going. They were a fine crew. If anyone finds this, tell their families I said so.','This will be the last one. We did not get him, but we got close enough that the next ship will know the way.','I have ordered everyone to the boats. I will send this after them. It has been the best ship I ever had.'],
+  late:['{He} is close. I have stopped rehearsing.','I keep thinking of Kael as my captain. I should stop doing that before we meet.','Not far now. Everyone can feel it.'],
+  endWon:['It is over. {boss} is beaten and the lanes are open. I have set a course for home and I do not intend to hurry.','We did it. I thought I would feel more, and then {nm} started laughing and I could not stop either.','Kael is finished. He told me once that a captain\'s job is to bring them back. I am going to go and do that.'],
+  endLost:['Hull is open and the lights are going. They were a fine crew. If anyone finds this, tell their families I said so.','This will be the last one. We did not get {him}, but we got close enough that the next ship will know the way.','I have ordered everyone to the boats. I will send this after them. It has been the best ship I ever had.'],
   endAbandon:['I have given the order to stop here. Nobody argued, and I noticed nobody arguing. We are going home.','We are turning back. I wrote out the reasons, and then I crossed out all but one. The crew come first.','That is as far as this voyage goes. I have signed the log and told them it was my decision, because it was.'],
   endDry:['The tank is empty and there is nothing in reach. We have the beacon on and the heating off. Somebody will be along.','No lumite, no way to fold. I did the sums four times. We are safe enough, but the chase is over for us.']
 };
@@ -10953,10 +11046,10 @@ const capSec=late=>({late:!!late,fights:0,hunts:0,min:1,kinds:{}});
 function capRnd(C){let s=C.rs>>>0||1;s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;C.rs=s>>>0;return C.rs/4294967296;}
 /* every line of a bank is used once before any comes round again, and never twice running */
 function capLine(C,k,v){
-  const L=CAP_BANK[k];if(!L)return '';
+  const L=bossPool(CAP_BANK[k],'log',k);if(!CAP_BANK[k]||!L.length)return '';
   let b=C.bag[k];if(!b||!b.q||!b.q.length||b.q.some(i=>!(i<L.length))){const q=L.map((_,i)=>i);for(let i=q.length-1;i>0;i--){const j=Math.floor(capRnd(C)*(i+1)),t=q[i];q[i]=q[j];q[j]=t;}if(b&&q.length>1&&q[0]===b.l)q.push(q.shift());b=C.bag[k]={q,l:-1};}
   b.l=b.q.shift();
-  return L[b.l].replace(/\{(\w+)\}/g,(m,n)=>v&&v[n]!=null?v[n]:'');
+  return bt(L[b.l]).replace(/\{(\w+)\}/g,(m,n)=>v&&v[n]!=null?v[n]:'');
 }
 
 /* ---- reading the engine's log ---- */
@@ -11006,7 +11099,7 @@ function capWon(R,C,c,lf,D,w){
   lf.res='won';if(D){lf.turns=D.turns;lf.taken=D.taken/Math.max(1,R.ship.hullMax);}
   cdxFoe(lf.foe,'w',c.s);w.won={foe:lf.foe,g:lf.g,h:lf.h,turns:D?D.turns:null,taken:D?D.taken:null};
   const nm=capFoe(lf.foe),at=' in '+capSecName(c.s);
-  if(lf.foe==='kael')C.best.push({k:'kael',v:100,t:'Beat Kael at the end of the Sill.'});
+  if(bossFoe(lf.foe))C.best.push({k:'kael',v:100,t:'Beat '+bossNow().short+' at the end of the Sill.'});
   if(D){if(D.taken===0)C.best.push({k:'clean',v:20+(lf.g?20:0)+c.s,t:'Beat '+nm+at+' without losing any hull.'});
     if(lf.taken>=.35)C.best.push({k:'hard',v:Math.round(lf.taken*60),t:'Beat '+nm+at+' after losing '+Math.round(lf.taken*100)+'% of the hull.'});
     if(D.turns>=12)C.best.push({k:'long',v:D.turns,t:'Outlasted '+nm+at+' over '+D.turns+' turns.'});}
@@ -11015,7 +11108,7 @@ function capWon(R,C,c,lf,D,w){
 const capPart=n=>/(thrusters|emitters)$/i.test(n)?'a set of '+n:/plating$/i.test(n)?n:/(suppression|control|response)$/i.test(n)?n+' gear':capAn(n);
 const capItem=(o,k)=>o&&o.part&&r2Part(o.part)?capPart(r2Part(o.part).name):CAP_ITEM[k]||'supplies';
 const capSecName=n=>{const s=RM.SECTORS[n-1];return s?s.name.replace(/^The /,'the '):'sector '+n;};
-function capFoe(id){const E=RD.ENEMIES[id];if(!E)return 'an unknown ship';return E.role==='warden'||/^(Warden|The) /.test(E.name)?E.name:capAn(E.name);}
+function capFoe(id){const E=RD.ENEMIES[id];if(!E)return 'an unknown ship';return E.role==='warden'||bossFoe(id)||/^(Warden|The) /.test(E.name)?E.name:capAn(E.name);}
 
 /* what the log does not say: losses, promotions, parts seen, hazards, the lowest the hull has been */
 function capState(R,C){
@@ -11043,7 +11136,7 @@ function capClose(R,C){
   if(c.toll)put(c.toll);
   c.fights.forEach(f=>{
     const E=RD.ENEMIES[f.foe]||{name:'unknown ship'},a=capFoe(f.foe),v={a,A:capUp(a),foe:E.name,n:capNum(f.n)};
-    if(f.foe==='kael')put('kael');else if(f.h!=null)put('hunt'+clamp(f.nh||1,1,3),v);else if(f.g)put('guard',v);else put(f.n>1?'again':'meet',v);
+    if(bossFoe(f.foe))put('kael');else if(f.h!=null)put('hunt'+clamp(f.nh||1,1,3),v);else if(f.g)put('guard',v);else put(f.n>1?'again':'meet',v);
     if(f.res==='won'){if(c.end!=='won'){if(f.turns>=12&&!c.lost.length&&T.length<4)put('winLong',{n:capNum(f.turns,1)});put(f.taken==null?'winPlain':f.taken<=0?'winClean':f.taken<.12?'winLight':f.taken<.35?'winHard':'winBrutal',v);}}
     else if(f.res==='fled')put('fled');else if(!f.res)put('settled');
     if(f.g&&f.res==='won'&&c.end!=='won'&&T.length<4)put(c.unlock&&!c.lost.length?'unlock':'guardWin');
@@ -11142,8 +11235,8 @@ R2V.missions=root=>{
   const card=(title,lines,cls)=>{const c=el('div','mcard '+cls),h=el('h5');h.textContent=title;c.appendChild(h);lines.filter(Boolean).forEach(l=>{const q=el('p');q.textContent=l;c.appendChild(q);});b.appendChild(c);};
   if(S.missTab==='orders'){
     RM.SECTORS.forEach((sc,i)=>{
-      const n=i+1,won=R.over==='won'&&n===5,done=R.sector>n||won,cur=R.sector===n&&!R.over,g=RD.ENEMIES[RM.GUARDIANS[n]],nm=g?g.name:'guardian',hz=RD.HAZARDS[n],past=cur&&R.passage>RM.guardianAt(R);
-      const L=n===5?[done?'Kael is beaten.':'Kael is at the end of it.']:[done?'Crossed. The '+nm+' is behind us.':cur?'Passage '+r2PassN(R).toLowerCase()+'. '+(past?'The '+nm+' is beaten. The gate is next.':'The '+nm+' holds the gate at the end.'):RM.passages(R,n)+' passages, then the '+nm+' at the gate.'];
+      const n=i+1,won=R.over==='won'&&n===5,done=R.sector>n||won,cur=R.sector===n&&!R.over,g=RD.ENEMIES[RM.guardianFoe(R,n)],nm=g?g.name:'guardian',hz=RD.HAZARDS[n],past=cur&&R.passage>RM.guardianAt(R);
+      const L=n===5?[bossNow().short+(done?' is beaten.':' is at the end of it.')]:[done?'Crossed. The '+nm+' is behind us.':cur?'Passage '+r2PassN(R).toLowerCase()+'. '+(past?'The '+nm+' is beaten. The gate is next.':'The '+nm+' holds the gate at the end.'):RM.passages(R,n)+' passages, then the '+nm+' at the gate.'];
       if(hz&&cur)L.push(hz.text||hz.name);else if(hz&&done)L.push('Hazard: '+String(hz.name).toLowerCase()+'.');
       card(n+' · '+r2U(sc.name),L,done?'done':cur?'on':'locked');
     });
@@ -11216,10 +11309,10 @@ const CDX_PLACE={
   wreck:{name:'Wreck',t:'A dead ship with its cargo still aboard. Two finds are safe to take. Two are better, and cost you something.',node:'derelict'},
   outpost:{name:'Outpost',t:'A small trader. Two things on the shelf, a little cheaper than the big shops.',node:'base'},
   shop:{name:'Shop',t:'The big trader, once a sector. Parts, supplies and hull plate, and new stock in exchange for data.',node:'base'},
-  trace:{name:'Kael trace',t:'Where Kael has been. Data from his logs, and whatever he left behind in a hurry.',node:'mystery'},
+  trace:{name:'Fresh trail',t:'Where the ship you are hunting has been. Data, and whatever was left behind in a hurry.',node:'mystery'},
   gate:{name:'Refit gate',t:'The end of a sector. Repairs, supplies and better marks for your parts, all for salvage.',node:'gate'}
 };
-const CDX_SEC_T={1:'The busy edge of the Concord. Traders, lane buoys, and a few people who would like your cargo.',2:'Wreckage from the blockade, sector wide. Good salvage and bad company.',3:'Ion fog, thick enough to lean on. Everyone in it is guessing.',4:'Lanes nobody flies any more. The Cordon likes it that way.',5:'The last charted space. Kael is at the far end of it.'};
+const CDX_SEC_T={1:'The busy edge of the Concord. Traders, lane buoys, and a few people who would like your cargo.',2:'Wreckage from the blockade, sector wide. Good salvage and bad company.',3:'Ion fog, thick enough to lean on. Everyone in it is guessing.',4:'Lanes nobody flies any more. The Cordon likes it that way.',5:'The last charted space. Whoever you are hunting is at the far end of it.'};
 function cdxHazards(){const H=cdxObj(RD.HAZARDS),seen={};return Object.keys(H).map(k=>Object.assign({sec:+k||null},H[k])).filter(h=>h.id&&!seen[h.id]&&(seen[h.id]=1));}
 function cdxLists(){
   const D=cdxData(),ev=cdxEvents(),who=e=>e.kind==='person'||e.kind==='kael',L={};
@@ -11404,23 +11497,23 @@ const R2_MILESTONES=[
   {id:'link2',n:'Good company',t:'Link two parts of one team.',test:R=>msLinks(R)[0]>=2},
   {id:'gate',n:'Papers in order',t:'Beat a guardian and reach the second sector.',test:R=>R.sector>=2},
   {id:'chase',n:'Bad penny',t:'Beat three intercepts in one Run.',test:R=>(R.stats.interceptsWon||0)>=3},
-  {id:'slip',n:'Nobody here but us',t:'Have the Rearguard lose your trail.',test:(R,C)=>C.cnt.slips>0},
-  {id:'peace',n:'Good neighbours',t:'Cross a sector fighting nobody but its guardian and the Rearguard.',test:(R,C,w)=>!!w.sec&&!w.sec.late&&w.sec.fights===0},
+  {id:'slip',n:'Nobody here but us',t:'Have the hunters lose your trail.',test:(R,C)=>C.cnt.slips>0},
+  {id:'peace',n:'Good neighbours',t:'Cross a sector fighting nobody but its guardian and the hunters.',test:(R,C,w)=>!!w.sec&&!w.sec.late&&w.sec.fights===0},
   {id:'careful',n:'Careful driving',t:'Cross a sector without dropping below half hull.',test:(R,C,w)=>!!w.sec&&!w.sec.late&&w.sec.min>=.5},
-  {id:'tour',n:'The full tour',t:'Visit a wreck, a trader, an encounter and a Kael trace in one sector.',test:(R,C)=>['wreck','outpost','anomaly','trace'].every(k=>C.sec.kinds[k])},
+  {id:'tour',n:'The full tour',t:'Visit a wreck, a trader, an encounter and a fresh trail in one sector.',test:(R,C)=>['wreck','outpost','anomaly','trace'].every(k=>C.sec.kinds[k])},
   {id:'back',n:'Forgot something',t:'Double back to a place you had passed.',test:(R,C)=>C.cnt.old>0},
   {id:'risk',n:'Hands in the machinery',t:'Take five risky finds in one Run.',test:(R,C)=>C.cnt.risk>=5},
   {id:'oops',n:'It seemed like a good idea',t:'Have an encounter go wrong, and reach the next sector anyway.',test:(R,C,w)=>!!w.sec&&C.cnt.bad>0},
   {id:'shop',n:'Regular customer',t:'Buy six things in one Run.',test:(R,C)=>C.cnt.buys>=6},
-  {id:'traces',n:'Following footprints',t:'Find four Kael traces in one Run.',test:R=>(R.traces||0)>=4},
+  {id:'traces',n:'Following footprints',t:'Find four fresh trails in one Run.',test:R=>(R.traces||0)>=4},
   {id:'link3',n:'Made for each other',t:'Link three parts of one team.',test:R=>msLinks(R)[0]>=3},
   {id:'links',n:'Two of everything',t:'Have two different teams linked at once.',test:R=>msLinks(R)[1]>=2},
   {id:'learn',n:'Broken in',t:'Give a part its upgrade.',test:R=>Object.keys(R.ship.fitted).some(s=>R.ship.fitted[s]&&R.ship.fitted[s].up!=null)},
   {id:'commander',n:'Seat at the table',t:'See an officer make Commander.',test:R=>Object.keys(R.officers).some(d=>R.officers[d].alive&&R.officers[d].level>=3)},
   {id:'five',n:'All hands',t:'Reach the Sill with all five officers you set out with.',test:R=>R.sector>=5&&!(R.lostCrew||[]).length&&!Object.keys(R.officers).some(d=>!R.officers[d].alive)},
   {id:'parts',n:'Well fitted',t:'Fly with 25 different parts across all your Runs.',test:()=>{const P=cdxData().part;return Object.keys(P).filter(k=>P[k].f>0&&RunParts.byId[k]).length>=25;}},
-  {id:'kael',n:'The Hunt is over',t:'Beat Kael.',test:R=>R.over==='won'},
-  {id:'home',n:'Everyone home',t:'Beat Kael without losing an officer.',test:R=>R.over==='won'&&!(R.lostCrew||[]).length}
+  {id:'kael',n:'The Hunt is over',t:'Beat Kael.',test:R=>R.over==='won'&&(R.boss||'kael')==='kael'},
+  {id:'home',n:'Everyone home',t:'Win a Run without losing an officer.',test:R=>R.over==='won'&&!(R.lostCrew||[]).length}
 ];
 /* the milestones this Run earned, in the order they came */
 function r2NewMilestones(R){return ((R&&R.msNew)||[]).map(id=>R2_MILESTONES.find(m=>m.id===id)).filter(Boolean);}
@@ -11454,7 +11547,7 @@ function r2RunRecord(R){
   const C=R.cap||{},lf=R.lastFight,E=lf&&RD.ENEMIES[lf.foe],byFoe=R.over==='lost'&&lf&&lf.result==='lost',kinds={};
   const best=(C.best||[]).slice().sort((a,b)=>b.v-a.v).filter(b=>{const k=b.k.slice(0,3);kinds[k]=(kinds[k]||0)+1;return kinds[k]<=2;}).slice(0,4).map(b=>b.t);
   return {id:C.id||'',ts:Date.now(),won:R.over==='won',ab:erKind(R)==='abandoned'?1:0,sector:R.sector,passage:Math.min(R.passage,RM.passages(R)),seed:R.seed,score:R.score||0,secs:Math.round(R.secs||0),m:Math.round(R.shipMin||0),
-    why:R.over==='won'?'Kael was beaten.':byFoe?'Lost to '+(E?capFoe(lf.foe):'an unknown ship')+'.':capUp(String(R.why||'Lost').toLowerCase()),
+    boss:R.boss||'kael',why:R.over==='won'?bossNow().short+' was beaten.':byFoe?'Lost to '+(E?capFoe(lf.foe):'an unknown ship')+'.':capUp(String(R.why||'Lost').toLowerCase()),
     fights:R.stats.fights||0,fwon:R.stats.won||0,lost:(R.lostCrew||[]).map(x=>({nm:x.nm,d:x.d})),best,ms:(R.msNew||[]).slice(),log:(C.out||[]).map(e=>({s:e.s,p:e.p,m:e.m,t:e.t}))};
 }
 function cdxFile(R,C){const L=cdxRuns();if(L.some(r=>r.id===C.id))return;L.unshift(r2RunRecord(R));if(L.length>CDX_RUNS_MAX)L.length=CDX_RUNS_MAX;cdxRunsSave();}
@@ -11466,7 +11559,7 @@ function lcRuns(main){
   L.forEach(r=>{
     const w=el('div','sr-run'+(r.won?' win':'')),b=el('button','sr-h');b.type='button';b.setAttribute('aria-expanded','false');
     b.innerHTML='<b></b><span></span><small></small>';const d=r.ts?new Date(r.ts):null;
-    b.children[0].textContent=r.won?'KAEL BEATEN':(r.ab?'ABANDONED · ':'')+'SECTOR '+r.sector+', PASSAGE '+r.passage;b.children[1].textContent=r.why;b.children[2].textContent=(d&&!isNaN(d)?d.toLocaleDateString()+' · ':'')+'SEED '+r.seed;
+    b.children[0].textContent=r.won?r2U(RB.get(r.boss).short)+' BEATEN':(r.ab?'ABANDONED · ':'')+'SECTOR '+r.sector+', PASSAGE '+r.passage;b.children[1].textContent=r.why;b.children[2].textContent=(d&&!isNaN(d)?d.toLocaleDateString()+' · ':'')+'SEED '+r.seed;
     const x=el('div','sr-b');x.hidden=true;
     b.addEventListener('click',()=>{SND.tap();x.hidden=!x.hidden;b.setAttribute('aria-expanded',x.hidden?'false':'true');w.classList.toggle('open',!x.hidden);if(!x.hidden&&!x.childElementCount)fill();});
     const fill=()=>{
@@ -11520,7 +11613,7 @@ function crewRecord(R){
   add(st.promos||0,'PROMOTIONS');
   const alive=Object.keys(R.officers).filter(d=>R.officers[d].alive);
   add(alive.filter(d=>R.officers[d].level>=1).length,'OFFICERS HOME');
-  if(R.over==='won')add(15,'KAEL BEATEN');
+  if(R.over==='won')add(15,bossU()+' BEATEN');
   const lost=R.lostCrew||[];
   c.cm+=cm;c.cmTotal+=cm;
   const news=[];
@@ -11752,7 +11845,7 @@ function muWant(){
   if(!R2.live||!R||S.mute||document.hidden||AUV.m<=0)return null;
   if(R.over)return R.over==='won'?'win':'loss';
   if(R2.pause&&performance.now()>MU.prev)return null;
-  if(R.phase==='fight'&&R.fight){const m=R.fight.meta||{};return R.fight.enemyId==='kael'?'kael':m.guardian?'guardian':'fight';}
+  if(R.phase==='fight'&&R.fight){const m=R.fight.meta||{};return bossFoe(R.fight.enemyId)?'kael':m.guardian?'guardian':'fight';}
   const t=R.cur&&R.cur.type,O=R.offers;
   if(R.phase==='refit'||(R.phase==='offers'&&O&&(O.shop||O.trader)))return 'port';
   if(R.phase==='event'&&t!=='anomaly')return 'people';
@@ -11904,7 +11997,7 @@ function auStep(l){
   if(e.t==='offline'){r2Snd('partKnocked');const p=r2Part(((f&&f.ship.fitted[e.slot])||{}).part);auSaid(f,'out'+e.slot,'partOffline',{part:p?p.name:'part'});return true;}
   if(e.t==='enemy'){
     if(!e.atk)return true;const def=RD.ENEMIES[f&&f.enemyId]||{};
-    r2Snd(/broadside|torp|shell|ram|cut/.test(e.atk)?'eBroad':def.id==='swarm'?'eSwarm':def.id==='kael'?'eKael':def.faction==='Wreckers'?'eRust':'eCordon');return true;
+    r2Snd(/broadside|torp|shell|ram|cut/.test(e.atk)?'eBroad':def.id==='swarm'?'eSwarm':bossFoe(def.id)?'eKael':def.faction==='Wreckers'?'eRust':'eCordon');return true;
   }
   if(e.t==='hitTaken'){if(e.screen)r2Snd('hScreen');if(e.hull)r2Snd('hHull');return true;}
   if(e.t==='special'){r2Snd({phase:'rear',turret:'eBroad',board:'hPart',injured:'hArcDown',grapple:'fit',lock:'hArcDown',relay:'eCordon',strain:'hPart',shear:'foldOut',cloak:'scanNone',decloak:'blipId',charge:'foldIn',dronesLost:'hFoeLost',boardHeld:'braceHold',boardSnapped:'braceHold',lockBroken:'braceUp',lockMissed:'hMiss'}[e.id]||'blip');return true;}   /* the new enemies' moves */
@@ -12005,16 +12098,16 @@ const TIPS=[
     at:()=>$('#mc-hint .sp-turn'),when:R=>thMap(R)&&!thCards(R).length&&(R.emptyScans||0)>0,done:R=>!!SP.aim||thCards(R).length>0},
   {id:'pick',side:'up',who:'operations',t:'Each card is somewhere we could go. Point at one to see the course, then pick it.',
     at:()=>$('#mc-hint .dc-row')||$('#mc-hint'),when:R=>thMap(R)&&thCards(R).length&&!S.homeSel,done:()=>!!S.homeSel||S.engaged},
-  {id:'fold',side:'up',who:'operations',t:'A faster fold burns more lumite. A slower one is cheap, but it gives the Rearguard longer to catch up. Set it, then engage.',
+  {id:'fold',side:'up',who:'operations',t:'A faster fold burns more lumite. A slower one is cheap, but it gives {hunter} longer to catch up. Set it, then engage.',
     at:()=>$('#mc-go'),when:R=>thMap(R)&&S.homeSel&&!$('#mc-plan').hidden,done:()=>S.engaged},
   {id:'transit',who:null,t:'Under way. Hold F, or this button, to hurry the clock along. Nothing is lost by it.',
     at:()=>$('#hm-ff'),when:()=>curView==='home'&&S.engaged&&S.warpEff>1.5&&S.distLeft>0,done:()=>!S.engaged||R2.ff},
   {id:'blip',who:'science',t:'That one is only a smudge so far. Scan it again to find out what it is, or fold there and find out in person.',
     at:R=>{const i=R.cards.findIndex(c=>c.found&&!c.id);return i>=0?$('#mc-hint .dc[data-ix="'+i+'"]'):null;},when:R=>TCH.seen.pick&&thMap(R)&&!S.homeSel&&R.cards.some(c=>c.found&&!c.id),done:()=>!!S.homeSel||!!SP.anim},
   /* the clock behind you */
-  {id:'intercept',who:'security',t:'Kael\'s Rearguard has our scent. They reach us on the next scan or fold, so set the power the way you want it now.',
+  {id:'intercept',who:'security',t:'{Hunter} has our scent. They reach us on the next scan or fold, so set the power the way you want it now.',
     at:()=>$('.tb-thr'),when:R=>R.phase==='choose'&&!!R.intercept&&!S.engaged,done:R=>!R.intercept},
-  {id:'threat',who:'security',t:'This is how close the Rearguard is. It climbs with ship time, so scans and folds feed it. At 25, 50 and 75 someone catches up with us.',
+  {id:'threat',who:'security',t:'This is how close {hunter} is. It climbs with ship time, so scans and folds feed it. At 25, 50 and 75 someone catches up with us.',
     at:()=>$('.tb-thr'),when:R=>R.phase==='choose'&&R.threat>=9&&!S.engaged&&(R.stats.folds||0)>=1},
   {id:'lumite',who:'engineering',t:'Lumite is getting low. A gentler fold factor stretches it, and traders, wrecks and the gate all carry more.',
     at:()=>$('.tb-r[data-k="lum"]'),when:R=>R.phase==='choose'&&!S.engaged&&R.ship.lumite<4},
@@ -12065,7 +12158,7 @@ const TIPS=[
 /* each sector's hazard is explained once, in the engine's own words */
 Object.keys(RD.HAZARDS||{}).forEach(n=>{const h=RD.HAZARDS[n];TIPS.splice(TIPS.findIndex(d=>d.id==='lumite'),0,{id:'hz-'+h.id,who:'science',t:'Something to know about this sector. '+(h.text||h.name),at:()=>$('#fd-now'),when:R=>thMap(R)&&R.sector===+n});});
 const thOn=()=>!TCH.off&&(!window.__NOLAUNCH__||!!window.__TIPS__);   /* tests run without tips unless they ask */
-function thText(d,R){return typeof d.t==='function'?d.t(R):d.t;}
+function thText(d,R){return bt(typeof d.t==='function'?d.t(R):d.t);}
 function thClose(seen){
   if(TCH.on&&seen){TCH.seen[TCH.on.id]=1;thSave();}
   TCH.on=null;TCH.next=performance.now()+1400;if(TCH.el)TCH.el.hidden=true;if(TCH.fr)TCH.fr.hidden=true;
@@ -12125,8 +12218,8 @@ function thButtons(host){
 
 /* ---- HOW TO PLAY: one page, for the launch menu and the pause menu ---- */
 const HOWTO=[
-  ['THE VOYAGE','Five sectors, a handful of passages in each. Every passage: scan, pick somewhere, fold there, deal with what you find. A guardian holds the way out, and the gate behind it repairs and refits. Kael waits at the end of the fifth.'],
-  ['TIME IS THE COST','Scans and folds spend ship time, and ship time brings the Rearguard closer. At 25, 50 and 75 percent threat they catch you. Fights, talks, traders and pausing stop the clock.'],
+  ['THE VOYAGE','Five sectors, a handful of passages in each. Every passage: scan, pick somewhere, fold there, deal with what you find. A guardian holds the way out, and the gate behind it repairs and refits. Whoever you are hunting waits at the end of the fifth.'],
+  ['TIME IS THE COST','Scans and folds spend ship time, and ship time brings the hunters closer. At 25, 50 and 75 percent threat they catch you. Fights, talks, traders and pausing stop the clock.'],
   ['LUMITE','Fold fuel. Distance and fold factor both raise the price. If there is none left and nothing in reach, the voyage is over.'],
   ['FIGHTS','One action each per turn: fire, scan, move, brace, repair. Lances strip screens, torpedoes want bare hull. Tubes are full at the start of a fight and reload by themselves. Scan to read their next move, then brace the side they aim at. Officer orders are free.'],
   ['THE SHIP','Twelve parts, and spares in the hold. Swap them in Engineering any time nobody is shooting. A part that does its job earns one upgrade, picked from two. Power slides about freely.'],
@@ -12252,7 +12345,7 @@ function erNext(R){
 /* ---- what kind of ending this was ---- */
 function erKind(R){
   if(R.over==='won')return 'won';if((R.flags&&R.flags.abandoned)||/ABANDON/i.test(R.why||''))return 'abandoned';if(/STRAND|LUMITE/i.test(R.why||''))return 'stranded';
-  const N=R.endNote,L=R.lastFight;if((N&&N.result==='lost')||(L&&L.result==='lost')){const id=N?N.id:L.foe;return id==='kael'?'kael':(N?N.hunt!=null:L.hunt!=null&&L.hunt>=0)?'intercept':(N||L).guardian?'guardian':'contact';}
+  const N=R.endNote,L=R.lastFight;if((N&&N.result==='lost')||(L&&L.result==='lost')){const id=N?N.id:L.foe;return bossFoe(id)?'kael':(N?N.hunt!=null:L.hunt!=null&&L.hunt>=0)?'intercept':(N||L).guardian?'guardian':'contact';}
   return 'other';
 }
 /* closing passages. {foe} {sector} {turns} {ops} {med} {eng} fill from the Run. Losses always leave survivors: the crew record says who came home */
@@ -12262,7 +12355,7 @@ const ER_TEXT={
     'Nobody will write a song about losing to the {foe} in {sector}. That suits the crew. They would rather have another go than a song.'],
   guardian:['The gate in {sector} is still shut, and the {foe} is still sitting in front of it with some new holes. You can see both from the boats. Next time the crew would like to see that gate from the other side.',
     'The {foe} was put there to stop one ship, and it stopped one ship. {turns} turns. The gate crew watched the whole thing and, it turns out, were quietly on your side. They sent a tug for the boats.'],
-  intercept:['The Rearguard does one thing and does it patiently. It caught the Pathfinder in {sector} with the clock run down. The boats scattered in the dark, and the {foe} had no orders about boats, so it left.',
+  intercept:['{Hunter} does one thing and does it patiently. It caught the Pathfinder in {sector} with the clock run down. The boats scattered in the dark, and the {foe} had no orders about boats, so it left.',
     'You could hear them coming for most of a day. The {foe} closed the last of the distance in {sector}, and the Pathfinder turned to meet it, because somebody had to. The crew are cold, cross and accounted for.'],
   kael:['Five sectors. The Pathfinder went all the way to the Warden\'s own door and knocked. Idris Kael wrote it up as a victory. His gunners, who had counted the hits, wrote it up as something else. The next ship knows the way.',
     'Kael came out himself, which he had not planned on. It took him {turns} turns. When the boats passed under his guns he let them go by, and held the salute a little longer than the regulations ask.'],
@@ -12279,16 +12372,16 @@ const ER_ALL='All five officers came through. {med} would like it noted that thi
 function erFill(t,R){
   const N=R.endNote||{},L=R.lastFight||{},nm=(d,alt)=>{const o=r2Officer(d);return o&&o.alive?o.nm:alt;};
   const v={foe:N.foe||L.name||'enemy',sector:RM.SECTORS[clamp(R.sector,1,5)-1].name.replace(/^The /,'the '),turns:N.turns||L.turns||'a few',ops:nm('operations','The helm'),med:nm('medical','The Med Deck'),eng:nm('engineering','the engineer')};
-  return t.replace(/\{(\w+)\}/g,(m,k)=>v[k]!=null?v[k]:m);
+  return bt(t).replace(/\{(\w+)\}/g,(m,k)=>v[k]!=null?v[k]:m);
 }
 /* the event writers' closing lines: RunEvents.EPILOGUE = {win:[...], byStance:{...}, loss:{default, stranded, <enemy id>}}.
    Used where they fit this ending; anything they do not cover falls back to ER_TEXT */
 function erGiven(R,kind){
   try{
     const X=window.RunEvents,E=X&&X.EPILOGUE;if(!E)return null;const N=R.endNote||{},L=E.loss||E.lost||{},h=hashStr(R.seed+':epi:'+(R.secs||0));
-    const b=kind==='won'?E.win||E.won:kind==='stranded'?L.stranded:({contact:1,guardian:1,intercept:1,kael:1})[kind]?(Array.isArray(L)?L:L[N.id||(R.lastFight||{}).foe]||L.default):null;
+    const B=bossNow().epilogue,b=kind==='won'?B.win:kind==='kael'?B.loss:kind==='stranded'?L.stranded:({contact:1,guardian:1,intercept:1,kael:1})[kind]?(Array.isArray(L)?L:L[N.id||(R.lastFight||{}).foe]||L.default):null;
     if(!b||!b.length)return null;const out=[typeof b==='string'?b:b[h%b.length]];
-    if(kind==='won'&&E.byStance){const st=R.stance||{},top=Object.keys(st).sort((p,q)=>st[q]-st[p])[0];if(E.byStance[top])out.push(E.byStance[top]);}
+    if(kind==='won'&&B.byStance){const st=R.stance||{},top=Object.keys(st).sort((p,q)=>st[q]-st[p])[0];if(B.byStance[top])out.push(B.byStance[top]);}
     return typeof X.fill==='function'?out.map(t=>X.fill(t,d=>{const o=r2Officer(d);return o&&o.alive?o.nm:null;})):out;
   }catch(e){return null;}
 }
@@ -12308,7 +12401,7 @@ function erPassage(R){
 /* ---- the score, one plain line for each thing that paid ---- */
 function erScore(R){
   const rows=[],n=(k,one,many)=>k+' '+(k===1?one:many),add=(t,v)=>{if(v)rows.push([t,v]);};
-  add(n(R.sector-1,'sector','sectors')+' crossed',(R.sector-1)*100);add(n(R.stats.won,'fight','fights')+' won',R.stats.won*10);add('Data brought home',R.stats.dataEarned||0);if(R.over==='won')add('Kael beaten',300);
+  add(n(R.sector-1,'sector','sectors')+' crossed',(R.sector-1)*100);add(n(R.stats.won,'fight','fights')+' won',R.stats.won*10);add('Data brought home',R.stats.dataEarned||0);if(R.over==='won')add(bossNow().short+' beaten',300);
   add(R.ship.hull>=R.ship.hullMax?'Not a scratch on the hull':'Hull, '+Math.round(R.ship.hull)+' left of '+R.ship.hullMax,Math.round(R.ship.hull/4));
   add('Everything else',R.score-rows.reduce((a,x)=>a+x[1],0));return rows;
 }
@@ -12336,9 +12429,9 @@ function erBuild(R){
   const o=ER.el=el('div','er'+(won?' won':''));o.id='endrun';o.setAttribute('role','dialog');o.setAttribute('aria-label','End of the Run');
   o.innerHTML='<canvas class="er-cv" aria-hidden="true"></canvas><div class="er-in"><header class="er-top"><h1></h1><h2></h2><div class="er-say"></div></header><aside class="er-how"></aside><div class="er-route"></div><div class="er-cols"></div><div class="er-new"></div><div class="er-btn"></div></div>';
   const T=(b,tag,t,c)=>{const p=el(tag,c||'');p.textContent=t;b.appendChild(p);return p;},fought=!!({contact:1,guardian:1,intercept:1,kael:1})[kind]&&!!foe;
-  $('h1',o).textContent=won?'KAEL IS BEATEN':kind==='abandoned'?'THE VOYAGE IS ABANDONED':kind==='stranded'?'THE PATHFINDER IS STRANDED':'THE PATHFINDER IS LOST';
+  $('h1',o).textContent=won?bossU()+' IS BEATEN':kind==='abandoned'?'THE VOYAGE IS ABANDONED':kind==='stranded'?'THE PATHFINDER IS STRANDED':'THE PATHFINDER IS LOST';
   const at=(won?'Past the Sill, at the edge of known space':capUp(the(sec.name))+', passage '+Math.min(R.passage,erLen(R))+' of '+erLen(R))+'. Day '+r2ShipTime(R).day+'.';
-  $('h2',o).textContent=(!won&&fought?(kind==='kael'?'By Warden Idris Kael':kind==='intercept'?'Caught by the Rearguard: '+foe:kind==='guardian'?'At the gate, by the '+foe:'By a '+foe)+'. ':'')+at;
+  $('h2',o).textContent=(!won&&fought?(kind==='kael'?'By '+bossNow().name:kind==='intercept'?'Caught by '+bossNow().hunter+': '+foe:kind==='guardian'?'At the gate, by the '+foe:'By a '+foe)+'. ':'')+at;
   erPassage(R).forEach(t=>T($('.er-say',o),'p',t));
   /* the fight that decided it */
   const H=$('.er-how',o),tr=({stranded:1,abandoned:1,other:1})[kind]?[]:erTurns(R);
@@ -12367,7 +12460,7 @@ function erBuild(R){
   /* where next: one big answer, and the rest small */
   const bt=$('.er-btn',o),go1=(t,c,fn,cl)=>{const x=r2Btn(t,c,fn,false,cl);x.type='button';bt.appendChild(x);return x;},ship=lcShip(R.shipId);
   const first=go1(won?'FLY AGAIN':'GO AGAIN','orange',()=>r2NewRun(),'big er-go');if(lcShips().length>1)go1('CHANGE SHIP','peri',()=>r2Exit('new'));
-  go1(crewP().cm?'THE CREW: '+crewP().cm+' TO SPEND':'THE CREW','peri',()=>r2Exit('crew'));go1('SAME VOYAGE AGAIN','lav',()=>r2NewRun(R.seed));go1('LOOK ROUND THE SHIP','lav',()=>{R2.encHide=true;r2Render();});go1('MAIN MENU','lav',()=>r2Exit('main'));
+  go1(crewP().cm?'THE CREW: '+crewP().cm+' TO SPEND':'THE CREW','peri',()=>r2Exit('crew'));go1('SAME VOYAGE AGAIN','lav',()=>r2NewRun(R.seed,R.boss));go1('LOOK ROUND THE SHIP','lav',()=>{R2.encHide=true;r2Render();});go1('MAIN MENU','lav',()=>r2Exit('main'));
   document.body.appendChild(o);erFit(o);setTimeout(()=>{if(ER.el===o)first.focus({preventScroll:true});},60);
   const loop=n=>{if(ER.el!==o)return;try{erDraw($('.er-cv',o),n,R,kind);}catch(e){}if(!document.hidden)ER.last=n;ER.raf=requestAnimationFrame(loop);};ER.raf=requestAnimationFrame(loop);
 }
@@ -12662,7 +12755,7 @@ function renderLaunch(){
   if(!LC.bg||!LC.bg.isConnected){L.innerHTML='';LC.bg=el('canvas','lx-bg');LC.bg.setAttribute('aria-hidden','true');L.appendChild(LC.bg);lcSky(R?R.sector:1);}
   const was=$('.lx-in',L);if(was)was.remove();
   const inn=el('div','lx-in'+(LC.view==='main'?' home':'')),side=el('nav','lx-menu');side.setAttribute('aria-label','Main menu');
-  side.appendChild(Object.assign(el('h1'),{textContent:'PATHFINDER'}));side.appendChild(Object.assign(el('p','lx-sub'),{textContent:'THE HUNT FOR WARDEN KAEL'}));
+  side.appendChild(Object.assign(el('h1'),{textContent:'PATHFINDER'}));side.appendChild(Object.assign(el('p','lx-sub'),{textContent:R&&S0.k==='live'?'THE HUNT FOR '+r2U(RB.of(R).name):'THE HUNT'}));
   const item=(t,sub,fn,cls)=>{const b=el('button','lx-b'+(cls?' '+cls:''));b.type='button';b.appendChild(Object.assign(el('b'),{textContent:t}));if(sub)b.appendChild(Object.assign(el('small'),{textContent:sub}));b.addEventListener('click',fn);side.appendChild(b);return b;};
   const ships=lcShips(),last=lcShip(lcLastShip()),page=(v,t,sub)=>item(t,sub,()=>lcSet(LC.view===v?'main':v),LC.view===v?'on':'');
   if(S0.k==='live'){item('CONTINUE','Sector '+R.sector+', '+r2SecName(R.sector),()=>lcLaunch({fresh:false}),'go');page('new','NEW RUN');}
@@ -12702,12 +12795,12 @@ function lcMain(main,S0){
     add('Passage '+r2PassN(R).toLowerCase()+'. '+(R.stats.won?R.stats.won+' fight'+(R.stats.won===1?'':'s')+' won. ':'No fights yet. ')+up+' of 5 officers aboard.');
     add((lcShips().length>1&&sh?'Flying the '+sh.name+'. ':'')+r2Time(R.secs)+' played, saved '+ago(S0.ts)+'.','lx-p dim');
   }else if(S0.k==='over'){
-    h(R.over==='won'?'KAEL IS BEATEN':(R.flags&&R.flags.abandoned)?'THE LAST VOYAGE WAS CALLED OFF':'LOST IN '+r2U(r2SecName(R.sector)));
-    add(R.over==='won'?'The last Run went all the way, for '+R.score+' points. He has a great many officers. There will be another.':'The last Run scored '+R.score+' points. The yard has another hull ready and the crew have opinions about what went wrong.');
+    h(R.over==='won'?r2U(RB.of(R).short)+' IS BEATEN':(R.flags&&R.flags.abandoned)?'THE LAST VOYAGE WAS CALLED OFF':'LOST IN '+r2U(r2SecName(R.sector)));
+    add(R.over==='won'?'The last Run went all the way, for '+R.score+' points. There is always another name on the list.':'The last Run scored '+R.score+' points. The yard has another hull ready and the crew have opinions about what went wrong.');
     const b=plainBtn('SEE HOW IT ENDED','var(--lav)',()=>lcLaunch({fresh:false}));card.appendChild(b);
   }else{
     h(S0.k==='old'?'A NEW SHIP':'WELCOME ABOARD');
-    add(S0.k==='old'?LC_OLD:'Warden Idris Kael has taken his fleet over the edge of the map, and yours is the ship going after him. Five sectors, one hull, five officers.');
+    add(S0.k==='old'?LC_OLD:'Somebody has to be stopped, and yours is the ship going after them. Who it is changes every time. Five sectors, one hull, five officers.');
     if(S0.k!=='old')add('It takes about an hour, and explains itself as you go.');
   }
 }
@@ -12729,9 +12822,14 @@ function lcNew(main,S0){
     show.forEach(k=>{const p=P.byId[fit[k]],w=el('div','lx-pt');w.style.setProperty('--tc',TEAM_COL[p.team]||'var(--frame)');w.appendChild(partPic(p.id,48));const t=el('div');t.appendChild(Object.assign(el('b'),{textContent:p.name}));if(p.team)t.appendChild(Object.assign(el('i'),{textContent:P.TEAMS[p.team].name}));t.appendChild(Object.assign(el('span'),{textContent:p.does}));w.appendChild(t);g.appendChild(w);});
     d.appendChild(g);
   }
+  /* the target: a surprise, or anyone you have already beaten (ui-boss.js) */
+  const open=RB.LIST.filter(b=>bossRec(b.id).w);
+  if(open.length){const w=el('div','lx-tg');w.setAttribute('role','radiogroup');w.setAttribute('aria-label','Who to hunt');w.appendChild(Object.assign(el('span'),{textContent:'WHO TO HUNT'}));if(LC.boss&&!open.some(b=>b.id===LC.boss))LC.boss='';
+    [{id:'',short:'Surprise me'}].concat(open).forEach(b=>{const on=(LC.boss||'')===b.id,q=el('button',on?'on':'');q.type='button';q.setAttribute('role','radio');q.setAttribute('aria-checked',on?'true':'false');q.textContent=r2U(b.short);q.addEventListener('click',()=>{LC.boss=b.id;SND.tap();renderLaunch();});w.appendChild(q);});
+    const left=RB.LIST.length-open.length;w.appendChild(Object.assign(el('small'),{textContent:left?'Beat someone once and you can choose them. '+left+' to go.':'All of them, at one time or another.'}));main.appendChild(w);}
   const ft=el('div','lx-foot');main.appendChild(ft);
   if(S0.k==='live')ft.appendChild(el('p','lx-warn')).textContent='You have a Run in progress. Setting out now ends it. One backup is kept in Settings.';
-  const go=()=>lcLaunch({fresh:true,run:{seed:LC.seed,ship:LC.ship||undefined}});
+  const go=()=>lcLaunch({fresh:true,run:{seed:LC.seed,ship:LC.ship||undefined,boss:LC.boss||undefined}});
   ft.appendChild(plainBtn(S0.k==='live'?'END IT AND SET OUT':'SET OUT',S0.k==='live'?'var(--salmon)':'var(--orange)',go,'big lx-go'));
   const lb=el('label','lx-seed'),si=el('input');si.type='text';si.placeholder='RANDOM';si.maxLength=12;si.value=LC.seed;si.addEventListener('input',()=>{LC.seed=si.value=si.value.toUpperCase().replace(/[^A-Z0-9]/g,'');});si.addEventListener('keydown',e=>{if(e.key==='Enter')go();});
   lb.appendChild(Object.assign(el('span'),{textContent:'SEED'}));lb.appendChild(si);lb.appendChild(Object.assign(el('small'),{textContent:'Type one to fly the same voyage as somebody else. Blank is a new one.'}));ft.appendChild(lb);
@@ -12742,7 +12840,7 @@ function lcRecord(main){
   if(lcRuns(main))return;   /* past Runs with their logs (ui-codex.js); the short list below is for profiles without any */
   const H=PROFILE.history.filter(h=>h&&h.v2);
   if(!H.length)main.appendChild(el('p','lx-p')).textContent='Nothing here yet. Every Run you finish is kept, with its captain\'s log.';
-  H.forEach(h=>{const p=el('p','lc-run'+(h.won?' win':''));p.textContent=(h.won?'Kael beaten':'Lost in sector '+h.sector)+'. Score '+h.score+'. '+r2Time(h.secs)+'. Seed '+h.seed+'.';main.appendChild(p);});
+  H.forEach(h=>{const p=el('p','lc-run'+(h.won?' win':''));p.textContent=(h.won?RB.get(h.boss).short+' beaten':'Lost in sector '+h.sector)+'. Score '+h.score+'. '+r2Time(h.secs)+'. Seed '+h.seed+'.';main.appendChild(p);});
 }
 function lcLibrary(main){r2CodexView(main);}
 function lcSettings(main){

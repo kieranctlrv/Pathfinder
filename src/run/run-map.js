@@ -7,6 +7,7 @@
 const D = (typeof require !== 'undefined') ? require('./run-data.js') : root.RunData;
 const C = (typeof require !== 'undefined') ? require('./run-core.js') : root.RunCore;
 const EV = (typeof require !== 'undefined') ? require('./run-events.js') : root.RunEvents;
+const RB = (typeof require !== 'undefined') ? require('./run-bosses.js') : root.RunBosses;
 const RP = (typeof require !== 'undefined') ? require('./run-parts.js') : root.RunParts;
 const VERSION = 3;   /* 3: 12 slots, 35 parts, no torpedo count. Runs saved before that are refused by restore() */
 const SECTORS = [
@@ -33,7 +34,8 @@ const atBeat = (R, b, n) => planOf(R, n).indexOf(b) + 1;      // the passage a b
 const guardianAt = (R, n) => atBeat(R, 'guardian', n), gateAt = (R, n) => atBeat(R, 'gate', n), traceAt = (R, n) => atBeat(R, 'trace', n), shopAt = (R, n) => atBeat(R, 'shop', n);
 const hazard = R => (R && D.HAZARDS[R.sector]) || null;
 const MARKS = [25, 50, 75];
-const GUARDIANS = { 1: 'raider', 2: 'lancer', 3: 'ironclad', 4: 'screenship', 5: 'kael' };
+const GUARDIANS = RB.get('kael').guardians;   /* the first boss's; ask guardianFoe(R, n) */
+const guardianFoe = (R, n) => { const b = RB.of(R); n = n || R.sector; return n === 5 ? b.foe : (b.guardians || {})[n] || GUARDIANS[n]; };
 /* ---- difficulty (step 7b): one curve and one dial. Enemies grow a little each passage; roles set how hard a fight is meant to be;
    traits change how a fight plays, by progress, not by luck. DIFFICULTY.dial scales everything (1 = standard) ---- */
 const DIFFICULTY = { dial: 1.42, dmgDial: 1.38, hard: { hp: 1.12, dmg: 1.1 }, hpPerPassage: 0.043, dmgPerPassage: 0.016,   /* dial: hull, dmgDial: damage */
@@ -54,7 +56,7 @@ const THREAT_PER_HOUR = 8, IDLE_THREAT = 0.2, SECTOR_THREAT = 0.3, SECTOR_START 
 const DEFENCE = { propulsion: 20, shields: 60, sensors: 10, weapons: 10 };
 /* each sector's own cast. The Rearguard is Kael's: it sends Cordon ships, heavier with each intercept (sector 1 hires a Wrecker) */
 const CONTACTS = { 1: ['cutter', 'picket', 'raider'], 2: ['hook', 'corsair', 'raider'], 3: ['veil', 'lancer', 'corsair', 'hook'], 4: ['swarm', 'snare', 'screenship', 'corsair'], 5: ['ironclad', 'veil', 'snare', 'swarm'] };
-const REARGUARD = { 1: ['picket', 'picket', 'raider'], 2: ['picket', 'lancer', 'lancer'], 3: ['lancer', 'screenship', 'ironclad'], 4: ['lancer', 'ironclad', 'ironclad'], 5: ['lancer', 'screenship', 'ironclad'] };
+const REARGUARD = RB.get('kael').hunters;
 const slotById = C.slotById, partById = C.partById;
 
 /* ---- encounters live in run-events.js; the old name stays for lookups by id ---- */
@@ -103,7 +105,7 @@ function newRun(opts) {
     origin: [0, 0, 0], pos: [0, 0, 0], trail: [[0, 0, 0]], world: [],
     phase: 'choose', cards: [], cur: null, fight: null, offers: null, event: null, over: null, why: '', score: 0, traces: 0,
     stats: { fights: 0, won: 0, folds: 0, hunts: 0, partsFound: 0, fled: 0, dataEarned: 0 }, data: 0, flags: {}, log: [] };
-  R.shipId = R.ship.id; R.favoured = favourOf(seed);
+  R.boss = RB.LIST.some(b => b.id === opts.boss) ? opts.boss : RB.draw(seed); R.shipId = R.ship.id; R.favoured = favourOf(seed);
   if (opts.crew) applyCrew(R, opts.crew);
   R.people = JSON.parse(JSON.stringify(opts.people || {})); R.evRecent = (opts.recent || []).slice();   /* carried by the screen side between Runs (run-events.js) */
   if (opts.start) opts.start(R);
@@ -114,7 +116,7 @@ function newRun(opts) {
 }
 
 /* ---- cards (the 2-3 choices after each passage) ---- */
-function contactFoe(R) { const L = CONTACTS[R.sector], seen = R.foes || [], fresh = L.filter(x => seen.indexOf(x) < 0), fair = R.flags['toll' + R.sector] ? fresh.filter(x => !D.ENEMIES[x].toll) : fresh; return pick(R, fair.length ? fair : L); }   /* not one of the last two you met, and one toll a sector */
+function contactFoe(R) { const L = (RB.of(R).contacts || {})[R.sector] || CONTACTS[R.sector], seen = R.foes || [], fresh = L.filter(x => seen.indexOf(x) < 0), fair = R.flags['toll' + R.sector] ? fresh.filter(x => !D.ENEMIES[x].toll) : fresh; return pick(R, fair.length ? fair : L); }   /* not one of the last two you met, and one toll a sector */
 function foldCost(R, base) {
   return Math.max(0, Math.round((base || FOLD_FUEL) * stat(R, 'foldCost', 1) * 100) / 100);
 }
@@ -168,7 +170,7 @@ function nextCards(R) {
   const mk = (type, extra) => Object.assign({ type, fuel: foldCost(R), threat: threatCost(R, FOLD_THREAT) }, extra || {});
   const beat = beatAt(R), K = R.kinds || [], stale = K.length > 1 && K[K.length - 1] === K[K.length - 2] ? K[K.length - 1] : null;   /* the same kind of place never three times running */
   if (beat === 'gate') cards.push({ type: 'gate', fuel: foldCost(R), threat: 0 });
-  else if (beat === 'guardian') cards.push(mk('guardian', { foe: GUARDIANS[R.sector] }));
+  else if (beat === 'guardian') cards.push(mk('guardian', { foe: guardianFoe(R) }));
   else {
     const used = {}, hot = (hard) => cards.push(mk('contact', { foe: contactFoe(R), threat: threatCost(R, FOLD_THREAT + 4), fuel: foldCost(R, 1), hard: hard ? 1 : undefined }));
     let n = beat === 'shop' || beat === 'risk' ? 1 : 2 + (rnd(R) < 0.45 ? 1 : 0);
@@ -241,6 +243,7 @@ function startFight(R, foe, guardian, hunt, hard) {      /* red alert keeps your
   const sc = scale(R, guardian, hunt, foe, hard); R.foes = (R.foes || []).concat([foe]).slice(-2);
   R.fight = C.start(R.ship, R.officers, foe, Math.floor(rnd(R) * 4294967295) + 1, R.power, sc);
   R.fight.meta = { guardian: !!guardian, hunt: hunt === undefined ? null : hunt, hull0: R.ship.hull, hard: !!hard };
+  if (guardian && R.sector === 5 && RB.of(R).prep) R.fight.meta.edge = RB.of(R).prep(R.fight, R, C.kit) || null;   /* what you learned on the way: [{t}] shown before the fight */
   if (perk(R, 'calmCrew')) R.fight.flags.calmCrew = 1;
   if (perk(R, 'fastReroute')) R.fight.flags.fastRR = 1;   /* one more Overcharge */
   R.stats.fights++; R.phase = 'fight'; emit(R, 'fight.start', { foe, guardian: !!guardian });
@@ -251,7 +254,11 @@ function arrive(R, c) {
   R.kinds = (R.kinds || []).concat([c.type]).slice(-2);
   if (c.type === 'contact' && D.ENEMIES[c.foe].toll) return tollStop(R, c);
   if (c.type === 'contact') return startFight(R, c.foe, false, undefined, c.hard);
-  if (c.type === 'guardian') return startFight(R, c.foe, true);
+  if (c.type === 'guardian') {
+    const b = RB.of(R), ev = R.sector === 5 && b.before && !R.flags.before && b.before(R);   /* a word before the last fight, if you have earned one */
+    if (ev) { R.flags.before = 1; R.event = Object.assign({ id: 'before', kind: 'kael', before: 1, boss: b.id, done: null }, ev); R.phase = 'event'; return { ok: true, phase: 'event' }; }
+    return startFight(R, c.foe, true);
+  }
   emit(R, 'node.arrive', { card: c }); R.fightStreak = 0;
   if (c.type === 'wreck') { R.offers = nodeOptions(R, 'wreck'); R.phase = 'offers'; return { ok: true, phase: 'offers' }; }
   if (c.type === 'outpost') { R.offers = traderOffers(R); R.phase = 'offers'; return { ok: true, phase: 'offers' }; }
@@ -293,7 +300,7 @@ function resolveFight(R) {
   if (meta.hunt !== null && meta.hunt !== undefined) R.threat = Math.max(0, R.threat - HUNT_DROP);
   if (meta.guardian || (meta.hunt !== null && meta.hunt !== undefined)) R.breather = 1;   /* pacing: the next passage offers no hostile contact */
   R.fight = null;
-  if (meta.guardian && R.sector === 5) { endRun(R, 'won', 'KAEL IS BEATEN. THE TRAIL ENDS HERE.'); return { ok: true, result: 'won' }; }
+  if (meta.guardian && R.sector === 5) { endRun(R, 'won', RB.of(R).won); return { ok: true, result: 'won' }; }
   emit(R, 'fight.win', { guardian: !!meta.guardian, hunt: meta.hunt });
   if (meta.guardian) emit(R, 'guardian.kill', {});
   R.offers = combatDrop(R, !!meta.guardian, meta.hunt !== null && meta.hunt !== undefined, meta.hard);
@@ -530,7 +537,7 @@ function eventChoice(R, ix) {
     Object.keys(rew.xp || {}).forEach(d => { got.push(EV.DEPTS[d].toUpperCase() + ' XP +' + rew.xp[d]); if (giveXp(R, d, rew.xp[d])) ups.push(d); });
   }
   let rel = null; if (E.kind === 'person') rel = EV.relate(R, E, ix, ch);
-  if (ch.key) (R.kael = R.kael || []).push(ch.key);
+  if (ch.key) (R.keys = R.keys || R.kael || []).push(ch.key);
   const fight = bad ? ch.risk.fight || null : ch.fight || null;
   log(R, 'event', { id: E.id, choice: ix, bad, stage: E.stage || null, label: ch.label });
   if (ch.next && !bad) { openEvent(R, E.id, ch.next); return { ok: true, bad: false, next: true, st: ch.st }; }
@@ -539,8 +546,9 @@ function eventChoice(R, ix) {
 }
 function eventNext(R) {
   if (R.phase !== 'event' || !R.event) return { ok: false, why: 'no event' };
-  const E = R.event, d = E.done; if (!d && E.kind !== 'kael') return { ok: false, why: 'not decided yet' };
+  const E = R.event, d = E.done; if (!d && (E.kind !== 'kael' || E.before)) return { ok: false, why: 'not decided yet' };
   if (d && d.fight) { R.event = null; return startFight(R, EV.foe(R, d.fight, D.ENEMIES), false); }
+  if (E.before) { R.event = null; return startFight(R, RB.of(R).foe, true); }
   if (E.kind === 'kael') { R.event = null; R.offers = nodeOptions(R, 'trace'); R.phase = 'offers'; return { ok: true, phase: 'offers' }; }
   R.event = null; const a = after(R);
   if (R.evChart && R.phase === 'choose') { const c = R.cards.filter(x => x.p && !x.found).sort((x, y) => x.d - y.d)[0]; if (c) c.found = c.id = true; R.evChart = 0; }
@@ -648,7 +656,7 @@ function passTime(R, minutes, idle) {
 /* ---- intercepts (core loop step 5): a crossed threat mark sends the Rearguard. It shows as a fast blip aft,
    and reaches you on your next scan or fold. That action waits until the fight is over and is then offered again. ---- */
 /* the Rearguard sends Kael's own ships, and the third intercept sends the heaviest of them (step 7b) */
-function interceptFoe(R, idx) { const L = REARGUARD[R.sector] || REARGUARD[1]; return L[Math.max(0, Math.min(L.length - 1, idx))]; }
+function interceptFoe(R, idx) { const H = RB.of(R).hunters || REARGUARD, L = H[R.sector] || H[1]; return L[Math.max(0, Math.min(L.length - 1, idx))]; }
 function checkMarks(R) {
   if (R.over || R.intercept) return null;
   let idx = -1; MARKS.forEach((m, i) => { if (i >= R.marks && R.threat >= m) idx = i; });
@@ -754,7 +762,7 @@ function foldMinutes(R, d, factor) { return 410.9 * d / (Math.pow(Math.max(1, fa
 function save(R) { return JSON.stringify(R); }
 function restore(s) { const R = JSON.parse(s); if (R.v !== VERSION) throw new Error('old save'); if (R.fight) { R.ship = R.fight.ship; R.officers = R.fight.officers; R.power = R.fight.power; }   /* one ship again, not two copies */ return R; }
 
-const api = { PLANS, planOf, passages, beatAt, guardianAt, gateAt, traceAt, shopAt, hazard, foldMinutes, interceptFoe, REARGUARD, DIFFICULTY, OPERK, role, perk, meetIntercept, checkMarks, scan, scanPreview, scanReach, scanMinutes, SCAN_HALF, passTime, applyPending, foldFuelMult, THREAT_PER_HOUR, SECTOR_THREAT, IDLE_THREAT, DEFENCE, combatDrop, on, emit, HOOKS, GRADES, lootBonus, rollGrade, dropOf, nodeOptions, shopStock, reroll, rerollCost, tuneCost, TUNE_COST, TUNE_XP, VERSION, SECTORS, SHIPS: D.SHIPS, MARKS, GUARDIANS, CONTACTS, ANOMALIES, newRun, cardIntel, fold, resolveFight, claim, leave, eventChoice, eventNext, eventPreview, eventLock, openEvent, fitFromHold, takeOff, sellHold, sellFromHold: sellHold, saleValue, upgradePart, partReady, partPreview, partWeight, begun, favourOf, freeRepairs, repairPart, refit, leaveGate, setPower, save, restore, stat, endRun, repairCost, foldCost };
+const api = { PLANS, planOf, passages, beatAt, guardianAt, gateAt, traceAt, shopAt, hazard, foldMinutes, interceptFoe, REARGUARD, DIFFICULTY, OPERK, role, perk, meetIntercept, checkMarks, scan, scanPreview, scanReach, scanMinutes, SCAN_HALF, passTime, applyPending, foldFuelMult, THREAT_PER_HOUR, SECTOR_THREAT, IDLE_THREAT, DEFENCE, combatDrop, on, emit, HOOKS, GRADES, lootBonus, rollGrade, dropOf, nodeOptions, shopStock, reroll, rerollCost, tuneCost, TUNE_COST, TUNE_XP, VERSION, SECTORS, SHIPS: D.SHIPS, MARKS, GUARDIANS, guardianFoe, CONTACTS, ANOMALIES, newRun, cardIntel, fold, resolveFight, claim, leave, eventChoice, eventNext, eventPreview, eventLock, openEvent, fitFromHold, takeOff, sellHold, sellFromHold: sellHold, saleValue, upgradePart, partReady, partPreview, partWeight, begun, favourOf, freeRepairs, repairPart, refit, leaveGate, setPower, save, restore, stat, endRun, repairCost, foldCost };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RunMap = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 

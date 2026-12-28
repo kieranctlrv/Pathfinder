@@ -56,10 +56,10 @@ const CDX_PLACE={
   wreck:{name:'Wreck',t:'A dead ship with its cargo still aboard. Two finds are safe to take. Two are better, and cost you something.',node:'derelict'},
   outpost:{name:'Outpost',t:'A small trader. Two things on the shelf, a little cheaper than the big shops.',node:'base'},
   shop:{name:'Shop',t:'The big trader, once a sector. Parts, supplies and hull plate, and new stock in exchange for data.',node:'base'},
-  trace:{name:'Kael trace',t:'Where Kael has been. Data from his logs, and whatever he left behind in a hurry.',node:'mystery'},
+  trace:{name:'Fresh trail',t:'Where the ship you are hunting has been. Data, and whatever was left behind in a hurry.',node:'mystery'},
   gate:{name:'Refit gate',t:'The end of a sector. Repairs, supplies and better marks for your parts, all for salvage.',node:'gate'}
 };
-const CDX_SEC_T={1:'The busy edge of the Concord. Traders, lane buoys, and a few people who would like your cargo.',2:'Wreckage from the blockade, sector wide. Good salvage and bad company.',3:'Ion fog, thick enough to lean on. Everyone in it is guessing.',4:'Lanes nobody flies any more. The Cordon likes it that way.',5:'The last charted space. Kael is at the far end of it.'};
+const CDX_SEC_T={1:'The busy edge of the Concord. Traders, lane buoys, and a few people who would like your cargo.',2:'Wreckage from the blockade, sector wide. Good salvage and bad company.',3:'Ion fog, thick enough to lean on. Everyone in it is guessing.',4:'Lanes nobody flies any more. The Cordon likes it that way.',5:'The last charted space. Whoever you are hunting is at the far end of it.'};
 function cdxHazards(){const H=cdxObj(RD.HAZARDS),seen={};return Object.keys(H).map(k=>Object.assign({sec:+k||null},H[k])).filter(h=>h.id&&!seen[h.id]&&(seen[h.id]=1));}
 function cdxLists(){
   const D=cdxData(),ev=cdxEvents(),who=e=>e.kind==='person'||e.kind==='kael',L={};
@@ -244,23 +244,23 @@ const R2_MILESTONES=[
   {id:'link2',n:'Good company',t:'Link two parts of one team.',test:R=>msLinks(R)[0]>=2},
   {id:'gate',n:'Papers in order',t:'Beat a guardian and reach the second sector.',test:R=>R.sector>=2},
   {id:'chase',n:'Bad penny',t:'Beat three intercepts in one Run.',test:R=>(R.stats.interceptsWon||0)>=3},
-  {id:'slip',n:'Nobody here but us',t:'Have the Rearguard lose your trail.',test:(R,C)=>C.cnt.slips>0},
-  {id:'peace',n:'Good neighbours',t:'Cross a sector fighting nobody but its guardian and the Rearguard.',test:(R,C,w)=>!!w.sec&&!w.sec.late&&w.sec.fights===0},
+  {id:'slip',n:'Nobody here but us',t:'Have the hunters lose your trail.',test:(R,C)=>C.cnt.slips>0},
+  {id:'peace',n:'Good neighbours',t:'Cross a sector fighting nobody but its guardian and the hunters.',test:(R,C,w)=>!!w.sec&&!w.sec.late&&w.sec.fights===0},
   {id:'careful',n:'Careful driving',t:'Cross a sector without dropping below half hull.',test:(R,C,w)=>!!w.sec&&!w.sec.late&&w.sec.min>=.5},
-  {id:'tour',n:'The full tour',t:'Visit a wreck, a trader, an encounter and a Kael trace in one sector.',test:(R,C)=>['wreck','outpost','anomaly','trace'].every(k=>C.sec.kinds[k])},
+  {id:'tour',n:'The full tour',t:'Visit a wreck, a trader, an encounter and a fresh trail in one sector.',test:(R,C)=>['wreck','outpost','anomaly','trace'].every(k=>C.sec.kinds[k])},
   {id:'back',n:'Forgot something',t:'Double back to a place you had passed.',test:(R,C)=>C.cnt.old>0},
   {id:'risk',n:'Hands in the machinery',t:'Take five risky finds in one Run.',test:(R,C)=>C.cnt.risk>=5},
   {id:'oops',n:'It seemed like a good idea',t:'Have an encounter go wrong, and reach the next sector anyway.',test:(R,C,w)=>!!w.sec&&C.cnt.bad>0},
   {id:'shop',n:'Regular customer',t:'Buy six things in one Run.',test:(R,C)=>C.cnt.buys>=6},
-  {id:'traces',n:'Following footprints',t:'Find four Kael traces in one Run.',test:R=>(R.traces||0)>=4},
+  {id:'traces',n:'Following footprints',t:'Find four fresh trails in one Run.',test:R=>(R.traces||0)>=4},
   {id:'link3',n:'Made for each other',t:'Link three parts of one team.',test:R=>msLinks(R)[0]>=3},
   {id:'links',n:'Two of everything',t:'Have two different teams linked at once.',test:R=>msLinks(R)[1]>=2},
   {id:'learn',n:'Broken in',t:'Give a part its upgrade.',test:R=>Object.keys(R.ship.fitted).some(s=>R.ship.fitted[s]&&R.ship.fitted[s].up!=null)},
   {id:'commander',n:'Seat at the table',t:'See an officer make Commander.',test:R=>Object.keys(R.officers).some(d=>R.officers[d].alive&&R.officers[d].level>=3)},
   {id:'five',n:'All hands',t:'Reach the Sill with all five officers you set out with.',test:R=>R.sector>=5&&!(R.lostCrew||[]).length&&!Object.keys(R.officers).some(d=>!R.officers[d].alive)},
   {id:'parts',n:'Well fitted',t:'Fly with 25 different parts across all your Runs.',test:()=>{const P=cdxData().part;return Object.keys(P).filter(k=>P[k].f>0&&RunParts.byId[k]).length>=25;}},
-  {id:'kael',n:'The Hunt is over',t:'Beat Kael.',test:R=>R.over==='won'},
-  {id:'home',n:'Everyone home',t:'Beat Kael without losing an officer.',test:R=>R.over==='won'&&!(R.lostCrew||[]).length}
+  {id:'kael',n:'The Hunt is over',t:'Beat Kael.',test:R=>R.over==='won'&&(R.boss||'kael')==='kael'},
+  {id:'home',n:'Everyone home',t:'Win a Run without losing an officer.',test:R=>R.over==='won'&&!(R.lostCrew||[]).length}
 ];
 /* the milestones this Run earned, in the order they came */
 function r2NewMilestones(R){return ((R&&R.msNew)||[]).map(id=>R2_MILESTONES.find(m=>m.id===id)).filter(Boolean);}
@@ -294,7 +294,7 @@ function r2RunRecord(R){
   const C=R.cap||{},lf=R.lastFight,E=lf&&RD.ENEMIES[lf.foe],byFoe=R.over==='lost'&&lf&&lf.result==='lost',kinds={};
   const best=(C.best||[]).slice().sort((a,b)=>b.v-a.v).filter(b=>{const k=b.k.slice(0,3);kinds[k]=(kinds[k]||0)+1;return kinds[k]<=2;}).slice(0,4).map(b=>b.t);
   return {id:C.id||'',ts:Date.now(),won:R.over==='won',ab:erKind(R)==='abandoned'?1:0,sector:R.sector,passage:Math.min(R.passage,RM.passages(R)),seed:R.seed,score:R.score||0,secs:Math.round(R.secs||0),m:Math.round(R.shipMin||0),
-    why:R.over==='won'?'Kael was beaten.':byFoe?'Lost to '+(E?capFoe(lf.foe):'an unknown ship')+'.':capUp(String(R.why||'Lost').toLowerCase()),
+    boss:R.boss||'kael',why:R.over==='won'?bossNow().short+' was beaten.':byFoe?'Lost to '+(E?capFoe(lf.foe):'an unknown ship')+'.':capUp(String(R.why||'Lost').toLowerCase()),
     fights:R.stats.fights||0,fwon:R.stats.won||0,lost:(R.lostCrew||[]).map(x=>({nm:x.nm,d:x.d})),best,ms:(R.msNew||[]).slice(),log:(C.out||[]).map(e=>({s:e.s,p:e.p,m:e.m,t:e.t}))};
 }
 function cdxFile(R,C){const L=cdxRuns();if(L.some(r=>r.id===C.id))return;L.unshift(r2RunRecord(R));if(L.length>CDX_RUNS_MAX)L.length=CDX_RUNS_MAX;cdxRunsSave();}
@@ -306,7 +306,7 @@ function lcRuns(main){
   L.forEach(r=>{
     const w=el('div','sr-run'+(r.won?' win':'')),b=el('button','sr-h');b.type='button';b.setAttribute('aria-expanded','false');
     b.innerHTML='<b></b><span></span><small></small>';const d=r.ts?new Date(r.ts):null;
-    b.children[0].textContent=r.won?'KAEL BEATEN':(r.ab?'ABANDONED · ':'')+'SECTOR '+r.sector+', PASSAGE '+r.passage;b.children[1].textContent=r.why;b.children[2].textContent=(d&&!isNaN(d)?d.toLocaleDateString()+' · ':'')+'SEED '+r.seed;
+    b.children[0].textContent=r.won?r2U(RB.get(r.boss).short)+' BEATEN':(r.ab?'ABANDONED · ':'')+'SECTOR '+r.sector+', PASSAGE '+r.passage;b.children[1].textContent=r.why;b.children[2].textContent=(d&&!isNaN(d)?d.toLocaleDateString()+' · ':'')+'SEED '+r.seed;
     const x=el('div','sr-b');x.hidden=true;
     b.addEventListener('click',()=>{SND.tap();x.hidden=!x.hidden;b.setAttribute('aria-expanded',x.hidden?'false':'true');w.classList.toggle('open',!x.hidden);if(!x.hidden&&!x.childElementCount)fill();});
     const fill=()=>{

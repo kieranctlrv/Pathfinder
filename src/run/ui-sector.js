@@ -7,7 +7,7 @@ const SEC_TEXT={
   2:['What is left of the blockade, spread across a whole sector. Good pickings, and we will not be the only ones picking.','Old hulls in every direction. Some of them still have their lights on, which is worse.'],
   3:['Fog, right up against the windows. The crew have started to whisper in it, as if it could hear.','You could lose a fleet in here. People have, and some of them were hiding it.'],
   4:['Nobody flies these lanes any more. The gates still have power, and nobody told the turrets to go home.','Empty lanes, dark gates, and a marker buoy still wishing us a good morning.'],
-  5:['The last charted space there is. Past the far end of it there is no map, and Kael is standing in the doorway.','The charts stop here. So does Kael, if we are any good.']
+  5:['The last charted space there is. Past the far end of it there is no map, and {boss} is standing in the doorway.','The charts stop here. So does {boss}, if we are any good.']
 };
 const secOn=()=>!window.__NOLAUNCH__||!!window.__SECTOR__;
 function secShow(){
@@ -18,10 +18,9 @@ function secShow(){
   $('small',o).textContent='SECTOR '+n+' OF 5';$('h1',o).textContent=r2U(r2Sec().name);
   const T=$('.sec-t',o),p=(t,c)=>{const q=el('p',c||'');q.textContent=t;T.appendChild(q);return q;};
   if(n===1){
-    p('Warden Idris Kael held the Ninth Cordon for the Concord. When the Hall told him to stand down, he would not, and now he is taking the last of his fleet off the edge of the charts.');
-    p('He taught you to fly. You carried the order he refused.');
-    const d=el('div','sec-hz ord');d.innerHTML='<b></b><span></span>';d.children[0].textContent='YOUR ORDERS';d.children[1].textContent='Cross five sectors and stop Kael at the last one. His Rearguard is behind you, and every hour you spend brings it closer.';T.appendChild(d);
-  }else{const b=SEC_TEXT[n];p(b[hashStr(R.seed+':sec'+n)%b.length]);
+    const B=bossNow();$('small',o).textContent='THE HUNT: '+r2U(B.name);B.brief.forEach(t=>p(t));
+    const d=el('div','sec-hz ord');d.innerHTML='<b></b><span></span>';d.children[0].textContent='YOUR ORDERS';d.children[1].textContent=bt(B.orders||'Cross five sectors and stop {boss} at the last one. {Hunter} is behind you, and every hour you spend brings it closer.');T.appendChild(d);
+  }else{const b=bossPool(SEC_TEXT[n],'sec',n);p(bt(b[hashStr(R.seed+':sec'+n)%b.length]));
     if(hz){const d=el('div','sec-hz');d.innerHTML='<b></b><span></span>';d.children[0].textContent='HAZARD: '+r2U(hz.name);d.children[1].textContent=hz.text;T.appendChild(d);}}
   const b=$('button',o);b.style.setProperty('--bc','var(--orange)');b.textContent=n===1?'TAKE HER OUT':'CARRY ON';
   o.addEventListener('click',()=>{r2Snd('tap');secHide();});document.body.appendChild(o);SEC.t0=performance.now();b.focus({preventScroll:true});

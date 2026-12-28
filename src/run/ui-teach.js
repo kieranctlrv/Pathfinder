@@ -23,16 +23,16 @@ const TIPS=[
     at:()=>$('#mc-hint .sp-turn'),when:R=>thMap(R)&&!thCards(R).length&&(R.emptyScans||0)>0,done:R=>!!SP.aim||thCards(R).length>0},
   {id:'pick',side:'up',who:'operations',t:'Each card is somewhere we could go. Point at one to see the course, then pick it.',
     at:()=>$('#mc-hint .dc-row')||$('#mc-hint'),when:R=>thMap(R)&&thCards(R).length&&!S.homeSel,done:()=>!!S.homeSel||S.engaged},
-  {id:'fold',side:'up',who:'operations',t:'A faster fold burns more lumite. A slower one is cheap, but it gives the Rearguard longer to catch up. Set it, then engage.',
+  {id:'fold',side:'up',who:'operations',t:'A faster fold burns more lumite. A slower one is cheap, but it gives {hunter} longer to catch up. Set it, then engage.',
     at:()=>$('#mc-go'),when:R=>thMap(R)&&S.homeSel&&!$('#mc-plan').hidden,done:()=>S.engaged},
   {id:'transit',who:null,t:'Under way. Hold F, or this button, to hurry the clock along. Nothing is lost by it.',
     at:()=>$('#hm-ff'),when:()=>curView==='home'&&S.engaged&&S.warpEff>1.5&&S.distLeft>0,done:()=>!S.engaged||R2.ff},
   {id:'blip',who:'science',t:'That one is only a smudge so far. Scan it again to find out what it is, or fold there and find out in person.',
     at:R=>{const i=R.cards.findIndex(c=>c.found&&!c.id);return i>=0?$('#mc-hint .dc[data-ix="'+i+'"]'):null;},when:R=>TCH.seen.pick&&thMap(R)&&!S.homeSel&&R.cards.some(c=>c.found&&!c.id),done:()=>!!S.homeSel||!!SP.anim},
   /* the clock behind you */
-  {id:'intercept',who:'security',t:'Kael\'s Rearguard has our scent. They reach us on the next scan or fold, so set the power the way you want it now.',
+  {id:'intercept',who:'security',t:'{Hunter} has our scent. They reach us on the next scan or fold, so set the power the way you want it now.',
     at:()=>$('.tb-thr'),when:R=>R.phase==='choose'&&!!R.intercept&&!S.engaged,done:R=>!R.intercept},
-  {id:'threat',who:'security',t:'This is how close the Rearguard is. It climbs with ship time, so scans and folds feed it. At 25, 50 and 75 someone catches up with us.',
+  {id:'threat',who:'security',t:'This is how close {hunter} is. It climbs with ship time, so scans and folds feed it. At 25, 50 and 75 someone catches up with us.',
     at:()=>$('.tb-thr'),when:R=>R.phase==='choose'&&R.threat>=9&&!S.engaged&&(R.stats.folds||0)>=1},
   {id:'lumite',who:'engineering',t:'Lumite is getting low. A gentler fold factor stretches it, and traders, wrecks and the gate all carry more.',
     at:()=>$('.tb-r[data-k="lum"]'),when:R=>R.phase==='choose'&&!S.engaged&&R.ship.lumite<4},
@@ -83,7 +83,7 @@ const TIPS=[
 /* each sector's hazard is explained once, in the engine's own words */
 Object.keys(RD.HAZARDS||{}).forEach(n=>{const h=RD.HAZARDS[n];TIPS.splice(TIPS.findIndex(d=>d.id==='lumite'),0,{id:'hz-'+h.id,who:'science',t:'Something to know about this sector. '+(h.text||h.name),at:()=>$('#fd-now'),when:R=>thMap(R)&&R.sector===+n});});
 const thOn=()=>!TCH.off&&(!window.__NOLAUNCH__||!!window.__TIPS__);   /* tests run without tips unless they ask */
-function thText(d,R){return typeof d.t==='function'?d.t(R):d.t;}
+function thText(d,R){return bt(typeof d.t==='function'?d.t(R):d.t);}
 function thClose(seen){
   if(TCH.on&&seen){TCH.seen[TCH.on.id]=1;thSave();}
   TCH.on=null;TCH.next=performance.now()+1400;if(TCH.el)TCH.el.hidden=true;if(TCH.fr)TCH.fr.hidden=true;
@@ -143,8 +143,8 @@ function thButtons(host){
 
 /* ---- HOW TO PLAY: one page, for the launch menu and the pause menu ---- */
 const HOWTO=[
-  ['THE VOYAGE','Five sectors, a handful of passages in each. Every passage: scan, pick somewhere, fold there, deal with what you find. A guardian holds the way out, and the gate behind it repairs and refits. Kael waits at the end of the fifth.'],
-  ['TIME IS THE COST','Scans and folds spend ship time, and ship time brings the Rearguard closer. At 25, 50 and 75 percent threat they catch you. Fights, talks, traders and pausing stop the clock.'],
+  ['THE VOYAGE','Five sectors, a handful of passages in each. Every passage: scan, pick somewhere, fold there, deal with what you find. A guardian holds the way out, and the gate behind it repairs and refits. Whoever you are hunting waits at the end of the fifth.'],
+  ['TIME IS THE COST','Scans and folds spend ship time, and ship time brings the hunters closer. At 25, 50 and 75 percent threat they catch you. Fights, talks, traders and pausing stop the clock.'],
   ['LUMITE','Fold fuel. Distance and fold factor both raise the price. If there is none left and nothing in reach, the voyage is over.'],
   ['FIGHTS','One action each per turn: fire, scan, move, brace, repair. Lances strip screens, torpedoes want bare hull. Tubes are full at the start of a fight and reload by themselves. Scan to read their next move, then brace the side they aim at. Officer orders are free.'],
   ['THE SHIP','Twelve parts, and spares in the hold. Swap them in Engineering any time nobody is shooting. A part that does its job earns one upgrade, picked from two. Power slides about freely.'],

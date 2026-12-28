@@ -64,7 +64,7 @@ function r2Enc(){
   const h3=$('h3',pn);box.appendChild(pn);
   if(R.over){
     const won=R.over==='won';pn.style.setProperty('--pc',won?'var(--blue)':'var(--salmon)');
-    h3.textContent=won?'RUN COMPLETE: KAEL IS BROKEN':'RUN OVER: THE PATHFINDER IS LOST';
+    h3.textContent=won?'RUN COMPLETE: '+bossU()+' IS BEATEN':'RUN OVER: THE PATHFINDER IS LOST';
     line(R.why||(won?'THE HUNT IS OVER.':'THE HUNT IS OVER.'));
     const dl=el('dl','kv');dl.innerHTML=[['SCORE',R.score],['SECTOR REACHED',R.sector+' OF 5'],['FOLDS',R.stats.folds],['FIGHTS WON',R.stats.won+' OF '+R.stats.fights],['INTERCEPTS',R.stats.hunts],['PARTS FOUND',R.stats.partsFound],['DATA EARNED',R.stats.dataEarned],['RUN TIME',r2Time(R.secs)],['SEED',R.seed]].map(x=>'<dt>'+x[0]+'</dt><dd>'+x[1]+'</dd>').join('');
     tr.appendChild(dl);
@@ -187,13 +187,13 @@ R2V.cargo=root=>{
 /* the Rearguard: threat, intercept marks and what is coming (shown on Tactical) */
 function r2RearPanel(root){
   const R=R2.R,m=r2NextMark();
-  const p=r2P('KAEL\'S REARGUARD','salmon'),b=r2Body(p);
+  const p=r2P(hunterU(),'salmon'),b=r2Body(p);
   const bar=el('div','r2-tbar');const i=el('i');i.style.width=clamp(R.threat,0,100)+'%';bar.appendChild(i);
   RM.MARKS.forEach((mk,ix)=>{const t=el('u',R.marks>ix?'hit':'');t.style.left=mk+'%';t.innerHTML='<em>INTERCEPT '+['I','II','III'][ix]+'</em>';bar.appendChild(t);});
   b.appendChild(bar);
   b.appendChild(r2KV([['THREAT',Math.round(R.threat)+'%'],['NEXT INTERCEPT',m!=null?'AT '+m+'%':'NONE LEFT'],['INTERCEPTS BEATEN',(R.stats.interceptsWon||0)+' OF '+R.stats.hunts],['FOLDS THIS RUN',R.stats.folds]]));
   RM.MARKS.forEach((mk,ix)=>{const f=RD.ENEMIES[RM.interceptFoe(R,ix)];b.appendChild(r2Note('INTERCEPT '+['I','II','III'][ix]+' AT '+mk+'%: '+(R.marks>ix?'TRIGGERED':(r2Stat('huntIntelType',0)>0?r2U(f.name):'FOE UNKNOWN. A SENSOR PART SHOWS IT'))));});
-  b.appendChild(r2Note('THREAT RISES WITH SHIP TIME. THE REARGUARD INTERCEPTS YOU AT EACH MARK; BEATING ONE DROPS THREAT BY 35.'));
+  b.appendChild(r2Note('THREAT RISES WITH SHIP TIME. '+hunterU()+' INTERCEPTS YOU AT EACH MARK; BEATING ONE DROPS THREAT BY 35.'));
   root.appendChild(p);
 }
 R2V.comms=root=>r2CommsView(root);   /* channel and hails (ui-comms.js) */

@@ -75,12 +75,12 @@ window.addEventListener('keydown',e=>{if(!CUT.el||e.ctrlKey||e.metaKey||e.altKey
 
 /* an intercept: called by r2MeetIntercept once the fight is on Tactical */
 function cutIntercept(idx,foe,name,resume){
-  const d=cutDest(resume);cutPlay({kind:'cut',foe,over:d&&d.scan?'THE SCAN IS CUT OFF':'THE FOLD IS CUT OFF',title:'THE REARGUARD HAS US',text:name+', close astern. We fight our way clear first.',dest:d,done:(resume&&resume.done)||0});
+  const d=cutDest(resume);cutPlay({kind:'cut',foe,over:d&&d.scan?'THE SCAN IS CUT OFF':'THE FOLD IS CUT OFF',title:hunterU()+' HAS US',text:name+', close astern. We fight our way clear first.',dest:d,done:(resume&&resume.done)||0});
 }
 /* the ones that hold a gate, and the last one: once per fight, remembered on the fight so a reload doesn't repeat it */
 function cutEntrance(){
-  const R=R2.R,f=R.fight,m=f&&f.meta;if(!f||f.over||f.turn>1||!m||m.intro||!m.guardian||curView!=='tactical'||CUT.el)return;m.intro=1;const v=RC.view(f),k=f.enemyId==='kael';
-  cutPlay({kind:k?'kael':'guardian',foe:f.enemyId,over:k?'THE END OF THE CHASE':'IT HOLDS THE GATE',title:r2U(v.enemy.name),text:k?'His screens, then his armour, then him. Three fights on one hull.':v.enemy.signature?v.enemy.signature.name+'. '+v.enemy.signature.text:'Beat it and the way on is open.'});
+  const R=R2.R,f=R.fight,m=f&&f.meta;if(!f||f.over||f.turn>1||!m||m.intro||!m.guardian||curView!=='tactical'||CUT.el)return;m.intro=1;const v=RC.view(f),k=bossFoe(f.enemyId);
+  cutPlay({kind:k?'kael':'guardian',foe:f.enemyId,over:k?'THE END OF THE CHASE':'IT HOLDS THE GATE',title:r2U(v.enemy.name),text:k?bossNow().entrance+(m.edge&&m.edge.length?' '+m.edge.map(e=>e.t).join(' '):''):v.enemy.signature?v.enemy.signature.name+'. '+v.enemy.signature.text:'Beat it and the way on is open.'});
 }
 
 /* ---- after the fight: the trip carries on ---- */
@@ -89,7 +89,7 @@ function cutBack(){
   if(!show){if(c)c.remove();return;}
   if(!hm)return;const d=cutDest(rs),key=JSON.stringify([rs.ix,rs.kind,d,Math.round(R.ship.hull)]);if(c&&c.dataset.k===key&&hm.contains(c))return;if(c)c.remove();
   c=el('div','cf-on');c.id='cf-on';c.dataset.k=key;c.dataset.t=performance.now();const fold=rs.kind==='fold',card=fold?R.cards[rs.ix]:null,cost=card?r2FoldCost(card,rs.factor||6):0,short=card&&R.ship.lumite+1e-9<cost&&!(r2Stat('hullFold',0)>0);
-  c.append(Object.assign(el('small'),{textContent:'THE REARGUARD IS BEHIND US'}),Object.assign(el('h2'),{textContent:fold?'BACK ON COURSE':'BACK TO THE SCAN'}),cutRoute(d,rs.done||0,true));
+  c.append(Object.assign(el('small'),{textContent:hunterU()+' IS BEHIND US'}),Object.assign(el('h2'),{textContent:fold?'BACK ON COURSE':'BACK TO THE SCAN'}),cutRoute(d,rs.done||0,true));
   const hp=R.ship.hull/R.ship.hullMax,off=Object.keys(R.ship.offline).length;c.appendChild(Object.assign(el('p',hp<.4||off?'bad':''),{textContent:'Hull '+Math.round(R.ship.hull)+' of '+Math.round(R.ship.hullMax)+(off?', and '+off+' part'+(off>1?'s':'')+' knocked out':'')+(d&&d.hostile?'. There is a fight at the other end too.':'.')}));
   const row=r2Row();const go1=r2Btn(fold?'CARRY ON · ENTER':'SCAN NOW · ENTER','orange',()=>cutOn(),!!short);row.appendChild(go1);row.appendChild(r2Btn('NOT YET · ESC','lav',()=>{rs.later=1;r2Save();r2Render();}));c.appendChild(row);
   hm.appendChild(c);

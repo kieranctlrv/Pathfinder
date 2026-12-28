@@ -33,7 +33,7 @@ function crewRecord(R){
   add(st.promos||0,'PROMOTIONS');
   const alive=Object.keys(R.officers).filter(d=>R.officers[d].alive);
   add(alive.filter(d=>R.officers[d].level>=1).length,'OFFICERS HOME');
-  if(R.over==='won')add(15,'KAEL BEATEN');
+  if(R.over==='won')add(15,bossU()+' BEATEN');
   const lost=R.lostCrew||[];
   c.cm+=cm;c.cmTotal+=cm;
   const news=[];
