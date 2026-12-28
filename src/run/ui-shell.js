@@ -280,6 +280,7 @@ function r2Do(r,okMsg){
 /* ---- render: refresh the original panels and the current screen ---- */
 function r2Render(){
   const R=R2.R;if(!R||!R2.live)return;
+  r2CapSync();   /* the captain's log, the codex and milestones read what just happened (ui-log.js) */
   if(R.over)r2Record();
   if(R.phase==='fight'&&!R.over&&R2.lastPh!=='fight'){R2.lastPh='fight';R2.sel=null;R2.feed=[];R2.feedN=0;R2.busy=false;R2.pop=null;r2Alert('red');if(curView!=='tactical')go('tactical');}
   R2.lastPh=R.phase;

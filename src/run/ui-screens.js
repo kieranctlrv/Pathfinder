@@ -305,39 +305,7 @@ R2V.comms=root=>{
   const R=R2.R;
   const q=r2P('PRICES','peach'),qb=r2Body(q);
   qb.appendChild(r2KV([['REPAIR A PART',RM.repairCost(R)+' SALVAGE'],['SELL A PART','+'+(r2Stat('fullResale',0)?'5, 7 OR 9':'2, 3 OR 4')+' SALVAGE'],['GATE: HULL +50',(r2Stat('gateHullFree',0)?0:RM.repairCost(R))+' SALVAGE'],['GATE: +2 TORPEDOES','3 SALVAGE'],['GATE: +4 LUMITE','3 SALVAGE'],['GATE: RAISE A TIER','5 X CURRENT TIER'],['FOLD COST NOW',(Math.round(RM.foldCost(R)*100)/100)+' LUMITE']]));
-  qb.appendChild(Object.assign(el('h4'),{textContent:'SHIP LOG'}));
-  const tr=el('div','tr');S.logs.slice(-12).forEach(e=>{const l=el('p');l.textContent=e.ts+' '+e.text;tr.appendChild(l);});if(!S.logs.length)tr.appendChild(el('p','','NOTHING LOGGED YET.'));qb.appendChild(tr);
   root.appendChild(q);
 };
-R2V.missions=root=>{
-  const R=R2.R;
-  root.innerHTML='<section class="panel" style="--pc:var(--lav)"><div class="ph"><div class="rowbtn" style="gap:4px"><button class="mini" data-mt="orders">ORDERS</button><button class="mini" data-mt="crew">CREW</button></div><h3>NAVY</h3></div><div class="pb vcol" id="ms-body"></div></section>'+
-    '<section class="panel" style="--pc:var(--peach)"><div class="ph"><h3>CAPTAIN\'S LOG</h3></div><div class="pb" style="display:flex;flex-direction:column;gap:8px"><div class="tr" id="ms-log"></div></div></section>';
-  if(S.missTab!=='orders'&&S.missTab!=='crew')S.missTab='orders';
-  const body=$('#ms-body',root);
-  const card=(title,brief,lines,cls)=>{const c=el('div','mcard '+cls),h=el('h5');h.textContent=title;c.appendChild(h);if(brief){const p=el('p');p.textContent=brief;c.appendChild(p);}(lines||[]).forEach(l=>{const p=el('p');p.textContent=l;c.appendChild(p);});return c;};
-  const build=()=>{
-    body.innerHTML='';
-    $$('[data-mt]',root).forEach(b=>b.classList.toggle('on',b.dataset.mt===S.missTab));
-    if(S.missTab==='orders'){
-      RM.SECTORS.forEach((sc,i)=>{
-        const n=i+1,done=R.sector>n||(R.over==='won'&&n===5),cur=R.sector===n&&!R.over;
-        const g=RD.ENEMIES[RM.GUARDIANS[n]];
-        body.appendChild(card('SECTOR '+n+': '+r2U(sc.name)+(done?'  (COMPLETE)':cur?'  (CURRENT)':''),n===5?'REACH THE END OF THE SILL AND BREAK KAEL.':'CROSS '+RM.passages(R,n)+' PASSAGES, BEAT THE GUARDIAN, AND REFIT AT THE GATE.'+(RD.HAZARDS[n]&&R.sector>=n?' '+r2U(RD.HAZARDS[n].name)+': '+r2U(RD.HAZARDS[n].text):''),[(done||(cur&&R.passage>RM.guardianAt(R))?'[X] ':'[ ] ')+'BEAT THE GUARDIAN: '+r2U(g?g.name:'UNKNOWN'),n<5?(R.sector>n?'[X] ':'[ ] ')+'REFIT AT THE GATE':'[ ] BREAK KAEL'],done?'done':cur?'on':'locked'));
-      });
-      body.appendChild(el('p','note',r2U('KAEL IS CLOSE BEHIND. THREAT RISES WHEN YOU FOLD. DO NOT LET THE LUMITE RUN OUT.')));
-    }else{
-      Object.keys(RD.DEPT).forEach(d=>{
-        const o=R.officers[d],lv=clamp(o.level,0,3),next=RC.XP_LEVELS[lv];
-        body.appendChild(card(R2_DEPT[d]+'  •  '+(o.alive?R2_RANK[lv]:'LOST'),o.alive?(lv<3?'XP '+o.xp+' OF '+next:'MAX RANK'):'REPLACED AFTER THE FIGHT.',[],o.alive?'on':'locked'));
-      });
-      body.appendChild(el('p','note','OFFICERS LEVEL BY FIGHT XP. EACH ONE GIVES A FREE ORDER ONCE PER FIGHT. A HIGHER RANK UNLOCKS MORE PERKS ON THEIR PARTS.'));
-    }
-    const h=$('#ms-log',root);h.innerHTML='';
-    if(!S.clog.length)h.appendChild(el('p','','THE LOG IS EMPTY. ENTRIES ARE WRITTEN AS YOU FOLD, FIGHT AND SALVAGE.'));
-    S.clog.forEach(e=>{const p=el('p');p.textContent='CYCLE DATE '+e.sd+': '+e.text;h.appendChild(p);});h.scrollTop=h.scrollHeight;
-  };
-  $$('[data-mt]',root).forEach(b=>b.addEventListener('click',()=>{S.missTab=b.dataset.mt;SND.tap();build();}));
-  build();
-};
+/* R2V.missions: the logs, orders and crew live in ui-log.js */
 

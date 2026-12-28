@@ -52,6 +52,8 @@
       "src/run/ui-combat.js",
       "src/run/ui-combatfx.js",
       "src/run/ui-voices.js",
+      "src/run/ui-log.js",
+      "src/run/ui-codex.js",
       "src/run/ui-crew.js",
       "src/run/ui-audio.js",
       "src/run/ui-teach.js",
