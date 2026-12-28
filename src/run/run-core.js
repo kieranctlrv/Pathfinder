@@ -353,7 +353,7 @@ const MARK_SCREEN = 40;                // a marked screen array drops two pips o
 const BLOW_MAX = 0.5;                  // no single blow takes more than half of a whole hull, whatever is offline (see takeHit)
 /* turns between shots: a lance charges in 2 (a starved weapons channel slows it), a torpedo tube reloads one at a time */
 function lanceRecharge(f, sl) { return Math.max(1, (channelPower(f, 'weapons') < 10 ? 3 : 2) + wstat(f, sl, 'w.recharge', 0)); }
-function reloadTurns(f, sl) { return Math.max(1, wstat(f, sl, 'w.reload', 3)); }
+function reloadTurns(f, sl) { return Math.max(1, wstat(f, sl, 'w.reload', 0)); }
 function hitChance(f, sl, kinetic) {
   if (f.sure) return 100;
   let acc = stat(f, 'accuracy', 0) - (wstat(f, sl, 'w.noDodge', 0) ? 0 : f.enemy.dodge);

@@ -47,7 +47,7 @@ const lance = (dmg, slow) => slow ? [a('w.dmg', dmg), a('w.recharge', slow)] : [
 const tubes = (dmg, reload) => [a('w.dmg', dmg), a('w.kinetic', 1), a('w.tubes', 2), a('w.reload', reload)];
 const RULES = {
   'w.lance':     [lance(38), [a('w.held', 50)], [a('w.flat', 1.25)]],
-  'w.torp':      [tubes(60, 3), [a('w.salvo', 1)], [a('w.pierce', 1), a('w.dmg', 5)]],
+  'w.torp':      [tubes(60, 4), [a('w.salvo', 1)], [a('w.pierce', 1), a('w.dmg', 5)]],
   'drive.std':   [[], [m('foldCost', 0.8)], [a('actFirst', 1)]],
   'thr.std':     [[], [a('freeRangeChange', 1)], [a('sureDodge', 1)]],
   'bay.std':     [[], [a('holdSlots', 2)], [a('offerExtra', 1)]],
@@ -58,13 +58,13 @@ const RULES = {
   'sick.std':    [[a('freeRepair', 1)], [a('freeRepair', 1)], [m('officerHurt', 0.5)]],
   /* Storm */
   'w.arc':       [lance(38).concat(a('w.arc', 0.3)), [a('w.missArc', 0.4)], [a('w.holdDown', 3)]],
-  'w.ion':       [tubes(54, 3).concat(a('w.screenMul', 2.5), a('w.hullMul', 0.65)), [a('w.spoilRepair', 1)], [a('w.reload', -1)]],
+  'w.ion':       [tubes(54, 4).concat(a('w.screenMul', 2.5), a('w.hullMul', 0.65)), [a('w.spoilRepair', 1)], [a('w.reload', -1)]],
   'react.storm': [[a('breakCharge', 1)], [a('breakShock', 24)], [a('breakEarly', 0.25)]],
   'sh.storm':    [[a('hitCharge', 1)], [a('spareShot', 1)], [a('enRes', 0.25)]],
   'sen.storm':   [[a('scanStrip', 26)], [a('scanStrip', 26)], [a('scanMend', 20)]],
   'drive.storm': [[a('overfill', 0.22)], [a('overfill', 0.22)], [m('role.foldSpeed', 1.2)]],
   /* Ember */
-  'w.burn':      [tubes(38, 3).concat(a('w.burn', 3)), [a('w.stack', 2)], [a('w.daze', 1)]],
+  'w.burn':      [tubes(38, 4).concat(a('w.burn', 3)), [a('w.stack', 2)], [a('w.daze', 1)]],
   'w.scorch':    [lance(34).concat(a('w.vsBurn', 0.5)), [a('w.kindle', 1)], [a('w.fan', 1)]],
   'react.ember': [[a('chargeFire', 1)], [a('order.uses.reroute', 1)], [a('fireHot', 0.5)]],
   'drive.ember': [[a('wake', 1)], [a('wakeIn', 1)], [a('wakeFirst', 1)]],
@@ -72,14 +72,14 @@ const RULES = {
   'bay.ember':   [[a('burnPay', 4)], [a('partSale', 0.5)], [a('burnLumite', 1)]],
   /* Ghost */
   'w.needle':    [lance(39).concat(a('w.first', 1)), [a('w.thread', 1)], [a('w.moved', 0.4)]],
-  'w.seek':      [tubes(56, 3).concat(a('w.noDodge', 1), a('w.noRange', 1)), [a('w.again', 1)], [a('w.vsScan', 0.3)]],
+  'w.seek':      [tubes(56, 4).concat(a('w.noDodge', 1), a('w.noRange', 1)), [a('w.again', 1)], [a('w.vsScan', 0.3)]],
   'drive.ghost': [[m('foldThreat', 2 / 3), a('dodge', 6)], [a('quietStart', 1)], [a('role.grace', 1)]],
   'thr.ghost':   [[a('moveDodge', 1)], [a('moveDodge', 1)], [a('freeRangeChange', 1)]],
   'sen.ghost':   [[a('decoy', 1)], [a('decoy', 1)], [a('decoyDaze', 1)]],
   'bay.ghost':   [[m('offerPrice', 0.8)], [a('shopExtra', 1)], [a('partSale', 1)]],
   /* Bulwark */
   'w.heavy':     [lance(66, 1), [a('w.braceCharge', 1)], [a('w.breaker', 1)]],
-  'w.flak':      [tubes(48, 3).concat(a('w.cloud', 1), a('w.blunt', 0.25)), [a('w.blunt', 0.25)], [a('w.shred', 2)]],
+  'w.flak':      [tubes(48, 4).concat(a('w.cloud', 1), a('w.blunt', 0.25)), [a('w.blunt', 0.25)], [a('w.shred', 2)]],
   'sh.wall':     [[a('wall', 1)], [a('wall', 1)], [a('braceWide', 1)]],
   'pl.wall':     [[a('hitCap', 0.2)], [a('shrug', 8)], [a('broadsideBack', 0.2)]],
   'thr.wall':    [[a('anchor', 1)], [a('anchorBrace', 0.25)], [a('planted', 0.4)]],

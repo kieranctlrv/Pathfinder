@@ -12,7 +12,7 @@ const foldMin = (R, d, w) => M.foldMinutes ? M.foldMinutes(R, d, w) : 410.9 * d 
 const shot = (f, sl) => C.expectedShot(f, sl) + C.expectedFire(f, sl) * 0.6;
 
 function fightTurn(f, skill) {
-  const L = C.legal(f), E = f.enemy, v = C.view(f), it = v.enemy.intent, has = t => L.find(a => a.type === t);
+  const L = C.legal(f), E = f.enemy, v = C.view(f), it = v.enemy.intent, has = t => t === 'repair' && !C.outParts(f).length ? undefined : L.find(a => a.type === t);
   const brace = arc => L.find(a => a.type === 'brace' && a.arc === arc);
   const fire = L.filter(a => a.type === 'fire').map(a => ({ a, s: shot(f, a.slot) })).sort((x, y) => y.s - x.s);
   const weaponDown = Object.keys(f.ship.offline).some(C.isGun);

@@ -36,7 +36,7 @@ const MARKS = [25, 50, 75];
 const GUARDIANS = { 1: 'raider', 2: 'lancer', 3: 'ironclad', 4: 'screenship', 5: 'kael' };
 /* ---- difficulty (step 7b): one curve and one dial. Enemies grow a little each passage; roles set how hard a fight is meant to be;
    traits change how a fight plays, by progress, not by luck. DIFFICULTY.dial scales everything (1 = standard) ---- */
-const DIFFICULTY = { dial: 1.4, dmgDial: 1.3, hard: { hp: 1.12, dmg: 1.1 }, hpPerPassage: 0.029, dmgPerPassage: 0.013,   /* dial: hull, dmgDial: damage */
+const DIFFICULTY = { dial: 1.42, dmgDial: 1.38, hard: { hp: 1.12, dmg: 1.1 }, hpPerPassage: 0.043, dmgPerPassage: 0.016,   /* dial: hull, dmgDial: damage */
   role: { contact: { hp: 1, dmg: 1 }, intercept: { hp: 1, dmg: 1 }, guardian: { hp: 1.2, dmg: 1.05 } },
   traitsAt: [[0, 0], [8, 1], [22, 2]],   /* [passages travelled, traits] for contacts and intercepts */
   guardianTraits: { 1: ['armoured'], 2: ['marksman'], 3: [], 4: ['heavy', 'menders'], 5: [] },
@@ -289,7 +289,7 @@ function resolveFight(R) {
   if (f.over === 'lost' || R.ship.hull <= 0) { endRun(R, 'lost', 'THE PATHFINDER IS LOST'); return { ok: true, result: 'lost' }; }
   if (f.over === 'fled') { R.fight = null; R.stats.fled = (R.stats.fled || 0) + 1; log(R, 'fled', {}); if (meta.guardian) fallBack(R); const n = after(R); return Object.assign({ result: 'fled' }, n); }
   R.stats.won++; if (meta.guardian) R.stats.guardians = (R.stats.guardians || 0) + 1; if (meta.hunt !== null && meta.hunt !== undefined) R.stats.interceptsWon = (R.stats.interceptsWon || 0) + 1;
-  if (C.linked(R, 'ghost', 3)) { sum.shaken = Math.round(Math.min(R.threat, GHOST_SHAKE)); R.threat -= sum.shaken; log(R, 'link', { team: 'ghost', n: 3, text: 'Ghost: they lost our trail for a while', threat: -sum.shaken }); }
+  if (C.linked(R, 'ghost', 3)) { sum.shaken = Math.round(Math.min(R.threat, GHOST_SHAKE)); R.threat = Math.max(0, R.threat - GHOST_SHAKE); log(R, 'link', { team: 'ghost', n: 3, text: 'Ghost: they lost our trail for a while', threat: -sum.shaken }); }
   if (meta.hunt !== null && meta.hunt !== undefined) R.threat = Math.max(0, R.threat - HUNT_DROP);
   if (meta.guardian || (meta.hunt !== null && meta.hunt !== undefined)) R.breather = 1;   /* pacing: the next passage offers no hostile contact */
   R.fight = null;
