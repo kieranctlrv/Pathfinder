@@ -6,6 +6,7 @@
 'use strict';
 const D = (typeof require !== 'undefined') ? require('./run-data.js') : root.RunData;
 const C = (typeof require !== 'undefined') ? require('./run-core.js') : root.RunCore;
+const EV = (typeof require !== 'undefined') ? require('./run-events.js') : root.RunEvents;
 const VERSION = 2;
 const SECTORS = [
   { n: 1, name: 'The Lanes',      weights: { contact: 3, wreck: 2, outpost: 3, anomaly: 2 } },
@@ -35,19 +36,8 @@ const DEFENCE = { propulsion: 20, shields: 60, sensors: 10, weapons: 10 };
 const CONTACTS = { 1: ['cutter', 'raider', 'picket'], 2: ['raider', 'picket', 'lancer', 'cutter'], 3: ['raider', 'lancer', 'ironclad', 'screenship'], 4: ['lancer', 'ironclad', 'screenship', 'raider'], 5: ['lancer', 'ironclad', 'screenship'] };
 const slotById = id => D.SLOTS.find(s => s.id === id), partById = id => D.PARTS.find(p => p.id === id);
 
-/* ---- anomalies (R0 encounters): label + numbers only, no flavour text ---- */
-const ANOMALIES = [
-  { id: 'fold_shear', name: 'Fold shear', sectors: [1, 5], choices: [
-    { label: 'Ride it out', cost: { hull: 15 }, reward: { salvage: 8 } }, { label: 'Detour', cost: { lumite: 1 }, reward: {} }, { label: 'Leave', cost: {}, reward: {} }] },
-  { id: 'drifting_cache', name: 'Drifting cache', sectors: [1, 5], choices: [
-    { label: 'Crack it open', cost: {}, reward: { salvage: 5 }, risk: { chance: 30, penalty: { hull: 20 } } }, { label: 'Leave', cost: {}, reward: {} }] },
-  { id: 'ion_swell', name: 'Ion swell', sectors: [2, 5], choices: [
-    { label: 'Harvest it', cost: { hull: 10 }, reward: { lumite: 3 } }, { label: 'Scan it', cost: {}, reward: { data: 8 } }, { label: 'Leave', cost: {}, reward: {} }] },
-  { id: 'dead_relay', name: 'Dead relay', sectors: [1, 5], choices: [
-    { label: 'Salvage the core', cost: {}, reward: { part: 1 }, risk: { chance: 25, penalty: { hull: 25 } } }, { label: 'Pull the logs', cost: {}, reward: { data: 10 } }, { label: 'Leave', cost: {}, reward: {} }] },
-  { id: 'torpedo_rack', name: 'Torpedo rack', sectors: [2, 5], choices: [
-    { label: 'Take it all', cost: { hull: 12 }, reward: { torpedoes: 3 } }, { label: 'Take what is safe', cost: {}, reward: { torpedoes: 1 } }, { label: 'Leave', cost: {}, reward: {} }] },
-];
+/* ---- encounters live in run-events.js; the old name stays for lookups by id ---- */
+const ANOMALIES = EV.EVENTS;
 
 /* ---- content hooks: HOOK points for the content update. RunMap.on(name, fn(R, ctx)); fn may edit ctx or R. Names:
    run.start, node.arrive, fight.start, fight.win, guardian.kill, loot.drop, node.options, shop.stock, sector.gate, run.end ---- */
@@ -120,6 +110,7 @@ function newRun(opts) {
     phase: 'choose', cards: [], cur: null, fight: null, offers: null, event: null, over: null, why: '', score: 0, traces: 0,
     stats: { fights: 0, won: 0, folds: 0, hunts: 0, partsFound: 0, fled: 0, dataEarned: 0 }, data: 0, flags: {}, log: [] };
   if (opts.crew) applyCrew(R, opts.crew);
+  R.people = JSON.parse(JSON.stringify(opts.people || {})); R.evRecent = (opts.recent || []).slice();   /* carried by the screen side between Runs (run-events.js) */
   if (opts.start) opts.start(R);
   nextCards(R);
   log(R, 'start', { seed });
@@ -180,11 +171,11 @@ function nextCards(R) {
     while (cards.length < n && guard++ < 50) {
       const kinds = Object.keys(sec.weights).filter(k => sec.weights[k] > 0 && !used[k]);
       if (!kinds.length) break;
-      const k = wpick(R, kinds, x => sec.weights[x]); used[k] = 1;
+      const k = wpick(R, kinds, x => sec.weights[x] * (x === 'anomaly' ? EV.WEIGHT : 1)); used[k] = 1;
       if (k === 'contact') cards.push(mk('contact', { foe: contactFoe(R), threat: threatCost(R, FOLD_THREAT + 4), fuel: foldCost(R, 1) }));
       else if (k === 'wreck') cards.push(mk('wreck', { threat: threatCost(R, FOLD_THREAT - 3), fuel: foldCost(R, 1) }));
       else if (k === 'outpost') cards.push(mk('outpost', { threat: threatCost(R, FOLD_THREAT - 4), fuel: foldCost(R, 1) }));
-      else cards.push(mk('anomaly', { ev: pick(R, ANOMALIES.filter(a => R.sector >= a.sectors[0] && R.sector <= a.sectors[1])).id, threat: threatCost(R, FOLD_THREAT), fuel: foldCost(R, 1) }));
+      else cards.push(mk('anomaly', Object.assign(EV.pickEvent(R, () => rnd(R)), { threat: threatCost(R, FOLD_THREAT), fuel: foldCost(R, 1) })));
     }
   }
   if (R.passage === SHOP_AT) cards.push(mk('shop', { threat: threatCost(R, FOLD_THREAT - 5), fuel: foldCost(R, 1) }));
@@ -235,6 +226,7 @@ function scale(R, guardian, hunt, foe) {
 }
 function startFight(R, foe, guardian, hunt) {      /* red alert keeps your routing (step 5); a queued reroute lands at the first round */
   R.fightStreak = (R.fightStreak || 0) + 1;
+  Object.keys(R.ship.offline).forEach(k => { if (typeof R.ship.offline[k] !== 'object') R.ship.offline[k] = { frac: 0, t: 0, first: false }; });   /* saves from before this fix stored true, which broke the first turn */
   const sc = scale(R, guardian, hunt, foe);
   R.fight = C.start(R.ship, R.officers, foe, Math.floor(rnd(R) * 4294967295) + 1, R.power, sc);
   R.fight.meta = { guardian: !!guardian, hunt: hunt === undefined ? null : hunt, hull0: R.ship.hull };
@@ -252,8 +244,8 @@ function arrive(R, c) {
   if (c.type === 'wreck') { R.offers = nodeOptions(R, 'wreck'); R.phase = 'offers'; return { ok: true, phase: 'offers' }; }
   if (c.type === 'outpost') { R.offers = traderOffers(R); R.phase = 'offers'; return { ok: true, phase: 'offers' }; }
   if (c.type === 'shop') { R.offers = shopStock(R); R.phase = 'offers'; return { ok: true, phase: 'offers' }; }
-  if (c.type === 'trace') { R.traces++; R.data += 6; R.stats.dataEarned += 6; R.offers = nodeOptions(R, 'trace'); R.phase = 'offers'; log(R, 'trace', { n: R.traces }); return { ok: true, phase: 'offers' }; }
-  if (c.type === 'anomaly') { R.event = ANOMALIES.find(a => a.id === c.ev); R.phase = 'event'; return { ok: true, phase: 'event' }; }
+  if (c.type === 'trace') { R.traces++; R.data += 6; R.stats.dataEarned += 6; log(R, 'trace', { n: R.traces }); return openEvent(R, EV.pickKael(R, () => rnd(R))); }   /* his message first, then the trace's picks (eventNext) */
+  if (c.type === 'anomaly') return openEvent(R, c.ev);
   if (c.type === 'gate') { R.phase = 'refit'; return { ok: true, phase: 'refit' }; }
   return { ok: false };
 }
@@ -385,7 +377,7 @@ function applyRisk(R, k) {
   if (k.type === 'hull') { const floor = Math.ceil(R.ship.hullMax * 0.1); R.ship.hull = Math.max(Math.min(R.ship.hull, floor), R.ship.hull - k.amount); }
   else if (k.type === 'threat') R.threat = Math.min(100, R.threat + k.amount);
   else if (k.type === 'lumite') R.ship.lumite = Math.max(0, R.ship.lumite - k.amount);
-  else if (k.type === 'part') { const live = Object.keys(R.ship.fitted).filter(x => !R.ship.offline[x]); if (live.length) { k.slot = pick(R, live); R.ship.offline[k.slot] = true; } }
+  else if (k.type === 'part') { const live = Object.keys(R.ship.fitted).filter(x => !R.ship.offline[x]); if (live.length) { k.slot = pick(R, live); R.ship.offline[k.slot] = { frac: 0, t: 0, first: false }; } }
   return k;
 }
 function claim(R, offerId) {
@@ -406,31 +398,110 @@ function after(R) {            // after an intercept, hand the choice back (the 
   return advance(R);
 }
 function leave(R) {            // leave an offers / event / trace screen and move on
+  if (R.phase === 'event' && R.event && (R.event.done || R.event.kind === 'kael')) return eventNext(R);   /* a settled event still has somewhere to go */
   if (R.phase === 'offers' || R.phase === 'event') { R.offers = null; R.event = null; return after(R); }
   return { ok: false, why: 'nothing to leave' };
 }
 function advance(R) {
   if (R.over) return { ok: false };
   R.cur = null; R.offers = null; R.event = null;
-  if (R.passage >= (R.sector === 5 ? GUARDIAN : PASSAGES)) return { ok: true, phase: R.phase };
+  if (R.passage >= (R.sector === 5 ? GUARDIAN : PASSAGES)) {   /* doubled back on the last passage: the gate (or Kael) is still waiting */
+    if (R.phase !== 'over' && (R.cards || []).some(c => !c.visited)) { R.cards = R.cards.filter(c => !c.visited); R.phase = 'choose'; }
+    return { ok: true, phase: R.phase };
+  }
   nextCards(R); return { ok: true, phase: 'choose' };
+}
+/* ---- events (content in run-events.js). R.event is a working copy: { id, kind, name, text, choices, stage, done }.
+   A choice is paid, rolled and settled at once; `done` holds what to show, and eventNext moves on (second beat, fight, trace picks, next passage) ---- */
+function openEvent(R, id, stage) {
+  const e = EV.open(R, id, stage) || EV.open(R, 'dead_relay'); R.event = e; R.phase = 'event';
+  if (!stage) { EV.mark(R, e); R.stats.events = (R.stats.events || 0) + 1; }
+  return { ok: true, phase: 'event' };
+}
+const threatPerHour = R => THREAT_PER_HOUR * stat(R, 'foldThreat', 1) * (1 + SECTOR_THREAT * ((R.sector || 1) - 1));
+const hullFloor = R => Math.ceil(R.ship.hullMax * 0.1);
+const RANKS = ['ENSIGN', 'LIEUTENANT', 'LT COMMANDER', 'COMMANDER'];
+/* why a choice cannot be taken right now, or null */
+function eventLock(R, ch) {
+  const c = ch.cost || {}, n = ch.need || {}, sh = R.ship, pay = k => EV.scaled(R, k, c[k] || 0);
+  if (n.dept) { const o = R.officers[n.dept]; if (!o || !o.alive || o.level < (n.level || 0)) return (/^[eo]/.test(n.dept) ? 'NEEDS AN ' : 'NEEDS A ') + EV.DEPTS[n.dept].toUpperCase() + ' ' + RANKS[n.level || 0]; }
+  if (n.slot && (!sh.fitted[n.slot] || sh.offline[n.slot])) return 'THE ' + slotById(n.slot).name.toUpperCase() + ' IS ' + (sh.fitted[n.slot] ? 'OFFLINE' : 'MISSING');
+  if (pay('salvage') > sh.salvage) return 'NOT ENOUGH SALVAGE';
+  if (pay('lumite') > sh.lumite + 1e-9) return 'NOT ENOUGH LUMITE';
+  if (pay('torpedoes') > sh.torpedoes) return 'NOT ENOUGH TORPEDOES';
+  if (pay('data') > R.data) return 'NOT ENOUGH DATA';
+  if (c.hull && sh.hull - c.hull < hullFloor(R)) return 'THE HULL WOULD NOT TAKE IT';
+  return null;
+}
+/* the exact price, gain and risk of a choice, as text, from the same numbers eventChoice uses */
+const gateLate = R => R.passage >= SHOP_AT + 1, GATE_LATE = 4;   /* the bearing is no use one passage from the guardian: it becomes a little less threat */
+function eventPreview(R, ch) {
+  const c = ch.cost || {}, w = ch.reward || {}, k = ch.risk, cost = [], gain = [], N = { salvage: 'SALVAGE', lumite: 'LUMITE', torpedoes: 'TORPEDOES', data: 'DATA', hull: 'HULL' };
+  const plural = (n, x) => n === 1 && x === 'TORPEDOES' ? 'TORPEDO' : x;
+  const line = (o, sign) => Object.keys(N).filter(x => o[x]).map(x => { const n = EV.scaled(R, x, o[x]); return sign + n + ' ' + plural(n, N[x]); });
+  line(c, '-').forEach(t => cost.push(t));
+  if (c.hours) cost.push((c.hours === 0.5 ? 'HALF AN HOUR' : c.hours === 1 ? '1 HOUR' : c.hours + ' HOURS') + ', THREAT +' + Math.max(1, Math.round(c.hours * threatPerHour(R))));
+  if (c.threat) cost.push('THREAT +' + c.threat);
+  line(w, '+').forEach(t => gain.push(t));
+  if (w.part) gain.push('A SHIP PART');
+  if (w.gate && !gateLate(R)) gain.push('GATE BEARING, NEXT CONTACT'); else if (w.gate) gain.push('THREAT -' + (GATE_LATE - (w.threat || 0)));
+  if (w.threat && !(w.gate && gateLate(R))) gain.push('THREAT ' + w.threat);
+  Object.keys(w.xp || {}).forEach(d => gain.push(EV.DEPTS[d].toUpperCase() + ' XP +' + w.xp[d]));
+  const foeName = f => { const e = D.ENEMIES[EV.foe(R, f, D.ENEMIES)]; return e ? e.name.toUpperCase() : 'HOSTILE'; };
+  let risk = null;
+  if (k) { const p = k.penalty || {}, L = line(p, '-'); if (p.part) L.push('A PART GOES OFFLINE'); if (p.threat) L.push('THREAT +' + p.threat); if (k.fight) L.push('A FIGHT, ' + foeName(k.fight)); risk = k.chance + '% IT FAILS: ' + (L.join(', ') || 'NOTHING GAINED'); }
+  return { cost, gain, risk, fight: ch.fight ? 'STARTS A FIGHT: ' + foeName(ch.fight) : null, more: !!ch.next, lock: eventLock(R, ch) };
+}
+function giveXp(R, dept, n) {
+  const o = R.officers[dept]; if (!o || !o.alive) return 0;
+  o.xp += Math.round(n * (o.vet ? 1.5 : 1)); let up = 0; while (o.level < 3 && o.xp >= C.XP_LEVELS[o.level]) { o.level++; up++; }
+  if (up) R.stats.promos = (R.stats.promos || 0) + up; return up;
 }
 function eventChoice(R, ix) {
   if (R.phase !== 'event' || !R.event) return { ok: false, why: 'no event' };
-  const ch = R.event.choices[ix]; if (!ch) return { ok: false, why: 'no such choice' };
-  const cost = ch.cost || {};
-  if ((cost.lumite || 0) > R.ship.lumite) return { ok: false, why: 'not enough lumite' };
-  R.ship.lumite -= cost.lumite || 0; R.ship.hull = Math.max(1, R.ship.hull - (cost.hull || 0));
-  const rew = ch.reward || {}, evs = [];
-  const bad = ch.risk && rnd(R) * 100 < ch.risk.chance;
-  if (bad) { R.ship.hull = Math.max(1, R.ship.hull - (ch.risk.penalty.hull || 0)); evs.push('risk'); }
-  else {
-    if (rew.salvage) R.ship.salvage += rew.salvage; if (rew.lumite) R.ship.lumite = Math.min(stat(R, 'lumiteCap', 10), R.ship.lumite + rew.lumite);
-    if (rew.torpedoes) R.ship.torpedoes += rew.torpedoes; if (rew.data) { R.data += rew.data; R.stats.dataEarned += rew.data; }
-    if (rew.part) { const pt = randomPart(R, false); if (R.ship.hold.length < stat(R, 'holdSlots', 0)) { R.ship.hold.push({ part: pt.part, tier: pt.tier }); R.stats.partsFound++; } }
+  const E = R.event; if (E.done) return { ok: false, why: 'already decided' };
+  const ch = E.choices[ix]; if (!ch) return { ok: false, why: 'no such choice' };
+  const lock = eventLock(R, ch); if (lock) return { ok: false, why: lock.toLowerCase() };
+  const cost = ch.cost || {}, rew = ch.reward || {}, sh = R.ship, sc = (k, o) => EV.scaled(R, k, o[k] || 0), got = [];
+  if (ch.st) { R.stance = R.stance || {}; R.stance[ch.st] = (R.stance[ch.st] || 0) + 1; }
+  sh.salvage -= sc('salvage', cost); sh.lumite = Math.max(0, Math.round((sh.lumite - sc('lumite', cost)) * 100) / 100); sh.torpedoes -= sc('torpedoes', cost); R.data -= sc('data', cost);
+  if (cost.hull) sh.hull = Math.max(1, sh.hull - cost.hull);
+  if (cost.threat) { R.threat = Math.min(100, R.threat + cost.threat); checkMarks(R); }
+  if (cost.hours) passTime(R, cost.hours * 60, false);
+  const bad = !!ch.risk && rnd(R) * 100 < ch.risk.chance, ups = [];
+  if (bad) {
+    const p = ch.risk.penalty || {};
+    if (p.hull) { const r = applyRisk(R, { type: 'hull', amount: p.hull }); got.push('-' + r.amount + ' HULL'); }
+    if (p.threat) { applyRisk(R, { type: 'threat', amount: p.threat }); checkMarks(R); got.push('THREAT +' + p.threat); }
+    if (p.part) { const r = applyRisk(R, { type: 'part' }); if (r.slot) got.push('OFFLINE: ' + slotById(r.slot).name.toUpperCase()); }
+    ['salvage', 'lumite', 'torpedoes', 'data'].forEach(k => { if (!p[k]) return; const n = Math.min(sc(k, p), k === 'data' ? R.data : sh[k]); if (k === 'data') R.data -= n; else sh[k] -= n; got.push('-' + n + ' ' + k.toUpperCase()); });
+  } else {
+    if (rew.salvage) { const n = sc('salvage', rew); sh.salvage += n; got.push('+' + n + ' SALVAGE'); }
+    if (rew.lumite) { const n = Math.max(0, Math.round((Math.min(stat(R, 'lumiteCap', 10), sh.lumite + rew.lumite) - sh.lumite) * 10) / 10); sh.lumite = Math.max(sh.lumite, Math.min(stat(R, 'lumiteCap', 10), sh.lumite + rew.lumite)); got.push(n < rew.lumite ? '+' + n + ' LUMITE, TANK FULL' : '+' + n + ' LUMITE'); }
+    if (rew.torpedoes) { sh.torpedoes += rew.torpedoes; got.push('+' + rew.torpedoes + (rew.torpedoes === 1 ? ' TORPEDO' : ' TORPEDOES')); }
+    if (rew.data) { const n = sc('data', rew); R.data += n; R.stats.dataEarned += n; got.push('+' + n + ' DATA'); }
+    if (rew.hull) { const n = Math.round(Math.min(sh.hullMax, sh.hull + rew.hull) - sh.hull); sh.hull = Math.min(sh.hullMax, sh.hull + rew.hull); got.push('+' + n + ' HULL'); }
+    if (rew.part) { const pt = randomPart(R, partTierFor(R, 'good')), r = applyOffer(R, Object.assign({ kind: 'part', grade: 'good', price: 0 }, pt)), nm = partById(pt.part).name.toUpperCase(); got.push(r.converted ? nm + ', HOLD FULL: +' + r.converted + ' SALVAGE' : nm + ' MK ' + ['I', 'II', 'III'][pt.tier - 1] + ' IN THE HOLD'); }
+    if (rew.gate) { if (gateLate(R)) { R.threat = Math.max(0, R.threat - GATE_LATE); got.push('THREAT -' + GATE_LATE); } else { R.flags['gateRead' + R.sector] = 1; R.evChart = 1; got.push('GATE BEARING, NEXT CONTACT'); } }
+    if (rew.threat) { R.threat = Math.max(0, R.threat + rew.threat); got.push('THREAT ' + rew.threat); }
+    Object.keys(rew.xp || {}).forEach(d => { got.push(EV.DEPTS[d].toUpperCase() + ' XP +' + rew.xp[d]); if (giveXp(R, d, rew.xp[d])) ups.push(d); });
   }
-  log(R, 'event', { id: R.event.id, choice: ix, bad: !!bad });
-  R.event = null; return Object.assign({ ok: true, bad: !!bad }, advance(R));
+  let rel = null; if (E.kind === 'person') rel = EV.relate(R, E, ix, ch);
+  if (ch.key) (R.kael = R.kael || []).push(ch.key);
+  const fight = bad ? ch.risk.fight || null : ch.fight || null;
+  log(R, 'event', { id: E.id, choice: ix, bad, stage: E.stage || null, label: ch.label });
+  if (ch.next && !bad) { openEvent(R, E.id, ch.next); return { ok: true, bad: false, next: true, st: ch.st }; }
+  E.done = { ix, label: ch.label, text: (bad ? ch.bad : ch.out) || (bad ? 'It goes badly.' : 'Done.'), bad, got, fight, st: ch.st || null, say: !bad && ch.say || null, ups, rel };
+  return { ok: true, bad, done: E.done, st: ch.st };
+}
+function eventNext(R) {
+  if (R.phase !== 'event' || !R.event) return { ok: false, why: 'no event' };
+  const E = R.event, d = E.done; if (!d && E.kind !== 'kael') return { ok: false, why: 'not decided yet' };
+  if (d && d.fight) { R.event = null; return startFight(R, EV.foe(R, d.fight, D.ENEMIES), false); }
+  if (E.kind === 'kael') { R.event = null; R.offers = nodeOptions(R, 'trace'); R.phase = 'offers'; return { ok: true, phase: 'offers' }; }
+  R.event = null; const a = after(R);
+  if (R.evChart && R.phase === 'choose') { const c = R.cards.filter(x => x.p && !x.found).sort((x, y) => x.d - y.d)[0]; if (c) c.found = c.id = true; R.evChart = 0; }
+  return a;
 }
 
 /* ---- ship management: hold, fit, repair, refit ---- */
@@ -626,7 +697,7 @@ function foldFuelMult(factor) { if (!(factor > 0)) return 1; return Math.max(0.2
 function save(R) { return JSON.stringify(R); }
 function restore(s) { const R = JSON.parse(s); if (R.v !== VERSION) throw new Error('old save'); if (!(R.shipMin >= 0)) R.shipMin = (R.secs || 0) / 4; if (R.pendPower === undefined) R.pendPower = null; if (R.phase === 'choose' && R.cards && R.cards.some(c => !c.p)) { placeCards(R, R.cards); R.cards.forEach(c => { c.found = true; c.id = true; }); } return R; }
 
-const api = { canLandNow, landNow, ROLE, OPERK, role, partRoles, roleLines, perk, meetIntercept, checkMarks, scan, scanPreview, scanReach, scanMinutes, SCAN_HALF, passTime, applyPending, foldFuelMult, THREAT_PER_HOUR, SECTOR_THREAT, IDLE_THREAT, DEFENCE, combatDrop, on, emit, HOOKS, GRADES, lootBonus, rollGrade, dropOf, nodeOptions, shopStock, reroll, rerollCost, VERSION, SECTORS, PASSAGES, GUARDIAN, GATE, TRACE, MARKS, HUNT_FOE, GUARDIANS, CONTACTS, ANOMALIES, newRun, cardIntel, fold, resolveFight, claim, leave, eventChoice, fitFromHold, sellFromHold, repairPart, refit, leaveGate, setPower, save, restore, stat, endRun, repairCost, foldCost };
+const api = { canLandNow, landNow, ROLE, OPERK, role, partRoles, roleLines, perk, meetIntercept, checkMarks, scan, scanPreview, scanReach, scanMinutes, SCAN_HALF, passTime, applyPending, foldFuelMult, THREAT_PER_HOUR, SECTOR_THREAT, IDLE_THREAT, DEFENCE, combatDrop, on, emit, HOOKS, GRADES, lootBonus, rollGrade, dropOf, nodeOptions, shopStock, reroll, rerollCost, VERSION, SECTORS, PASSAGES, GUARDIAN, GATE, TRACE, MARKS, HUNT_FOE, GUARDIANS, CONTACTS, ANOMALIES, newRun, cardIntel, fold, resolveFight, claim, leave, eventChoice, eventNext, eventPreview, eventLock, openEvent, fitFromHold, sellFromHold, repairPart, refit, leaveGate, setPower, save, restore, stat, endRun, repairCost, foldCost };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RunMap = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
