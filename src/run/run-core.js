@@ -15,10 +15,15 @@ const ARCS = ['fore', 'aft', 'port', 'stbd'];
 const RANGES = ['long', 'standard', 'close'];
 const XP_LEVELS = [8, 20, 40];        // XP needed for level 1, 2, 3
 const ORDERS = { engineering:'reroute', operations:'dodge', science:'weakpoint', security:'alpha', medical:'triage' };
-const slotById = id => D.SLOTS.find(s => s.id === id);
-const PART_BY = {}, PART_KEYS = {};   /* which stats each part can touch, so stat() skips the rest: a balance report asks it millions of times */
-D.PARTS.forEach(p => { PART_BY[p.id] = p; const K = PART_KEYS[p.id] = {}; p.base.concat(...p.perks.map(q => q.e), p.thr ? p.thr.fx : []).forEach(e => { K[e.key] = 1; }); });
-const partById = id => PART_BY[id];
+const RP = (typeof require !== 'undefined') ? require('./run-parts.js') : root.RunParts;
+const slotById = RP.slotById, partById = id => RP.byId[id], isGun = sl => /^w[1-4]$/.test(sl);
+/* which slots can touch a stat at all, so stat() skips the rest: a balance report asks it millions of times */
+const KEY_SLOTS = {}, touch = (e, sl) => { (KEY_SLOTS[e.key] = KEY_SLOTS[e.key] || {})[sl] = 1; };
+[D.SLOT_BASE, D.SLOT_OUT].forEach(T => Object.keys(T).forEach(sl => T[sl].forEach(e => touch(e, sl))));
+D.PARTS.forEach(p => { if (p.slot !== 'weapon') p.fx.base.concat(p.fx.up[0], p.fx.up[1]).forEach(e => touch(e, p.slot)); });
+const KEY_LIST = {}; Object.keys(KEY_SLOTS).forEach(k => { KEY_LIST[k] = Object.keys(KEY_SLOTS[k]); });
+const CORE_STAT = {}; D.SHIP.forEach(e => { CORE_STAT[e.key] = e.v; });
+const SHIP_BY = {}; D.SHIPS.forEach(x => { SHIP_BY[x.id] = x; });
 const hazardById = id => id ? Object.keys(D.HAZARDS).map(k => D.HAZARDS[k]).find(h => h.id === id) || null : null;
 const hazFx = f => { const h = f.hz && hazardById(f.hz); return h ? h.fx : {}; };
 
@@ -31,58 +36,59 @@ function luck(f, key, pct) { f.luck = f.luck || {}; let a = f.luck[key]; if (a =
 const pick = (f, arr) => arr[Math.floor(rnd(f) * arr.length)];
 
 /* ---------- ship and officers ---------- */
-function newShip(opts) {
-  opts = opts || {};
-  const fitted = {};
-  D.SLOTS.forEach(s => {
-    if (s.id === 'sec.w1') fitted[s.id] = { part: 'w.lance', tier: 1 };
-    else if (s.id === 'sec.w2') fitted[s.id] = { part: 'w.torp', tier: 1 };
-    else if (s.unlock === 'start') { const p = D.PARTS.find(p => p.slot === s.id && p.startsFitted); if (p) fitted[s.id] = { part: p.id, tier: 1 }; }
-  });
-  return { fitted, offline: {}, hullMax: 200, hull: 200, torpedoes: 6, lumite: 10, salvage: 10, unlocked: ['sec.w1', 'sec.w2'], hold: [] };
+function newShip(id) {
+  const K = SHIP_BY[id] || D.SHIPS[0], fitted = {};
+  D.SLOTS.forEach(s => { if (K.fitted[s.id]) fitted[s.id] = { part: K.fitted[s.id], xp: 0, up: null }; });
+  return { id: K.id, fitted, offline: {}, hullBase: K.hull, hullMax: K.hull, hull: K.hull, lumite: 10, salvage: 10, unlocked: ['w1', 'w2'], hold: [] };
 }
 function newOfficers() { const o = {}; Object.keys(D.DEPT).forEach(d => o[d] = { level: 0, xp: 0, alive: true }); return o; }
-function slotsAvailable(ship) { return D.SLOTS.filter(s => s.unlock === 'start' || ship.unlocked.indexOf(s.id) >= 0); }
-function fitPart(ship, slotId, partId, tier, xp) {
-  const s = slotById(slotId), p = partById(partId);
-  if (!s || !p) return false;
-  if (!(p.slot === slotId || (p.slot === 'weapon' && /^sec\.w[1-4]$/.test(slotId)))) return false;
-  if (ship.unlocked.indexOf(slotId) < 0 && s.unlock !== 'start') return false;
-  ship.fitted[slotId] = { part: partId, tier: tier || 1 }; if (xp) { ship.fitted[slotId].xp = xp; ship.fitted[slotId].lv = partLevel(xp); } return true;
+const slotOpen = (ship, id) => { const s = slotById(id); return !!s && (!s.unlock || ship.unlocked.indexOf(id) >= 0); };
+function slotsAvailable(ship) { return D.SLOTS.filter(s => !s.unlock || ship.unlocked.indexOf(s.id) >= 0); }
+/* plating with the Thicker upgrade makes the hull bigger; taking it off never leaves more hull than the ship can hold */
+function refreshHull(ship) {
+  let n = ship.hullBase || 200; Object.keys(ship.fitted).forEach(sl => { const q = ship.fitted[sl], p = partById(q.part); if (q.up != null) p.fx.up[q.up].forEach(e => { if (e.key === 'hullMax') n += e.v; }); });
+  ship.hullMax = n; ship.hull = Math.min(ship.hull, n);
 }
-/* parts level themselves (playtest, option A): a part learns from the work it does and unlocks its own perks.
-   MK is the part's build (better base stats); LV is what it has learned (0..3, perks). Swapping a part starts the new one at LV 0. */
-const PART_XP = [12, 38, 76];         // XP for LV 1, 2, 3
-function partLevel(xp) { let l = 0; while (l < 3 && (xp || 0) >= PART_XP[l]) l++; return l; }
-function partGain(ship, slots, n, officers) {   // slots: null = every fitted part; officers: a ranked officer teaches their department's parts faster (+25% a rank)
+function fitPart(ship, slotId, partId, xp, up) {
+  if (!RP.fits(partId, slotId) || !slotOpen(ship, slotId)) return false;
+  ship.fitted[slotId] = { part: partId, xp: Math.min(1, xp || 0), up: up === 0 || up === 1 ? up : null }; refreshHull(ship); return true;
+}
+/* ---- parts learn from what they do: xp 0 to 1, and at 1 the player picks one of two upgrades (RunMap.upgradePart) ---- */
+const partReady = q => !!q && q.up == null && (q.xp || 0) >= 1 - 1e-9;
+function partGain(ship, amounts, officers) {   /* amounts: { slot: n } or a number for every working part. A ranked officer teaches their own department's parts faster, a quarter more a rank */
   const ups = [];
   Object.keys(ship.fitted).forEach(sl => {
-    const fit = ship.fitted[sl]; if (!fit || (slots && slots.indexOf(sl) < 0) || ship.offline[sl]) return;
-    const o = officers && slotById(sl) && officers[slotById(sl).department], amt = (typeof n === 'function' ? n(sl, fit) : n) * (o && o.alive ? 1 + 0.25 * (o.level || 0) : 1); if (!(amt > 0)) return;
-    const was = fit.lv || 0; fit.xp = Math.round(((fit.xp || 0) + amt) * 10) / 10; fit.lv = partLevel(fit.xp);
-    if (fit.lv > was) ups.push({ slot: sl, part: fit.part, tier: fit.tier, lv: fit.lv });
+    const q = ship.fitted[sl], n = typeof amounts === 'number' ? amounts : amounts[sl]; if (!q || !(n > 0) || q.up != null || ship.offline[sl] || partReady(q)) return;
+    const o = officers && officers[slotById(sl).department];
+    q.xp = Math.min(1, Math.round(((q.xp || 0) + n * (o && o.alive ? 1 + 0.25 * (o.level || 0) : 1)) * 1000) / 1000);
+    if (partReady(q)) { q.xp = 1; ups.push({ slot: sl, part: q.part, ready: true }); }
   });
   return ups;
 }
+/* ---- team links: 2 or 3 working parts of one team ---- */
+function teamCount(ship, team) { let n = 0; for (const sl in ship.fitted) if (partById(ship.fitted[sl].part).team === team && !ship.offline[sl]) n++; return n; }
+const linked = (f, team, n) => teamCount(f.ship, team) >= n;
+function links(ship) { return Object.keys(RP.TEAMS).map(t => ({ team: t, name: RP.TEAMS[t].name, count: teamCount(ship, t) })).filter(x => x.count).map(x => Object.assign(x, { n: x.count >= 3 ? 3 : x.count >= 2 ? 2 : 0 })); }
+function link(f, team, n, text, d) { return log(f, 'link', Object.assign({ team, n, text }, d || {})); }
 
 /* ---------- fight state ---------- */
 function start(ship, officers, enemyId, seed, power, opts) {
   opts = opts || {};
   const E = D.ENEMIES[enemyId]; if (!E) throw new Error('unknown enemy ' + enemyId);
   const f = {
-    v: 2, rng: (seed >>> 0) || 1, hpScale: opts.hp || 1, dmgScale: opts.dmg || 1, turn: 0, over: null, ship, officers, enemyId, range: 'standard',
+    v: 3, rng: (seed >>> 0) || 1, hpScale: opts.hp || 1, dmgScale: opts.dmg || 1, turn: 0, over: null, ship, officers, enemyId, range: 'standard',
     power: power || { propulsion: 25, shields: 25, sensors: 25, weapons: 25 },
     hz: opts.hz || null, sig: opts.sig || null,      // the sector's hazard (id) and a guardian's signature (sector number)
     boosts: [],                                  // reroute surges {ch, v, turns}
-    arcs: { fore: 0, aft: 0, port: 0, stbd: 0 }, arcRegenBlock: 0,
+    arcs: { fore: 0, aft: 0, port: 0, stbd: 0 },
     enemy: { hull: Math.round(E.hull * (opts.hp || 1)), hullMax: Math.round(E.hull * (opts.hp || 1)), screen: 0, screenMax: 0, armour: E.armourPips, speed: E.speed, dodge: E.dodge,
-             intent: null, scanned: 0, mark: null, stall: 0, down: 0, noRegen: 0, closed: false, repaired: 0 },
-    brace: null, weapons: {}, orders: {}, used: {}, flags: {}, casualty: null, protectedCasualty: false,
-    offlineCount: 0, hitsTaken: 0, shotsFired: 0, xp: { engineering: 0, operations: 0, science: 0, security: 0, medical: 0 }, log: [], nextHit: 1
+             intent: null, scanned: 0, mark: null, down: 0, noRegen: 0, closed: false, repaired: 0 },
+    brace: null, weapons: {}, orders: {}, used: {}, flags: {}, casualty: null, protectedCasualty: false, use: {},
+    offlineCount: 0, hitsTaken: 0, shotsFired: 0, xp: { engineering: 0, operations: 0, science: 0, security: 0, medical: 0 }, log: []
   };
-  Object.keys(ship.offline).forEach(sl => { if (ship.offline[sl] === true) ship.offline[sl] = { frac: 0, t: 0, first: false }; });   /* a part lost on the map, not in a fight */
-  const cap = stat(f, 'screenCap', 1) * ARC_CAP;
-  ARCS.forEach(a => f.arcs[a] = cap);
+  Object.keys(ship.offline).forEach(sl => { ship.offline[sl] = { t: 0 }; });
+  const cap = stat(f, 'screenCap', 1) * ARC_CAP, over = ship.coil ? stat(f, 'overfill', 0) : 0; delete ship.coil;   /* a Coil Drive charges them on the way in */
+  ARCS.forEach(a => f.arcs[a] = cap * (1 + over)); if (over) f.overfill = over;
   /* traits (step 7b) reshape this enemy */
   const TT = (opts.traits || []).map(t => D.TRAITS[t]).filter(Boolean);
   f.enemy.acc = E.accuracy; f.enemy.traits = TT.map(t => t.id); f.enemy.boarders = 0; f.enemy.scanCut = 0;
@@ -94,7 +100,8 @@ function start(ship, officers, enemyId, seed, power, opts) {
   f.enemy.screenMax = pips * PIP * stat(f, 'enemyScreenCap', 1);
   f.enemy.screen = f.enemy.screenMax;
   // weapons
-  Object.keys(ship.fitted).forEach(sl => { if (/^sec\.w[1-4]$/.test(sl)) f.weapons[sl] = { charge: Math.max(1, wstat(f, 'sec.coupling', 'cw.stored', 1)), cd: 0, held: 0, shots: 0, bonus: 0, used: {} }; });
+  Object.keys(ship.fitted).forEach(sl => { if (!isGun(sl)) return; const w = f.weapons[sl] = { charge: 1, cd: 0, held: 0, used: {} };
+    if (isTubes(f, sl)) { const n = wstat(f, sl, 'w.tubes', 0); w.charge = 0; w.tubes = { n, max: n, reloadIn: 0 }; } else w.charge += stat(f, 'spareShot', 0); });
   // orders
   Object.keys(D.DEPT).forEach(d => { f.orders[ORDERS[d]] = { cd: 0, uses: 0 }; });
   if (E.phases) enterPhase(f, 1);
@@ -108,60 +115,30 @@ function start(ship, officers, enemyId, seed, power, opts) {
 }
 
 /* ---------- stat resolution ---------- */
-function officerFor(f, dept) { return f.officers[dept]; }
-function partActive(f, slotId) {
-  const o = f.ship.offline[slotId]; return !o || o.frac > 0;
-}
-function partFrac(f, slotId) { const o = f.ship.offline[slotId]; return o ? o.frac : 1; }
-/* counts, prices and clocks do not grow with the Mk (balance pass): a Mk II launcher used to eat 1.2 torpedoes a shot, a Mk II Heavy Lance took a turn longer to charge,
-   and a Mk II workshop charged more. Accuracy stays put too, because +18 for 5 salvage was the best buy in the game; a better array still sees further */
-const NO_TIER = {}; ['w.cost', 'w.shots', 'w.recharge', 'w.kinetic', 'cw.slower', 'cw.stored', 'reroute.cd', 'reroute.turns', 'repairCost', 'scanTurns', 'orderCd', 'recover.turns', 'replaceLevel', 'accuracy'].forEach(k => { NO_TIER[k] = 1; });
-const scales = e => e.k === 's' && !NO_TIER[e.key] && e.v !== (e.op === 'm' ? 1 : 0);      // does a higher Mk change this effect
-function activeEffects(f, slotId) {
-  const fit = f.ship.fitted[slotId]; if (!fit) return [];
-  const part = partById(fit.part), slot = slotById(slotId);
-  const fr = partFrac(f, slotId); if (fr <= 0) return [];
-  const out = [];
-  const tm = 1 + 0.2 * ((fit.tier || 1) - 1);     // each tier strengthens base effects by 20% (placeholder)
-  part.base.forEach(e => out.push([tm === 1 || !scales(e) ? e : { k: 's', key: e.key, op: e.op, v: e.op === 'a' ? e.v * tm : 1 + (e.v - 1) * tm }, fr]));
-  part.perks.forEach(pk => { if ((fit.lv || 0) >= pk.l && !pk.d) pk.e.forEach(e => out.push([e, fr])); });   /* the part's own level unlocks its perks */
-  return out;
-}
+function partActive(f, slotId) { return !!f.ship.fitted[slotId] && !f.ship.offline[slotId]; }
 function channelPower(f, ch) {
   let v = f.power[ch] || 0;
   f.boosts.forEach(b => { if (b.ch === ch) v += b.v; });
   return v;
 }
-function ceiling(f, ch) {
-  let c = 60 + stat(f, 'ceil.all', 0) + stat(f, 'ceil.' + ch, 0);
-  return Math.max(10, c);
-}
-function thresholdAt(f, part) { return part.thr.at + stat(f, 'thr:' + part.id, 0, true); }
-function stat(f, key, base, noThr) {
-  let add = 0, mul = 1;
-  if (f.ship.drill && f.ship.drill[key]) add += f.ship.drill[key];   /* crew drills bought between Runs (step 7c) */
-  const apply = (e, fr) => { if (e.k !== 's' || e.key !== key) return; if (e.op === 'a') add += e.v * fr; else mul *= 1 + (e.v - 1) * fr; };
-  Object.keys(f.ship.fitted).forEach(sl => {
-    if (!PART_KEYS[f.ship.fitted[sl].part][key]) return;
-    activeEffects(f, sl).forEach(([e, fr]) => apply(e, fr));
-    if (!noThr) {
-      const part = partById(f.ship.fitted[sl].part);
-      if (part.thr && partActive(f, sl) && channelPower(f, part.thr.ch) >= thresholdAt(f, part)) {
-        const bonus = stat(f, 'thr:bonus', 0, true) / 100;
-        part.thr.fx.forEach(e => { if (e.key === key) { if (e.op === 'a') add += e.v; else mul *= e.v + bonus; } });
-      }
-    }
-  });
-  const hs = hazFx(f).stats; if (hs) hs.forEach(e => { if (e.key === key) { if (e.op === 'a') add += e.v; else mul *= e.v; } });   /* the sector's hazard */
+function ceiling(f, ch) { return 60; }
+function stat(f, key, base) {
+  let add = CORE_STAT[key] || 0, mul = 1; const ship = f.ship;
+  const put = L => { for (let i = 0; i < L.length; i++) if (L[i].key === key) { if (L[i].op === 'a') add += L[i].v; else mul *= L[i].v; } };
+  if (ship.drill && ship.drill[key]) add += ship.drill[key];   /* crew drills bought between Runs (step 7c) */
+  const at = KEY_LIST[key]; if (at) for (let i = 0; i < at.length; i++) { const sl = at[i], q = ship.fitted[sl]; if (!q || ship.offline[sl]) { put(D.SLOT_OUT[sl]); continue; }
+    const fx = partById(q.part).fx; put(D.SLOT_BASE[sl]); put(fx.base); if (q.up != null) put(fx.up[q.up]); }
+  const K = SHIP_BY[ship.id]; if (K && K.fx.length) put(K.fx);
+  const hs = hazFx(f).stats; if (hs) put(hs);   /* the sector's hazard */
   return ((base || 0) + add) * mul;
 }
-function wstat(f, slotId, key, base) {          // weapon-local keys ('w.*') from the weapon part itself, 'cw.*' from the coupling
-  let add = 0;
-  const src = key.indexOf('cw.') === 0 ? 'sec.coupling' : slotId, sf = f.ship.fitted[src]; if (!sf || !PART_KEYS[sf.part][key]) return base || 0;
-  activeEffects(f, src).forEach(([e, fr]) => { if (e.k === 's' && e.key === key && e.op === 'a') add += e.v * fr; });
-  return (base || 0) + add;
+function wstat(f, slotId, key, base) {          // what the weapon in this slot does itself
+  const q = f.ship.fitted[slotId]; let add = base || 0; if (!q) return add;
+  const fx = partById(q.part).fx, put = L => { for (let i = 0; i < L.length; i++) if (L[i].key === key) add += L[i].v; };
+  put(fx.base); if (q.up != null) put(fx.up[q.up]); return add;
 }
-const played = (f, key) => f.flags[key] ? 0 : 1;   // helper for once-per-fight flags
+const isTubes = (f, sl) => wstat(f, sl, 'w.kinetic', 0) > 0;
+const used = (f, sl) => { f.use[sl] = (f.use[sl] || 0) + 1; };   /* what a part did this fight: it learns from it */
 function once(f, key) { if (f.flags[key]) return false; f.flags[key] = 1; return true; }
 function pw(f, ch, sat) { return 0.75 + 0.5 * Math.min(channelPower(f, ch), sat) / sat; }   // 0.75 .. 1.25: power is an edge, not the decider (step 7a)
 
@@ -175,8 +152,7 @@ function setPower(f, p) {
 }
 
 /* ---------- initiative ---------- */
-function playerSpeed(f) { return stat(f, 'speed', 0) + channelPower(f, 'propulsion') * 0.2 * stat(f, 'propEff', 1) * (propEffBlocked(f) ? 0.9 : 1); }
-function propEffBlocked(f) { return false; }
+function playerSpeed(f) { return stat(f, 'speed', 0) + channelPower(f, 'propulsion') * 0.2; }
 function firstActor(f) { return f.enemy.intent && f.enemy.intent.slow ? 'you' : playerSpeed(f) >= f.enemy.speed ? 'you' : 'enemy'; }   // baseline order for an even-priority round
 function timeline(f, n) {      // the baseline order, repeated: who acts first, then second, each round
   const a = firstActor(f), b = a === 'you' ? 'enemy' : 'you', out = [];
@@ -184,51 +160,38 @@ function timeline(f, n) {      // the baseline order, repeated: who acts first, 
   return out;
 }
 /* per-arc screen regen each turn (also read by Tactical's readiness view) */
-function arcRegen(f) {
-  const regen = ARC_REGEN * stat(f, 'screenRegen', 1) * pw(f, 'shields', stat(f, 'satShields', 40)) * stat(f, 'shieldEff', 1);
-  return regen * (1 + (channelPower(f, 'sensors') >= 30 ? stat(f, 'regenIfSensors30', 0) / 100 : 0) + (channelPower(f, 'shields') >= 30 ? stat(f, 'regenIfShields30', 0) / 100 : 0));
-}
+function arcRegen(f) { return ARC_REGEN * stat(f, 'screenRegen', 1) * pw(f, 'shields', stat(f, 'satShields', 0)); }
+const arcCap = f => ARC_CAP * stat(f, 'screenCap', 1);
 function playerTurnStart(f) {
   f.turn++;
   // screens regenerate, recovery ticks, cooldowns, boosts, weapon recharge
-  const base = ARC_CAP * stat(f, 'screenCap', 1);
-  const regen = arcRegen(f);
+  const base = arcCap(f), regen = arcRegen(f);
   if (f.arcLock && --f.arcLock.turns <= 0) { log(f, 'special', { id: 'lockEnds', text: 'The lock on your ' + ARC_NAME[f.arcLock.arc] + ' arc lets go', arc: f.arcLock.arc }); f.arcLock = null; }
-  if (f.arcRegenBlock > 0) f.arcRegenBlock--;
-  else if (strain(f) <= 0) ARCS.forEach(a => {
-    if (f.arcLock && f.arcLock.arc === a) return;
-    if (f.arcs[a] <= 0 && f.arcBroken && f.arcBroken[a] > 0) { f.arcBroken[a]--; return; }
-    f.arcs[a] = Math.min(base, f.arcs[a] + regen);
-    const layer = stat(f, 'layerRegen', 0) / 100 * base; if (layer && f.arcs[a] < layer) f.arcs[a] = layer;
-  });
+  if (strain(f) <= 0) ARCS.forEach(a => { if (!(f.arcLock && f.arcLock.arc === a) && f.arcs[a] < base) f.arcs[a] = Math.min(base, f.arcs[a] + regen); });
   Object.keys(f.weapons).forEach(sl => {
-    const w = f.weapons[sl]; const maxC = Math.max(1, wstat(f, 'sec.coupling', 'cw.stored', 1));
-    const wasReady = w.charge > 0 && !w.justFired;      // charged at the start of last turn and not fired since
-    if (!wstat(f, sl, 'w.kinetic', 0) && w.charge < maxC && partActive(f, sl)) {
-      if (w.cd > 0) w.cd--;
-      if (w.cd <= 0) { w.charge++; if (w.charge < maxC) w.cd = lanceRecharge(f, sl); }
-    }
-    if (w.reload > 0) w.reload--;
-    if (wasReady && partActive(f, sl)) w.held++; else w.held = 0;
-    w.justFired = false;
+    const w = f.weapons[sl]; if (!partActive(f, sl)) { w.held = 0; w.justFired = false; return; }
+    const T = w.tubes, ready = weaponReady(f, sl) && !w.justFired;      // loaded at the start of last turn and not fired since
+    if (T) { if (T.n < T.max && --T.reloadIn <= 0) { T.n++; T.reloadIn = T.n < T.max ? reloadTurns(f, sl) : 0; } }
+    else if (w.charge < 1) { if (w.cd > 0) w.cd--; if (w.cd <= 0) w.charge = 1; }
+    w.held = ready ? w.held + 1 : 0; w.justFired = false;
   });
   Object.keys(f.orders).forEach(k => { if (f.orders[k].cd > 0) f.orders[k].cd--; });
   f.boosts = f.boosts.filter(b => --b.turns > 0);
-  // offline recovery (damage control)
-  const rt = stat(f, 'recover.turns', 0);
-  Object.keys(f.ship.offline).forEach(sl => {
-    const o = f.ship.offline[sl]; if (o.frac > 0) return;
-    o.t++;
-    const need = (o.first && stat(f, 'recover.firstTurns', 0)) ? stat(f, 'recover.firstTurns', 0) : rt;
-    if (need > 0 && o.t >= need) { o.frac = stat(f, 'recover.frac', 0.5) || 0.5; addXp(f, 'medical', 1); log(f, 'recover', { slot: sl }); }
-  });
-  f.nextHit = f.nextHit || 1;
+  // a Field Workshop mends in the middle of a fight, itself included
+  const ws = f.ship.fitted.sickbay, wp = ws && partById(ws.part), need = wp && wp.fx.base.concat(ws.up != null ? wp.fx.up[ws.up] : []).reduce((n, e) => n + (e.key === 'recover' ? e.v : 0), 0);
+  Object.keys(f.ship.offline).forEach(sl => { const o = f.ship.offline[sl]; o.t++; if (need && o.t > need) { restorePart(f, sl, 'workshop'); addXp(f, 'medical', 1); used(f, 'sickbay'); } });
   if (f.enemy.scanned > 0) f.enemy.scanned--;
   f.acted = false;
 }
 
 /* ---------- helpers ---------- */
 function log(f, t, d) { const e = Object.assign({ t, turn: f.turn }, d || {}); f.log.push(e); return e; }
+/* a part comes back: say so, and say so again if that joins a link up */
+function restorePart(f, sl, by) {
+  const t = partById(f.ship.fitted[sl].part).team, was = t ? teamCount(f.ship, t) : 0; delete f.ship.offline[sl];
+  const w = f.weapons[sl]; if (w && !w.tubes) { w.charge = 0; w.cd = 1; }
+  log(f, 'recover', { slot: sl, by }); if (t && was < 3 && was + 1 >= 2) log(f, 'linkBack', { team: t, n: was + 1, text: RP.TEAMS[t].name + ' link is back' });
+}
 function addXp(f, dept, n) { f.xp[dept] += n; }
 function rangeIdx(r) { return RANGES.indexOf(r); }
 const ARC_NAME = { fore: 'fore', aft: 'aft', port: 'port', stbd: 'starboard' };
@@ -274,6 +237,34 @@ function hurtFoe(f, dmg) {
   if (P && (E.phase || 1) < P.length) { const mark = Math.round(P[E.phase || 1].at * E.hullMax); if (to <= mark) { to = Math.min(was, mark); E.shift = 1; } }
   E.hull = to; E.took = (E.took || 0) + was - to; return was - to;
 }
+/* fires: one burn on the enemy, { turns, dmg, stacks, hot }. It works at the end of every round, on the hull, whatever the screen is doing */
+const FIRE = 9;
+const burning = f => !!(f.enemy.burn && f.enemy.burn.turns > 0);
+function ignite(f, turns, o) {
+  const E = f.enemy, was = E.burn, long = linked(f, 'ember', 2) ? 2 : 0; o = o || {};
+  const b = { turns: Math.max(was ? was.turns : 0, turns + long), stacks: Math.max(was ? was.stacks : 0, o.stack ? Math.min(o.stack, (was ? was.stacks : 0) + 1) : 1), hot: Math.max(was ? was.hot : 0, o.hot || 0) };
+  b.dmg = fireDmg(f, b); E.burn = b; log(f, 'ignite', { turns: b.turns, dmg: Math.round(b.dmg), stacks: b.stacks }); if (long && !was) link(f, 'ember', 2, 'Ember: this fire will last ' + b.turns + ' turns');
+}
+const fireDmg = (f, b) => { const p = phaseDef(f); return FIRE * b.stacks * (1 + b.hot) * (p ? p.take : 1); };
+function burnTurn(f) {
+  const E = f.enemy, b = E.burn; if (!b) return;
+  b.dmg = fireDmg(f, b); const d = hurtFoe(f, b.dmg * strainMul(f)), mend = stat(f, 'fireMend', 0);
+  log(f, 'burn', { dmg: Math.round(d), turns: b.turns - 1 });
+  if (mend) mendHull(f, mend, 'crust');
+  settleFoe(f); if (--b.turns <= 0) E.burn = null;
+}
+function mendHull(f, n, by) { const was = f.ship.hull; f.ship.hull = Math.min(f.ship.hullMax, was + n); const got = f.ship.hull - was; if (got > 0) log(f, 'mend', { hull: Math.round(got), by }); return got; }
+function mendArc(f, n) { let a = ARCS[0]; ARCS.forEach(x => { if (f.arcs[x] < f.arcs[a]) a = x; }); const cap = arcCap(f), was = f.arcs[a]; if (was >= cap) return null; f.arcs[a] = Math.min(cap, was + n); return { arc: a, shield: Math.round(f.arcs[a] - was) }; }
+/* damage that is not one of our shots: thrown back, arced or shocked. The screen takes it first unless it goes straight through */
+function backAt(f, dmg, by, through) {
+  const E = f.enemy, es = through ? 0 : Math.min(E.screen, dmg); E.screen -= es; const eh = hurtFoe(f, dmg - es); log(f, 'back', { by, screen: Math.round(es), hull: Math.round(eh) }); return es + eh;
+}
+/* why the enemy cannot bring its screen back this turn, or null */
+function screenHeld(f) { const E = f.enemy; if (burning(f) && linked(f, 'ember', 3)) return 'fire'; if (E.down > 0) return 'held'; if (E.spoil) return 'spoil'; return null; }
+function heldBack(f, what) {
+  const E = f.enemy, why = screenHeld(f); if (!why) return false; if (why === 'spoil') E.spoil = 0;
+  if (why === 'fire') link(f, 'ember', 3, 'Ember: too busy with the fire to ' + what); else log(f, 'heldDown', { why, text: 'It tries to ' + what + ', and nothing happens' }); return true;
+}
 function settleFoe(f) {
   const E = f.enemy; if (f.over) return;
   if (E.dronesMax) { const n = Math.ceil(E.hull / E.hullMax * E.dronesMax); if (n < E.drones) special(f, 'dronesLost', (E.drones - n) + ' drone' + (E.drones - n > 1 ? 's' : '') + ' down, ' + n + ' left', { n, lost: E.drones - n }); E.drones = n; }
@@ -282,24 +273,45 @@ function settleFoe(f) {
   const g = sigDef(f); if (g && g.at && !E.sigUsed && E.hull <= E.hullMax * g.at) { E.sigUsed = 1; E.queue = g.seq.slice(); }
 }
 function enterPhase(f, n) {
-  const E = f.enemy, p = D.ENEMIES[f.enemyId].phases[n - 1]; E.phase = n; E.queue = null; E.wait = p.rhythm ? p.rhythm.first : null; E.mark = null; E.down = E.noRegen = E.stall = 0; E.repaired = 0;
+  const E = f.enemy, p = D.ENEMIES[f.enemyId].phases[n - 1]; E.phase = n; E.queue = null; E.wait = p.rhythm ? p.rhythm.first : null; E.mark = null; E.down = E.noRegen = 0; E.repaired = 0;
   E.screenMax = p.screen * PIP * stat(f, 'enemyScreenCap', 1); E.screen = E.screenMax; E.armour = E.armourMax = p.armour; E.speed = p.speed; E.dodge = p.dodge;
   special(f, 'phase', 'Phase ' + n + ': ' + p.name, { phase: n, name: p.name, detail: p.text });
 }
 /* how well a weapon type bites this enemy right now, on top of screens and armour */
 function foeMul(f, sl, kin) {
   const E = f.enemy, p = phaseDef(f); let m = strainMul(f) * (p ? p.take : 1);
-  if (E.dronesMax) m *= wstat(f, sl, 'w.shots', 1) > 1 ? 1.5 : kin ? 1.25 : 0.65;
+  if (E.dronesMax) m *= wstat(f, sl, 'w.cloud', 0) ? 1.5 : kin ? 1.25 : 0.65;
   if (E.hardened) m *= 0.5;
   return m;
 }
-/* what one shot is expected to do to screen and hull together (UI estimate and the test bot) */
+/* everything about one shot that does not depend on the dice */
+function shotPower(f, sl) {
+  const w = f.weapons[sl], E = f.enemy, kin = isTubes(f, sl);
+  let raw = wstat(f, sl, 'w.dmg', 0) * weaponPowerMul(f) * rangeMod(f, sl, kin) * foeMul(f, sl, kin);
+  if (w.held > 0) raw *= 1 + wstat(f, sl, 'w.held', 0) / 100;
+  if (burning(f)) raw *= 1 + wstat(f, sl, 'w.vsBurn', 0);
+  if (E.scanned > 0) raw *= 1 + wstat(f, sl, 'w.vsScan', 0);
+  if (f.movedAt != null && f.turn - f.movedAt <= 1) raw *= 1 + wstat(f, sl, 'w.moved', 0);
+  if (f.heldAt != null && f.turn - f.heldAt === 1) raw *= 1 + stat(f, 'planted', 0);
+  return raw;
+}
+const screenMul = (f, sl, kin) => wstat(f, sl, 'w.screenMul', 0) || (kin ? 0.5 : 1.5);
+/* each armour pip blunts lances and feeds torpedoes (step 7b) */
+function hullMul(f, sl, kin) { const ar = f.enemy.armour || 0; return (wstat(f, sl, 'w.hullMul', 0) || 1) * (kin ? Math.min(1.5, 1 + 0.1 * ar) * (wstat(f, sl, 'w.pierce', 0) ? 1 : 1 - 0.05 * ar) : Math.max(0.5, 1 - 0.08 * ar) * (1 - 0.05 * ar)); }
+/* what one use of a weapon is expected to do to screen and hull together (UI estimate and the test bot). Fires are extra: expectedFire */
 function expectedShot(f, sl) {
-  const E = f.enemy, kin = !!wstat(f, sl, 'w.kinetic', 0), slug = kin && isSlug(f, sl), n = slug ? 1 : Math.max(1, wstat(f, sl, 'w.shots', 1));
-  let raw = wstat(f, sl, 'w.dmg', 0) * n * weaponPowerMul(f) * stat(f, 'dmgAll', 1) * rangeMod(f, sl, kin) * foeMul(f, sl, kin) * (slug ? SLUG : 1), out = 0;
-  if (E.screen > 0) { const mu = kin ? (wstat(f, sl, 'w.pastScreens', 0) ? 1 : 0.5) : 1.5, t = Math.min(E.screen, raw * mu); out += t; raw -= t / mu; }
-  const ar = E.armour || 0; out += raw * (kin ? Math.min(1.5, 1 + 0.1 * ar) : Math.max(0.5, 1 - 0.08 * ar)) * (1 - 0.05 * ar);
-  return out * hitChance(f, sl, kin) / 100;
+  const E = f.enemy, w = f.weapons[sl], kin = isTubes(f, sl), n = kin && wstat(f, sl, 'w.salvo', 0) ? Math.max(1, w.tubes.n) : !kin && !f.flags.stormFirst && linked(f, 'storm', 2) ? 2 : 1;
+  let raw = shotPower(f, sl) * n, out = 0;
+  if (E.screen > 0 && !(wstat(f, sl, 'w.thread', 0) && !w.used.thread)) { const mu = screenMul(f, sl, kin), t = Math.min(E.screen, raw * mu); out += t * (1 + wstat(f, sl, 'w.arc', 0)); raw -= t / mu; }
+  return (out + raw * hullMul(f, sl, kin)) * hitChance(f, sl, kin) / 100;
+}
+/* the extra damage from the fire this shot would start, over its life */
+function expectedFire(f, sl) {
+  const b = f.enemy.burn, st = wstat(f, sl, 'w.stack', 0), long = linked(f, 'ember', 2) ? 2 : 0, now = b ? b.turns * b.dmg : 0; let t = 0, s = 1, hot = 0;
+  if (wstat(f, sl, 'w.burn', 0)) { t = wstat(f, sl, 'w.burn', 0) + long; s = st ? Math.min(st, (b ? b.stacks : 0) + 1) : 1; }
+  if (wstat(f, sl, 'w.kindle', 0) && !f.weapons[sl].used.kindle) t = Math.max(t, 3 + long); if (f.boosts.length && stat(f, 'chargeFire', 0)) { t = Math.max(t, 3 + long); hot = stat(f, 'fireHot', 0); }
+  if (b) { t = Math.max(t, b.turns + wstat(f, sl, 'w.fan', 0)); s = Math.max(s, b.stacks); hot = Math.max(hot, b.hot); } if (!t) return 0;
+  return Math.max(0, t * fireDmg(f, { stacks: s, hot }) - now) * hitChance(f, sl, isTubes(f, sl)) / 100;
 }
 
 /* a long fight wears both ships out: from this turn no screen regenerates and every hit lands harder, each turn more. Nothing can stall forever */
@@ -310,22 +322,20 @@ const strainMul = f => 1 + 0.06 * strain(f);
 /* ---------- turn resolution ---------- */
 const BRACE_ARCS = ARCS;
 function movePri(f, a) {
-  let p = a.type === 'flee' ? 2 : a.type === 'brace' ? 1 : 0;
+  let p = a.type === 'flee' ? 2 : a.type === 'brace' || (a.type === 'pass' && stat(f, 'anchor', 0)) ? 1 : 0;
+  if (a.type === 'fire' && wstat(f, a.slot, 'w.first', 0) || a.type === 'alpha' && Object.keys(f.weapons).some(sl => weaponReady(f, sl) && wstat(f, sl, 'w.first', 0))) p += 1;   /* a Needle Lance never waits */
+  if (f.wakeAt != null && f.turn - f.wakeAt === 1) p += 1;                /* Afterburn */
   if (f.turn <= 1 && stat(f, 'actFirst', 0) > 0) p += 1;       // opening initiative perk
   return p;
 }
 function braceCut(f) { return 0.4 + 0.2 * Math.min(channelPower(f, 'shields'), 40) / 40; }   // 40% to 60% off the braced arc
 
 /* ---------- player actions ---------- */
-function weaponReady(f, sl) {
-  const w = f.weapons[sl]; if (!w || !partActive(f, sl)) return false;
-  const part = partById(f.ship.fitted[sl].part);
-  if (wstat(f, sl, 'w.kinetic', 0)) return !w.reload;   /* with the racks empty it throws slugs, so no ship is ever left without a shot */
-  if (w.charge < 1) return false;
-  return true;
-}
+function weaponReady(f, sl) { const w = f.weapons[sl]; return !!w && partActive(f, sl) && (w.tubes ? w.tubes.n > 0 : w.charge > 0); }
+/* why a weapon cannot fire, or null: 'out' knocked out, 'empty' every tube is reloading, 'charging' */
+function weaponWait(f, sl) { const w = f.weapons[sl]; return !w ? 'none' : !partActive(f, sl) ? 'out' : weaponReady(f, sl) ? null : w.tubes ? 'empty' : 'charging'; }
 /* weapons power: 0.85x at 0 to 1.15x at 50 and above (step 7a) */
-function weaponPowerMul(f) { return 0.85 + 0.3 * Math.min(channelPower(f, 'weapons') + wstat(f, 'sec.coupling', 'cw.powerBonus', 0), 50) / 50; }
+function weaponPowerMul(f) { return 0.85 + 0.3 * Math.min(channelPower(f, 'weapons'), 50) / 50; }
 /* ---- ratings (step 7a): the same yardstick for both ships. ehp = damage it takes to destroy, dpt = expected damage per turn ---- */
 function rating(f) {
   const E = f.enemy, def = D.ENEMIES[f.enemyId];
@@ -333,7 +343,7 @@ function rating(f) {
   const foeAcc = Math.max(5, Math.min(100, (E.acc != null ? E.acc : def.accuracy) + stat(f, 'enemyAcc', 0) - dodgeChance(f))) / 100;
   const foeEhp = (E.hullMax || E.hull) + (E.screenMax || 0) * 0.67 + (E.armour || 0) * 10;
   let youDpt = 0;
-  Object.keys(f.weapons).forEach(sl => { const kin = !!wstat(f, sl, 'w.kinetic', 0), rt = kin ? 1.5 : lanceRecharge(f, sl); youDpt += wstat(f, sl, 'w.dmg', 0) * weaponPowerMul(f) * stat(f, 'dmgAll', 1) * hitChance(f, sl, kin) / 100 / rt; });
+  Object.keys(f.weapons).forEach(sl => { const kin = isTubes(f, sl), rt = kin ? reloadTurns(f, sl) * 0.75 : lanceRecharge(f, sl); youDpt += wstat(f, sl, 'w.dmg', 0) * weaponPowerMul(f) * hitChance(f, sl, kin) / 100 / rt; });
   const youEhp = f.ship.hullMax + 4 * ARC_CAP * stat(f, 'screenCap', 1) * 0.35;
   const foeDpt = foeAtk * foeAcc;
   return { you: { ehp: Math.round(youEhp), dpt: Math.round(youDpt * 10) / 10 }, foe: { ehp: Math.round(foeEhp), dpt: Math.round(foeDpt * 10) / 10 },
@@ -341,181 +351,162 @@ function rating(f) {
 }
 const MARK_SCREEN = 40;                // a marked screen array drops two pips on top of the hit. It used to drop the whole screen, which was worth more than the other four orders together
 const BLOW_MAX = 0.5;                  // no single blow takes more than half of a whole hull, whatever is offline (see takeHit)
-const SLUG = 0.45;                     // an empty launcher fires inert slugs at 45% damage, one at a time
-function isSlug(f, sl) { return f.ship.torpedoes < torpCost(f, sl) - 1e-9; }
-function torpCost(f, sl) { return Math.max(0.5, wstat(f, sl, 'w.cost', 1)); }
-function lanceRecharge(f, sl) {
-  const pwr = channelPower(f, 'weapons') + wstat(f, 'sec.coupling', 'cw.powerBonus', 0);
-  let t = pwr < 10 ? 3 : 2;   /* a steady rhythm at any routing; only a starved channel (under 10) slows it (step 7a) */
-  t += wstat(f, sl, 'w.recharge', 0);
-  const slowerGone = wstat(f, 'sec.coupling', 'cw.slowerGoneAt', 0);
-  if (!(slowerGone && channelPower(f, 'weapons') >= slowerGone)) t += wstat(f, 'sec.coupling', 'cw.slower', 0);
-  const cap = wstat(f, 'sec.coupling', 'cw.rechargeMax', 0); if (cap) t = Math.min(t, cap);
-  return Math.max(1, t);
-}
+/* turns between shots: a lance charges in 2 (a starved weapons channel slows it), a torpedo tube reloads one at a time */
+function lanceRecharge(f, sl) { return Math.max(1, (channelPower(f, 'weapons') < 10 ? 3 : 2) + wstat(f, sl, 'w.recharge', 0)); }
+function reloadTurns(f, sl) { return Math.max(1, wstat(f, sl, 'w.reload', 3)); }
 function hitChance(f, sl, kinetic) {
-  let acc = stat(f, 'accuracy', 0);
-  if (!partActive(f, 'sci.array') || acc < 55) acc = Math.max(acc, 55 + ((f.ship.drill || {}).accuracy || 0));   /* sensor array offline: fall back to hull-mounted targeting (a gunnery drill adds to it; it used to replace it) */
-  if (f.range === 'long') acc += stat(f, 'accLong', 0);
-  if (f.range === 'close') { const gone = stat(f, 'accCloseGoneAt', 0); if (!(gone && channelPower(f, 'sensors') >= gone)) acc += stat(f, 'accClose', 0); }
-  const dodging = f.enemy.dodge > 0;
-  if (dodging) acc += stat(f, 'accVsDodge', 0);
-  let dodge = f.enemy.dodge; if (kinetic && stat(f, 'noTorpDodge', 0)) dodge = 0; if (wstat(f, sl, 'w.noDodge', 0)) dodge = 0;
+  if (f.sure) return 100;
+  let acc = stat(f, 'accuracy', 0) - (wstat(f, sl, 'w.noDodge', 0) ? 0 : f.enemy.dodge);
   if (f.enemy.cloaked && !(f.enemy.scanned > 0)) acc -= 65;   /* a scan finds it */
-  return Math.max(5, Math.min(100, acc - dodge));
+  return Math.max(5, Math.min(100, acc));
 }
 function rangeMod(f, sl, kinetic) {
-  let m;
-  if (kinetic) m = f.range === 'close' ? 1.25 : f.range === 'long' ? 0.75 : 1;
-  else m = f.range === 'long' ? 1.25 : f.range === 'close' ? 0.75 : 1;
-  const pen = m < 1;
-  const debris = !kinetic && f.range === 'close' ? hazFx(f).closeEnergy || 1 : 1;
-  if (pen && (wstat(f, sl, 'w.noRange', 0) || (wstat(f, 'sec.coupling', 'cw.storedNoRange', 0) && f.weapons[sl].charge > 1))) m = 1;
-  else if (pen && wstat(f, sl, 'w.rangeHalf', 0)) m = 1 - (1 - m) / 2;
-  if (f.range === 'long') m += wstat(f, sl, 'w.longBonus', 0) / 100;
-  if (f.range === 'close') m += wstat(f, sl, 'w.closeBonus', 0) / 100;
-  return m * debris;
+  const flat = wstat(f, sl, 'w.flat', 0); if (flat) return flat;
+  if (wstat(f, sl, 'w.cloud', 0)) return f.range === 'close' ? 1.4 : f.range === 'long' ? 0.5 : 1;
+  const m = kinetic ? (f.range === 'close' ? 1.25 : f.range === 'long' ? 0.75 : 1) : f.range === 'long' ? 1.25 : f.range === 'close' ? 0.75 * (hazFx(f).closeEnergy || 1) : 1;
+  return wstat(f, sl, 'w.noRange', 0) ? Math.max(1, m) : m;
 }
-function resolveShot(f, sl, shotIx, evs, slug) {
-  const w = f.weapons[sl], E = f.enemy;
-  const kin = !!wstat(f, sl, 'w.kinetic', 0);
-  const first = f.shotsFired === 0;
-  const sure = first && stat(f, 'firstShotSure', 0) > 0;
-  const hit = sure || luck(f, 'you:' + sl, hitChance(f, sl, kin));
+function resolveShot(f, sl, evs, again) {
+  const w = f.weapons[sl], E = f.enemy, kin = isTubes(f, sl), W = (k, b) => wstat(f, sl, k, b);
+  let hit;
+  if (f.sure) { hit = true; f.sure = 0; evs.push(link(f, 'ghost', 2, 'Ghost: we slipped theirs, and this one can\'t miss', { slot: sl })); }
+  else hit = luck(f, 'you:' + sl, hitChance(f, sl, kin));
   f.shotsFired++; addXp(f, 'security', 1);
-  if (!hit) { evs.push(log(f, 'miss', { slot: sl, kin })); if (kin && !slug && wstat(f, sl, 'w.refundMiss', 0)) f.ship.torpedoes += torpCost(f, sl) / (wstat(f, sl, 'w.shots', 1)); return false; }
-  let raw = wstat(f, sl, 'w.dmg', 0) * weaponPowerMul(f) * stat(f, 'dmgAll', 1);
-  raw *= rangeMod(f, sl, kin) * foeMul(f, sl, kin) * (slug ? SLUG : 1);
-  if (!kin && w.held > 0 && wstat(f, sl, 'w.held', 0)) { raw *= 1 + wstat(f, sl, 'w.held', 0) / 100; evs.push(log(f, 'held', { slot: sl })); }
-  if (w.charge > 1 || (w.stored)) raw *= 1 + wstat(f, 'sec.coupling', 'cw.storedDmg', 0) / 100 * (w.charge > 1 ? 1 : 0);
-  let wp = 0;
-  if (E.mark) { wp = stat(f, 'weakPoint.dmg', 0); raw *= 1 + wp / 100; }
-  const ignoreScreen = (!kin && wstat(f, sl, 'w.firstIgnoreShield', 0) && !w.used.ignore && (w.used.ignore = 1)) ;
-  let toScreen = 0, hullRaw = raw, screenBefore = E.screen;
-  if (!ignoreScreen && E.screen > 0) {
-    const mult = kin ? (wstat(f, sl, 'w.pastScreens', 0) ? 1 : 0.5) : 1.5;
-    toScreen = Math.min(E.screen, raw * mult);
-    hullRaw = raw - toScreen / mult;
-    E.screen -= toScreen; E.took = (E.took || 0) + toScreen; if (toScreen > 0) E.struck = 1;
-    if (wstat(f, sl, 'w.stallRegen', 0)) E.stall = 1;
+  const raw = shotPower(f, sl);
+  if (!hit) {
+    evs.push(log(f, 'miss', { slot: sl, kin })); if (W('w.missArc', 0)) { evs.push(log(f, 'arc', { slot: sl })); backAt(f, raw * W('w.missArc', 0), 'arc'); settleFoe(f); }
+    if (W('w.again', 0) && !again) w.again = f.turn;   /* a seeker comes round again next turn */
+    return false; }
+  if (w.held > 0 && W('w.held', 0)) evs.push(log(f, 'held', { slot: sl }));
+  const thread = W('w.thread', 0) && !w.used.thread; if (thread) w.used.thread = 1;
+  let toScreen = 0, hullRaw = raw, arc = 0; const before = E.screen;
+  if (!thread && E.screen > 0) {
+    const mu = screenMul(f, sl, kin); toScreen = Math.min(E.screen, raw * mu); hullRaw = raw - toScreen / mu; E.screen -= toScreen; E.took = (E.took || 0) + toScreen; E.struck = 1;
+    arc = toScreen * W('w.arc', 0);
   }
-  let hullDmg = 0;
-  if (hullRaw > 0) {
-    const armourPips = kin ? E.armour - Math.floor(E.armour * wstat(f, sl, 'w.pierce', 0) / 100) : E.armour;
-    const tm = kin ? Math.min(1.5, 1 + 0.1 * armourPips) : (E.screen <= 0 ? Math.max(0.5, 1 - 0.08 * E.armour) : 1);   /* each armour pip blunts lances and feeds torpedoes (step 7b) */
-    hullDmg = hullRaw * tm * (1 - 0.05 * armourPips);
-    hullDmg = hurtFoe(f, hullDmg);
-  }
-  // heavy lance screen breaker (once per fight)
-  if (!kin && wstat(f, sl, 'w.breakScreen', 0) && E.screen > 0 && !w.used.brk && (w.used.brk = 1)) { toScreen += E.screen; E.screen = 0; }
-  const broke = screenBefore > 0 && E.screen <= 0;
-  if (broke) { E.down = Math.max(E.down, stat(f, 'enemyScreenDown', 0)); evs.push(log(f, 'screenBreak', {})); if (wstat(f, sl, 'w.doubleAfterBreak', 0)) w.bonus = 1; }
-  // weak point mark
+  let hullDmg = hurtFoe(f, Math.max(0, hullRaw) * hullMul(f, sl, kin) + arc);
+  if (W('w.breaker', 0) && E.screen > 0 && !w.used.brk) { w.used.brk = 1; toScreen += E.screen; E.screen = 0; }
   if (E.mark) {
     const m = E.mark; E.mark = null;
     if (m === 'screen') { E.screen = Math.max(0, E.screen - MARK_SCREEN); E.noRegen = 3; } else if (m === 'belt') E.armour = Math.max(0, E.armour - 2); else if (m === 'engine') E.speed = Math.round(E.speed * 0.6);
     evs.push(log(f, 'weakPoint', { part: m }));
   }
-  if (f.enemy.dodge > 0 && stat(f, 'wearDodge', 0)) E.dodge = Math.max(0, E.dodge - stat(f, 'wearDodge', 0));
-  f.partHits = f.partHits || {}; f.partHits[sl] = (f.partHits[sl] || 0) + 1;
-  evs.push(log(f, 'hit', { slot: sl, screen: Math.round(toScreen), hull: Math.round(hullDmg), kin, slug: slug ? 1 : undefined }));
+  if (before > 0 && E.screen <= 0) { evs.push(log(f, 'screenBreak', {})); if (W('w.holdDown', 0)) E.down = Math.max(E.down, W('w.holdDown', 0)); if (W('w.spoilRepair', 0)) E.spoil = 1; }
+  used(f, sl);
+  evs.push(log(f, 'hit', { slot: sl, screen: Math.round(toScreen), hull: Math.round(hullDmg), arc: arc ? Math.round(arc) : undefined, kin }));
+  /* what the hit leaves behind */
+  const hot = f.boosts.length && stat(f, 'chargeFire', 0);
+  if (!f.over && E.hull > 0) {
+    if (W('w.fan', 0) && burning(f)) { E.burn.turns++; evs.push(log(f, 'ignite', { turns: E.burn.turns, dmg: Math.round(E.burn.dmg), stacks: E.burn.stacks, fan: 1 })); }
+    if (W('w.burn', 0)) ignite(f, W('w.burn', 0), { stack: W('w.stack', 0) }); else if (W('w.kindle', 0) && !w.used.kindle) { w.used.kindle = 1; ignite(f, 3); }
+    if (hot) { ignite(f, 3, { hot: stat(f, 'fireHot', 0) }); used(f, 'reactor'); }
+    if (W('w.daze', 0)) E.dazed = 1;
+    if (W('w.blunt', 0)) E.blunt = Math.max(E.blunt || 0, W('w.blunt', 0));
+    if (W('w.shred', 0) && E.armour > 0) { E.armour--; evs.push(log(f, 'shred', { armour: E.armour })); }
+  }
+  if (!kin && linked(f, 'storm', 3)) { const g = mendArc(f, STORM_MEND); if (g) evs.push(link(f, 'storm', 3, 'Storm: the hit feeds our ' + ARC_NAME[g.arc] + ' shield', g)); }
   settleFoe(f);
   return true;
 }
-function fireOne(f, sl, opts, evs) {
-  const w = f.weapons[sl]; const kin = !!wstat(f, sl, 'w.kinetic', 0);
-  if (kin) {
-    let cost = torpCost(f, sl); let shots = Math.max(1, wstat(f, sl, 'w.shots', 1));
-    if (opts && opts.salvo && wstat(f, sl, 'w.salvo', 0)) { cost = 1.5; shots = 2; }
-    const slug = isSlug(f, sl); if (slug) shots = 1; else { if (f.ship.torpedoes < cost - 1e-9) { cost = torpCost(f, sl); shots = Math.max(1, wstat(f, sl, 'w.shots', 1)); } f.ship.torpedoes = Math.max(0, f.ship.torpedoes - cost); }
-    w.reload = 2;
-    for (let i = 0; i < shots && !f.over; i++) resolveShot(f, sl, i, evs, slug);
+const STORM_MEND = 8;
+function fireOne(f, sl, evs) {
+  const w = f.weapons[sl], T = w.tubes;
+  if (T) {
+    const n = wstat(f, sl, 'w.salvo', 0) ? T.n : 1; T.n -= n; if (!(T.reloadIn > 0)) T.reloadIn = reloadTurns(f, sl);
+    for (let i = 0; i < n && !f.over; i++) resolveShot(f, sl, evs);
   } else {
-    const free = wstat(f, sl, 'w.freeEvery', 0) && ((w.shots + 1) % wstat(f, sl, 'w.freeEvery', 0) === 0);
-    w.charge--; w.shots++;
-    resolveShot(f, sl, 0, evs);
-    if (w.bonus && !f.over) { w.bonus = 0; resolveShot(f, sl, 1, evs); }
-    const maxC = Math.max(1, wstat(f, 'sec.coupling', 'cw.stored', 1));
-    if (free) w.charge++;
-    else if (wstat(f, 'sec.coupling', 'cw.instantRecharge', 0) && once(f, 'instantRecharge')) { Object.keys(f.weapons).forEach(s => { if (!wstat(f, s, 'w.kinetic', 0)) { f.weapons[s].charge = maxC; f.weapons[s].cd = 0; } }); }
-    else if (w.cd <= 0) w.cd = lanceRecharge(f, sl);
+    w.charge--; w.cd = lanceRecharge(f, sl); resolveShot(f, sl, evs);
+    if (!f.over && !f.flags.stormFirst && linked(f, 'storm', 2)) { evs.push(link(f, 'storm', 2, 'Storm: the first lance shot fires twice', { slot: sl })); resolveShot(f, sl, evs); }
+    f.flags.stormFirst = 1;
   }
   w.held = 0; w.justFired = true;
 }
+/* everything that charges lances early */
+function chargeLances(f, n) { let k = 0; Object.keys(f.weapons).forEach(sl => { const w = f.weapons[sl]; if (w.tubes || !partActive(f, sl) || w.charge > 0) return; if (n >= 9) { w.charge = 1; w.cd = 0; k++; } else if (w.cd > 0) { w.cd = Math.max(0, w.cd - n); k++; } }); return k; }
 function legal(f) {
   if (f.over) return [];
   const out = [];
   Object.keys(f.weapons).forEach(sl => { if (weaponReady(f, sl)) out.push({ type: 'fire', slot: sl }); });
   out.push({ type: 'scan' }); out.push({ type: 'range', dir: -1 }); out.push({ type: 'range', dir: 1 }); out.push({ type: 'pass' }); out.push({ type: 'flee' });
-  if (Object.keys(f.ship.offline).some(s => f.ship.offline[s].frac < 1) && f.ship.salvage >= repairCost(f)) out.push({ type: 'repair' });
+  if (outParts(f).length && f.ship.salvage >= repairCost(f)) out.push({ type: 'repair', slot: outParts(f)[0] });
   ARCS.forEach(arc => { if (!(f.arcLock && f.arcLock.arc === arc)) out.push({ type: 'brace', arc }); });
   return out;
 }
-function repairCost(f) { return Math.max(1, Math.round(stat(f, 'repairCost', 3))); }
+/* what is knocked out, the one worth mending first in front: weapons, then the parts a fight leans on */
+const MEND_ORDER = ['w1', 'w2', 'w3', 'w4', 'plating', 'sensors', 'shields', 'thrusters', 'reactor', 'drive', 'sickbay', 'bay'];
+function outParts(f) { return MEND_ORDER.filter(sl => f.ship.offline[sl]); }
+function repairCost(f) { return Math.max(1, Math.round(stat(f, 'repairCost', 1))); }
 function check(f, a) {            // why an action cannot be picked, or null
   switch (a.type) {
-    case 'fire': return weaponReady(f, a.slot) ? null : 'weapon not ready';
-    case 'alpha': return orderOk(f, 'security', 'alpha') ? null : 'alpha strike unavailable';
+    case 'fire': return { none: 'no weapon there', out: 'that weapon is knocked out', empty: 'both tubes are empty', charging: 'still charging' }[weaponWait(f, a.slot)] || null;
+    case 'alpha': return !orderOk(f, 'security', 'alpha') ? 'alpha strike unavailable' : Object.keys(f.weapons).some(sl => weaponReady(f, sl)) ? null : 'nothing is loaded';
     case 'scan': case 'pass': case 'flee': return null;
     case 'range': { const ni = Math.max(0, Math.min(2, rangeIdx(f.range) + a.dir)); return RANGES[ni] === f.range ? 'at limit' : null; }
-    case 'repair': { const sl = Object.keys(f.ship.offline).find(s => f.ship.offline[s].frac < 1); return (!sl || f.ship.salvage < repairCost(f)) ? 'cannot repair' : null; }
+    case 'repair': return !outParts(f).length ? 'nothing is knocked out' : a.slot && !f.ship.offline[a.slot] ? 'that part is working' : f.ship.salvage < repairCost(f) ? 'not enough salvage' : null;
     case 'brace': return BRACE_ARCS.indexOf(a.arc) < 0 ? 'choose an arc to brace' : f.arcLock && f.arcLock.arc === a.arc ? 'that arc is locked' : null;
   }
   return 'unknown action';
 }
 function doPlayer(f, a, evs) {
   switch (a.type) {
-    case 'fire': fireOne(f, a.slot, a, evs); break;
+    case 'fire': fireOne(f, a.slot, evs); break;
     case 'alpha':
       useOrder(f, 'alpha'); evs.push(log(f, 'order', { name: 'alpha' })); addXp(f, 'security', 2);
-      Object.keys(f.weapons).forEach(sl => { if (weaponReady(f, sl) && !f.over) fireOne(f, sl, {}, evs); });
+      Object.keys(f.weapons).forEach(sl => { if (weaponReady(f, sl) && !f.over) fireOne(f, sl, evs); });
       break;
     case 'scan':
       f.enemy.scanned = Math.max(2, stat(f, 'scanTurns', 2) + (channelPower(f, 'sensors') >= 30 ? 1 : 0) - (f.enemy.scanCut || 0));
-      addXp(f, 'science', 1); evs.push(log(f, 'scan', { intent: f.enemy.intent })); break;
+      addXp(f, 'science', 1); evs.push(log(f, 'scan', { intent: f.enemy.intent })); used(f, 'sensors');
+      { const strip = Math.min(f.enemy.screen, stat(f, 'scanStrip', 0)); if (strip > 0) { f.enemy.screen -= strip; f.enemy.struck = 1; f.enemy.took = (f.enemy.took || 0) + strip; evs.push(log(f, 'back', { by: 'static', screen: Math.round(strip), hull: 0 })); if (f.enemy.screen <= 0) evs.push(log(f, 'screenBreak', {})); } }
+      { const n = stat(f, 'scanMend', 0), g = n && mendArc(f, n); if (g) evs.push(log(f, 'mend', Object.assign({ by: 'feedback' }, g))); } break;
     case 'range': {
       const ni = Math.max(0, Math.min(2, rangeIdx(f.range) + a.dir));
-      f.range = RANGES[ni]; addXp(f, 'operations', 1); evs.push(log(f, 'range', { range: f.range }));
+      f.range = RANGES[ni]; f.movedAt = f.turn; addXp(f, 'operations', 1); evs.push(log(f, 'range', { range: f.range })); used(f, 'thrusters'); used(f, 'drive');
+      if (stat(f, 'moveDodge', 0)) f.slip = stat(f, 'moveDodge', 0);
+      if (stat(f, 'wake', 0) && (a.dir < 0 || stat(f, 'wakeIn', 0))) { ignite(f, 3); if (stat(f, 'wakeFirst', 0)) f.wakeAt = f.turn; }
       if (a.dir < 0 && f.arcLock) { evs.push(special(f, 'lockBroken', 'Opening the range breaks the lock on your ' + ARC_NAME[f.arcLock.arc] + ' arc', { arc: f.arcLock.arc })); f.arcLock = null; }
       break; }
     case 'repair': {
-      const sl = Object.keys(f.ship.offline).find(s => f.ship.offline[s].frac < 1), c = repairCost(f);
-      f.ship.salvage -= c; delete f.ship.offline[sl]; addXp(f, 'medical', 1); evs.push(log(f, 'repair', { slot: sl })); break; }
+      const sl = a.slot || outParts(f)[0], c = repairCost(f);
+      f.ship.salvage -= c; addXp(f, 'medical', 1); evs.push(log(f, 'repair', { slot: sl })); restorePart(f, sl, 'repair'); used(f, 'sickbay'); break; }
     case 'flee': {
-      const ch = Math.min(95, 40 + stat(f, 'retreat', 0) + channelPower(f, 'propulsion') * 0.5);
-      if ((stat(f, 'sureRetreat', 0) && once(f, 'sureRetreat')) || roll(f, ch)) { f.over = 'fled'; evs.push(log(f, 'fled', {})); } else evs.push(log(f, 'fleeFailed', {}));
+      const ch = Math.min(95, 40 + channelPower(f, 'propulsion') * 0.5);
+      if (roll(f, ch)) { f.over = 'fled'; evs.push(log(f, 'fled', {})); } else evs.push(log(f, 'fleeFailed', {}));
       addXp(f, 'operations', 1); break; }
-    case 'brace': f.brace = { arc: a.arc }; addXp(f, 'engineering', 1); evs.push(log(f, 'brace', { arc: a.arc })); break;
-    case 'pass': evs.push(log(f, 'pass', {})); break;
+    case 'brace': f.brace = { arc: a.arc, also: stat(f, 'braceWide', 0) ? OPPOSITE[a.arc] : null };
+      Object.keys(f.weapons).forEach(sl => { const w = f.weapons[sl]; if (wstat(f, sl, 'w.braceCharge', 0) && w.cd > 0) w.cd--; }); addXp(f, 'engineering', 1); evs.push(log(f, 'brace', { arc: a.arc })); break;
+    case 'pass': f.heldAt = f.turn; if (stat(f, 'anchorBrace', 0)) f.dug = 1; evs.push(log(f, 'pass', {})); break;
   }
 }
+/* seekers that missed last turn arrive now, at no cost */
+function comeRound(f, evs) { Object.keys(f.weapons).forEach(sl => { const w = f.weapons[sl]; if (w.again == null || f.over) return; if (w.again < f.turn) { w.again = null; evs.push(log(f, 'again', { slot: sl })); resolveShot(f, sl, evs, true); } }); }
+const OPPOSITE = { fore: 'aft', aft: 'fore', port: 'stbd', stbd: 'port' };
 function act(f, a) {              // pick your action; the enemy's hidden pick resolves with it
   if (f.over) return { ok: false, why: 'fight over', events: [] };
   if (f.acted) return { ok: false, why: 'already acted', events: [] };
   const why = check(f, a); if (why) return { ok: false, why, events: [] };
   const evs = [];
   if (a.type === 'range' && stat(f, 'freeRangeChange', 0) && once(f, 'freeRange')) { doPlayer(f, a, evs); return { ok: true, free: true, events: evs }; }   // a free range change does not use the turn
-  f.acted = true;
+  f.acted = true; f.set = (a.type === 'pass' || a.type === 'brace') && stat(f, 'anchor', 0) > 0;
   const E = f.enemy, pp = movePri(f, a), ps = playerSpeed(f), es = E.speed;
   const youFirst = pp > 0 || !!(E.intent && E.intent.slow) || ps >= es;
   log(f, 'first', { who: youFirst ? 'you' : 'enemy', pick: a.type });
   const seq = youFirst ? ['you', 'enemy'] : ['enemy', 'you'];
-  seq.forEach(side => { if (f.over) return; if (side === 'you') doPlayer(f, a, evs); else enemyTurn(f); });
+  seq.forEach(side => { if (f.over) return; if (side === 'you') { comeRound(f, evs); if (!f.over) doPlayer(f, a, evs); } else enemyTurn(f); });
+  if (!f.over) burnTurn(f);
   if (!f.over) hazardTurn(f);
-  if (!f.over) { f.brace = null; rollIntent(f); playerTurnStart(f); if (f.turn === STRAIN_AT) special(f, 'strain', 'Both ships are running hot: no shield or screen comes back now, and every hit lands harder'); }
+  if (!f.over) { f.brace = null; f.dug = 0; f.set = false; rollIntent(f); playerTurnStart(f); if (f.turn === STRAIN_AT) special(f, 'strain', 'Both ships are running hot: no shield or screen comes back now, and every hit lands harder'); }
   return { ok: true, events: evs };
 }
 
 /* ---------- orders (free, once per fight unless a perk says otherwise) ---------- */
 function orderUses(f, name) { return 1 + stat(f, 'order.uses.' + name, 0) + (name === 'reroute' && f.flags && f.flags.fastRR ? 1 : 0); }   /* 'reroute' is the Overcharge order */
 function orderCd(f, name, dept) {
-  let cd = name === 'reroute' ? stat(f, 'reroute.cd', 0) : 2;
-  if (name === 'reroute' && stat(f, 'reroute.cdHalf', 0)) cd = Math.ceil(cd / 2);
-  cd += stat(f, 'orderCd', 0); return Math.max(0, cd);
+  return name === 'reroute' ? stat(f, 'reroute.cd', 0) : 2;
 }
 function orderOk(f, dept, name) {
   const o = f.officers[dept]; if (!o || !o.alive || f.over) return false;
-  if (name === 'reroute' && stat(f, 'reroute.boost', 0) <= 0) return false;      // a destroyed reactor cannot reroute
+  if (name === 'reroute' && !partActive(f, 'reactor')) return false;      // no reactor, no Overcharge
   const st = f.orders[name]; if (!st) return false;
   if (st.uses >= orderUses(f, name)) return false;
   if (st.cd > 0) return false;
@@ -523,8 +514,7 @@ function orderOk(f, dept, name) {
 }
 function useOrder(f, name) {
   const st = f.orders[name]; st.uses++;
-  const free = (name !== 'reroute' || true) && stat(f, 'freeOrderOnce', 0) && once(f, 'freeOrderOnce');
-  st.cd = free ? 0 : orderCd(f, name);
+  st.cd = orderCd(f, name);
 }
 function order(f, name, args) {
   args = args || {}; const dept = Object.keys(ORDERS).find(d => ORDERS[d] === name);
@@ -534,10 +524,7 @@ function order(f, name, args) {
   const evs = [];
   if (name === 'reroute') {
     const ch = args.channel; if (D.CHANNELS.indexOf(ch) < 0) return { ok: false, why: 'channel needed' };
-    const boost = stat(f, 'reroute.boost', 0); const turns = stat(f, 'reroute.turns', 0) + stat(f, 'rerouteTurns', 0);
-    if (stat(f, 'reroute.split', 0) && args.channel2) { f.boosts.push({ ch, v: boost / 2, turns }); f.boosts.push({ ch: args.channel2, v: boost / 2, turns }); }
-    else f.boosts.push({ ch, v: boost, turns });
-    if (stat(f, 'reroute.freeFirst', 0) && f.turn <= 1) f.orders.reroute.cd = 0;
+    f.boosts.push({ ch, v: stat(f, 'reroute.boost', 0), turns: stat(f, 'reroute.turns', 0) }); used(f, 'reactor');
     addXp(f, 'engineering', 2);
   } else if (name === 'dodge') { f.flags.dodgeOrder = true; addXp(f, 'operations', 2); }
   else if (name === 'weakpoint') {
@@ -545,8 +532,7 @@ function order(f, name, args) {
     f.enemy.mark = args.part; addXp(f, 'science', 2);
   } else if (name === 'triage') {
     f.protectedCasualty = true; addXp(f, 'medical', 2);
-    const sl = Object.keys(f.ship.offline).find(s => f.ship.offline[s].frac < 0.5);
-    if (sl) f.ship.offline[sl].frac = 0.5;
+    const sl = outParts(f)[0]; if (sl) { restorePart(f, sl, 'triage'); used(f, 'sickbay'); }
   }
   useOrder(f, name); evs.push(log(f, 'order', { name }));
   return { ok: true, events: evs };
@@ -556,10 +542,8 @@ function order(f, name, args) {
 function enemyTurn(f) {
   const E = f.enemy, def = D.ENEMIES[f.enemyId], intent = E.intent;
   // enemy screen regen
-  if (E.down > 0) E.down--;
-  else if (E.noRegen > 0) E.noRegen--;
-  else if (E.stall > 0) E.stall--;
-  else if (E.screen > 0 && E.screen < E.screenMax && !E.struck && strain(f) <= 0) E.screen = Math.min(E.screenMax, E.screen + PIP * 0.5 * stat(f, 'enemyRegen', 1));
+  if (E.noRegen > 0) E.noRegen--;
+  else if (E.screen > 0 && E.screen < E.screenMax && !E.struck && strain(f) <= 0 && !(burning(f) && linked(f, 'ember', 3))) E.screen = Math.min(E.screenMax, E.screen + PIP * 0.5);
   E.struck = 0;   /* screens only regenerate on a turn they were not struck, and a broken screen stays down until repaired (step 7a) */
   E.acted = 1;
   if (intent.id === 'ambush') { const seen = E.scanned > 0; E.cloaked = 0; special(f, 'decloak', seen ? 'It drops the veil, but we were watching. The strike comes in weak' : 'It drops the veil', { seen: seen ? 1 : 0 }); }
@@ -567,32 +551,34 @@ function enemyTurn(f) {
   const sp = SPECIAL[intent.id];
   if (sp) sp(f, E, intent, def);
   else if (intent.atk) enemyAttack(f, def.attacks.find(a => a.id === intent.atk), intent.arc, (D.INTENTS[intent.id] || {}).mul);
-  else if (intent.id === 'close') f.range = RANGES[Math.min(2, rangeIdx(f.range) + 1)];
-  else if (intent.id === 'open') f.range = RANGES[Math.max(0, rangeIdx(f.range) - 1)];
-  else if (intent.id === 'repair') { E.screen = Math.min(E.screenMax, E.screen + PIP); E.repaired++; }
+  else if (intent.id === 'close' || intent.id === 'open') { if (!anchored(f)) f.range = RANGES[Math.max(0, Math.min(2, rangeIdx(f.range) + (intent.id === 'close' ? 1 : -1)))]; }
+  else if (intent.id === 'repair') { E.repaired++; if (!heldBack(f, 'raise its screen')) E.screen = Math.min(E.screenMax, E.screen + PIP); }
+  if (E.down > 0) E.down--;
 }
+/* Anchor Thrusters: on a turn we hold or brace, nothing moves the range */
+function anchored(f) { if (!f.set) return false; log(f, 'anchored', { text: 'We are dug in. The range stays where it is' }); used(f, 'thrusters'); return true; }
 /* the moves that are more than a shot */
 const SPECIAL = {
-  grapple(f, E) { f.range = RANGES[Math.min(2, rangeIdx(f.range) + 1)]; E.line = { arc: pick(f, ARCS), at: rangeIdx(f.range) }; special(f, 'grapple', 'A grapple bites. It pulls itself in to ' + f.range + ' range', { arc: E.line.arc, range: f.range }); },
+  grapple(f, E) { if (anchored(f)) { E.queue = null; return; } f.range = RANGES[Math.min(2, rangeIdx(f.range) + 1)]; E.line = { arc: pick(f, ARCS), at: rangeIdx(f.range) }; special(f, 'grapple', 'A grapple bites. It pulls itself in to ' + f.range + ' range', { arc: E.line.arc, range: f.range }); },
   board(f, E, it) {
     const line = E.line || { at: 2 }; E.line = null;
     if (rangeIdx(f.range) < line.at) { special(f, 'boardSnapped', 'The line snaps. Nobody gets across', { arc: it.arc }); return; }
-    if (f.brace && f.brace.arc === it.arc) { special(f, 'boardHeld', 'Braced and waiting. The boarders are thrown back', { arc: it.arc }); return; }
+    if (bracedAt(f, it.arc)) { special(f, 'boardHeld', 'Braced and waiting. The boarders are thrown back', { arc: it.arc }); return; }
     if (f.flags.dodgeOrder) { f.flags.dodgeOrder = false; special(f, 'boardSnapped', 'We roll out from under them. Nobody gets across', { arc: it.arc }); return; }
     special(f, 'board', 'Boarders are through on the ' + ARC_NAME[it.arc] + ' side', { arc: it.arc });
     const hurt = Object.keys(D.DEPT).filter(d => f.officers[d].alive && f.orders[ORDERS[d]].uses < orderUses(f, ORDERS[d]) && !f.orders[ORDERS[d]].cd);
-    if (hurt.length && rnd(f) < 0.5) { const d = pick(f, hurt); f.orders[ORDERS[d]].cd = 4; special(f, 'injured', { engineering: 'The engineering', operations: 'The operations', science: 'The science', security: 'The security', medical: 'The medical' }[d] + ' officer is hurt. No order from them for three turns', { dept: d }); }
+    if (hurt.length && rnd(f) < 0.5 * stat(f, 'officerHurt', 1)) { const d = pick(f, hurt); f.orders[ORDERS[d]].cd = 4; special(f, 'injured', { engineering: 'The engineering', operations: 'The operations', science: 'The science', security: 'The security', medical: 'The medical' }[d] + ' officer is hurt. No order from them for three turns', { dept: d }); }
     else knockPart(f);
   },
   cloak(f, E) { E.cloaked = 1; special(f, 'cloak', 'It cloaks. Most shots will miss until it strikes'); },
   ambush(f, E, it, def) { enemyAttack(f, def.attacks.find(a => a.id === it.atk), it.arc, E.scanned > 0 ? 0.6 : 1); },
   lock(f, E, it) { if (f.range === 'long') { special(f, 'lockMissed', 'The lock falls short at this range', { arc: it.arc }); return; } f.arcLock = { arc: it.arc, turns: 3 }; special(f, 'lock', 'Your ' + ARC_NAME[it.arc] + ' arc is locked for two turns: no brace, no regeneration. Open the range to break it', { arc: it.arc }); },
-  rebuild(f, E) { const n = Math.min(2, E.dronesMax - E.drones); E.repaired++; E.drones += n; E.hull = Math.min(E.hullMax, Math.round(E.hull + E.hullMax * n / E.dronesMax)); special(f, 'rebuild', 'The swarm cuts ' + n + ' new drone' + (n === 1 ? '' : 's') + ': ' + E.drones + ' now', { n: E.drones }); },
+  rebuild(f, E) { if (burning(f) && linked(f, 'ember', 3)) { E.repaired++; heldBack(f, 'cut new drones'); return; } const n = Math.min(2, E.dronesMax - E.drones); E.repaired++; E.drones += n; E.hull = Math.min(E.hullMax, Math.round(E.hull + E.hullMax * n / E.dronesMax)); special(f, 'rebuild', 'The swarm cuts ' + n + ' new drone' + (n === 1 ? '' : 's') + ': ' + E.drones + ' now', { n: E.drones }); },
   swarm(f, E, it, def) { enemyAttack(f, def.attacks.find(a => a.id === it.atk), it.arc, E.drones / E.dronesMax); },
   shutters() { },
   reform() { },
   charge(f) { special(f, 'charge', 'His drive light builds. The next shot is the big one'); },
-  relay(f, E) { const g = sigDef(f) || { stop: 30 }; if ((E.took || 0) >= g.stop) { special(f, 'relayFailed', 'The relay blows out. Its screen stays where it is'); return; } const was = E.screen; E.down = E.noRegen = 0; E.screen = E.screenMax; special(f, 'relay', 'The relay fires and its screen is back to full', { d: { es: Math.round(was - E.screen) } }); }
+  relay(f, E) { const g = sigDef(f) || { stop: 30 }; if ((E.took || 0) >= g.stop) { special(f, 'relayFailed', 'The relay blows out. Its screen stays where it is'); return; } if (heldBack(f, 'fire its relay')) return; const was = E.screen; E.noRegen = 0; E.screen = E.screenMax; special(f, 'relay', 'The relay fires and its screen is back to full', { d: { es: Math.round(was - E.screen) } }); }
 };
 /* the sector's hazard, at the end of the round */
 function hazardTurn(f) {
@@ -604,8 +590,8 @@ function hazardTurn(f) {
     const nx = T.turns.find(t => t > f.turn); f.turret = nx ? { turn: nx, arc: pick(f, ARCS) } : null;
   }
   if (!f.over && f.shear && f.turn >= f.shear.turn) {
-    const i = Math.max(0, Math.min(2, rangeIdx(f.range) + f.shear.dir)), moved = RANGES[i] !== f.range; f.range = RANGES[i];
-    special(f, 'shear', moved ? 'The shear drags both ships to ' + f.range + ' range' : 'The shear pulls, and both ships hold at ' + f.range + ' range', { range: f.range });
+    const i = f.set ? rangeIdx(f.range) : Math.max(0, Math.min(2, rangeIdx(f.range) + f.shear.dir)), moved = RANGES[i] !== f.range; f.range = RANGES[i];
+    if (f.set) anchored(f); else special(f, 'shear', moved ? 'The shear drags both ships to ' + f.range + ' range' : 'The shear pulls, and both ships hold at ' + f.range + ' range', { range: f.range });
     if (moved && f.shear.dir < 0 && f.arcLock) { special(f, 'lockBroken', 'The pull breaks the lock on your ' + ARC_NAME[f.arcLock.arc] + ' arc', { arc: f.arcLock.arc }); f.arcLock = null; }
     f.shear = { turn: f.turn + hx.shear, dir: f.range === 'close' ? -1 : f.range === 'long' ? 1 : -f.shear.dir };
   }
@@ -617,107 +603,104 @@ function hazardNext(f) {
   return null;
 }
 function dodgeChance(f) {
-  let d = stat(f, 'dodge', 0) + channelPower(f, 'propulsion') * 0.25 * stat(f, 'propEff', 1);
-  const cap = ceiling(f, 'propulsion') * 0.5; d = Math.min(d, cap);
-  if (stat(f, 'dodgeNotLong', 0) > 0 && f.range === 'long') d = 0;
-  return Math.max(0, d);
+  let d = stat(f, 'dodge', 0) + channelPower(f, 'propulsion') * 0.25;
+  return Math.max(0, Math.min(d, 30));
 }
 function enemyAttack(f, atk, arc, mul) {
-  if (stat(f, 'cancelVolley', 0) && once(f, 'cancelVolley')) { log(f, 'volleyCancelled', {}); return; }
-  // jammer / accuracy
-  let acc = (f.enemy.acc != null ? f.enemy.acc : D.ENEMIES[f.enemyId].accuracy) + stat(f, 'enemyAcc', 0);
-  if (f.range === 'close') acc += stat(f, 'enemyAccClose', 0); else if (f.range === 'standard') acc += stat(f, 'enemyAccStd', 0); else acc += stat(f, 'enemyAccLong', 0);
-  if (stat(f, 'firstEnemyMiss', 0) && once(f, 'firstEnemyMiss')) { log(f, 'enemyMiss', { why: 'decoy' }); return; }
-  // dodge
+  const E = f.enemy, kin = atk.kind === 'kinetic', slipped = by => { log(f, 'dodge', { by }); addXp(f, 'operations', 1); used(f, 'thrusters'); if (linked(f, 'ghost', 2)) f.sure = 1; };
+  let acc = (E.acc != null ? E.acc : D.ENEMIES[f.enemyId].accuracy) + stat(f, 'enemyAcc', 0) - (E.dazed ? DAZE : 0); const blunt = 1 - (E.blunt || 0);
+  if (E.dazed) log(f, 'dazed', {}); if (E.blunt) log(f, 'blunted', { by: Math.round(E.blunt * 100) }); E.dazed = 0; E.blunt = 0;
+  const dec = stat(f, 'decoy', 0);
+  if (dec && (once(f, 'decoy1') || (dec > 1 && f.ship.hull < f.ship.hullMax / 2 && once(f, 'decoy2')))) { log(f, 'enemyMiss', { why: 'decoy' }); used(f, 'sensors'); if (stat(f, 'decoyDaze', 0)) E.dazed = 1; if (linked(f, 'ghost', 2)) f.sure = 1; return; }
+  if (f.slip && (!kin || f.slip > 1)) { f.slip = 0; slipped('slip'); return; }
   let dodged = false;
-  if (f.flags.dodgeOrder) { f.flags.dodgeOrder = false; if (stat(f, 'sureDodge', 0) && once(f, 'sureDodge')) dodged = true; else dodged = luck(f, 'dodge', Math.min(95, dodgeChance(f) + 30 + (f.brace ? 10 : 0))); }
+  if (f.flags.dodgeOrder) { f.flags.dodgeOrder = false; dodged = stat(f, 'sureDodge', 0) > 0 || luck(f, 'dodge', Math.min(95, dodgeChance(f) + 30 + (f.brace ? 10 : 0))); }
   else dodged = luck(f, 'dodge', dodgeChance(f) + (f.brace ? 10 : 0));
-  if (!dodged && !luck(f, 'foe', Math.min(100, acc))) dodged = 'miss';
-  if (dodged) {
-    log(f, dodged === 'miss' ? 'enemyMiss' : 'dodge', {});
-    if (dodged !== 'miss') { addXp(f, 'operations', 1); const cut = stat(f, 'dodgeCut', 0); if (cut) f.nextHit = 1 - cut / 100; }
-    return;
-  }
-  const kin = atk.kind === 'kinetic';
+  if (dodged) { slipped('dodge'); return; }
+  if (!luck(f, 'foe', Math.min(100, acc))) { log(f, 'enemyMiss', {}); return; }
   const g = sigDef(f), long = g && g.longMul && !kin && f.range === 'long' ? g.longMul : 1;
-  let dmg = atk.dmg * f.dmgScale * f.nextHit * (mul || 1) * long * strainMul(f) * (!kin && f.range === 'close' ? hazFx(f).closeEnergy || 1 : 1); f.nextHit = 1;
-  takeHit(f, dmg, kin, arc);
+  takeHit(f, atk.dmg * f.dmgScale * (mul || 1) * long * blunt * strainMul(f) * (!kin && f.range === 'close' ? hazFx(f).closeEnergy || 1 : 1), kin, arc);
 }
-/* a blow lands on one of our arcs, whoever threw it. A hazard never takes the last of the hull */
+const DAZE = 40, ANCHOR = 0.15, BRACE_MEND = 8, THROW_BACK = 0.45;
+const bracedAt = (f, arc) => !!f.brace && (f.brace.arc === arc || f.brace.also === arc);
+/* a blow lands on one of our arcs, whoever threw it. src: a hazard, which never takes the last of the hull */
 function takeHit(f, dmg, kin, arc, src) {
-  const res = kin ? stat(f, 'kinRes', 0) + (channelPower(f, 'propulsion') >= 30 ? stat(f, 'kinResIfProp30', 0) : 0) : stat(f, 'enRes', 0);
-  dmg *= 1 - Math.min(0.75, res);
-  if (f.brace && f.brace.arc === arc) { dmg *= 1 - braceCut(f); log(f, 'braced', { arc }); }
-  if (stat(f, 'firstHitCut', 0) && once(f, 'firstHitCut')) dmg *= 1 - stat(f, 'firstHitCut', 0) / 100;
+  const walls = stat(f, 'wall', 0);
+  if (walls && (once(f, 'wall1') || (walls > 1 && f.ship.hull < f.ship.hullMax / 2 && once(f, 'wall2')))) { log(f, 'walled', { arc }); used(f, 'shields'); return; }
+  const thrown = dmg, braced = bracedAt(f, arc);
+  dmg *= 1 - Math.min(0.75, stat(f, kin ? 'kinRes' : 'enRes', 0));
+  if (f.set) dmg *= 1 - ANCHOR;
+  if (braced) { dmg *= 1 - braceCut(f); log(f, 'braced', { arc }); } else if (f.dug) dmg *= 1 - stat(f, 'anchorBrace', 0);
   f.hitsTaken++;
-  // reflection (placeholder: damage back onto the enemy hull)
-  const refl = (kin ? stat(f, 'reflectKin', 0) : stat(f, 'reflectEn', 0)); if (refl && !src) hurtFoe(f, dmg * refl / 100);
-  const cap = ARC_CAP * stat(f, 'screenCap', 1);
-  const before = f.arcs[arc], full = before >= cap - 0.01;
-  if (full && !kin && !src && stat(f, 'reflectFull', 0) && once(f, 'reflectFull')) hurtFoe(f, dmg * stat(f, 'reflectFull', 0) / 100);
-  let absorbed = Math.min(f.arcs[arc], dmg), overflow = dmg - absorbed;
-  if (stat(f, 'absorbFirstHit', 0) && once(f, 'absorbFirstHit')) { absorbed = dmg; overflow = 0; }
-  if (overflow > 0 && before > 0 && stat(f, 'negateBreak', 0) && once(f, 'negateBreak')) { log(f, 'negated', { arc }); settleFoe(f); return; }
+  const cap = arcCap(f), before = f.arcs[arc], absorbed = Math.min(before, dmg), overflow = dmg - absorbed;
   f.arcs[arc] = Math.max(0, before - absorbed);
-  if (before > 0 && f.arcs[arc] <= 0) { f.arcBroken = f.arcBroken || {}; f.arcBroken[arc] = Math.max(0, stat(f, 'breakRegenTurns', 0) - 1); if (stat(f, 'screenBreakReturn', 0)) f.arcs[arc] = cap * stat(f, 'screenBreakReturn', 0) / 100; if (stat(f, 'screenRestoreOnce', 0) && once(f, 'screenRestoreOnce')) f.arcs[arc] = cap * stat(f, 'screenRestoreOnce', 0) / 100; log(f, 'arcBreak', { arc }); }
-  if (overflow > 0 && stat(f, 'overflowCut', 0)) overflow *= 1 - stat(f, 'overflowCut', 0) / 100;
+  if (absorbed > 0) { used(f, 'shields'); if (stat(f, 'hitCharge', 0) && chargeLances(f, 1)) log(f, 'charged', { by: 'storm' }); }
+  const mark = cap * stat(f, 'breakEarly', 0), broke = before > 0 && f.arcs[arc] <= 0;
+  if (broke) { log(f, 'arcBreak', { arc }); if (stat(f, 'breakReturn', 0)) f.arcs[arc] = cap * stat(f, 'breakReturn', 0); }
+  if (stat(f, 'breakCharge', 0) && (mark ? before > mark && before - absorbed <= mark : broke)) { log(f, 'charged', { by: 'surge', all: 1, n: chargeLances(f, 9) }); used(f, 'reactor'); if (stat(f, 'breakShock', 0)) backAt(f, stat(f, 'breakShock', 0), 'surge'); }
   if (absorbed >= dmg - 0.01) addXp(f, 'engineering', 1);
   let hullDmg = overflow * (1 - Math.min(0.8, stat(f, 'armour', 0) / 100));
-  const shrug = stat(f, 'hullShrug', 0); if (shrug && hullDmg < dmg * shrug / 100) hullDmg = 0;
-  hullDmg = Math.min(hullDmg, f.ship.hullMax * BLOW_MAX);   /* with plating and grid both knocked out Kael's full broadside reached 119 of 200: that is a coin toss, not a fight */
+  if (hullDmg < stat(f, 'shrug', 0)) hullDmg = 0;
+  hullDmg = Math.min(hullDmg, f.ship.hullMax * (stat(f, 'hitCap', 0) || BLOW_MAX));
   if (src) hullDmg = Math.min(hullDmg, Math.max(0, f.ship.hull - 1));
   f.ship.hull = Math.max(0, f.ship.hull - hullDmg);
   log(f, 'hitTaken', { arc, dmg: Math.round(dmg), screen: Math.round(absorbed), hull: Math.round(hullDmg), src });
+  if (hullDmg > 0) used(f, 'plating');
+  if (f.ship.hull <= 0) { f.over = 'lost'; log(f, 'lost', {}); return; }
+  /* what comes of it */
+  if (!src) {
+    if (hullDmg > 0 && stat(f, 'slag', 0)) backAt(f, hullDmg * stat(f, 'slag', 0), 'slag', true);
+    if (kin && stat(f, 'broadsideBack', 0)) backAt(f, thrown * stat(f, 'broadsideBack', 0), 'plating');
+    if (braced && linked(f, 'bulwark', 2)) { const n = mendHull(f, BRACE_MEND, 'bulwark'); if (n > 0) link(f, 'bulwark', 2, 'Bulwark: braced and mending', { hull: Math.round(n) }); }
+    if (braced && linked(f, 'bulwark', 3)) { link(f, 'bulwark', 3, 'Bulwark: the hit goes straight back at them'); backAt(f, thrown * THROW_BACK, 'bulwark'); }
+  }
   if (hullDmg > 0) knockOffline(f);
-  if (f.ship.hull <= 0) { f.over = 'lost'; log(f, 'lost', {}); }
-  settleFoe(f);   /* reflected fire can finish it, or push it into its next phase */
+  settleFoe(f);   /* what we threw back can finish it, or push it into its next phase */
 }
-function knockOffline(f) {
-  if (roll(f, 25 * stat(f, 'offlineChance', 1))) knockPart(f);
-}
+const KNOCK = 16;   /* percent, each time a hit reaches the hull. It was 25 with 23 slots: with 12, each loss costs about twice as much */
+function knockOffline(f) { if (roll(f, KNOCK * stat(f, 'offlineChance', 1))) knockPart(f); }
+/* the parts that a hit may take. Never a second weapon while one is out, and never the last one that works */
+function canLose(ship) { const guns = Object.keys(ship.fitted).filter(isGun), out = guns.some(s => ship.offline[s]); return Object.keys(ship.fitted).filter(s => !ship.offline[s] && !(isGun(s) && (out || guns.length < 2))); }
 function knockPart(f) {
-  const guns = Object.keys(f.weapons).filter(s => partActive(f, s));   /* the last working weapon always holds */
-  const cands = Object.keys(f.ship.fitted).filter(s => partActive(f, s) || f.ship.offline[s]);
-  const online = cands.filter(s => (!f.ship.offline[s] || f.ship.offline[s].frac > 0) && !(guns.length === 1 && guns[0] === s));
-  if (!online.length) return;
-  const sl = pick(f, online); const already = !!f.ship.offline[sl];
-  if (stat(f, 'partSurvive', 0) && once(f, 'partSurvive')) { log(f, 'partSurvived', { slot: sl }); return; }
-  f.offlineCount++;
-  f.ship.offline[sl] = { frac: 0, t: 0, first: f.offlineCount === 1 };
-  if (f.weapons[sl]) { f.weapons[sl].charge = 0; }
-  log(f, 'offline', { slot: sl });
-  if (stat(f, 'instantRestore', 0) && once(f, 'instantRestore')) { f.ship.offline[sl].frac = 1; delete f.ship.offline[sl]; log(f, 'instantRestore', { slot: sl }); return; }
-  casualtyRoll(f, sl, already);
+  const L = canLose(f.ship); if (!L.length) return;
+  const sl = pick(f, L), t = partById(f.ship.fitted[sl].part).team, was = t ? teamCount(f.ship, t) : 0;
+  f.ship.offline[sl] = { t: 0 }; if (f.weapons[sl]) { f.weapons[sl].charge = 0; f.weapons[sl].again = null; }
+  log(f, 'offline', { slot: sl, by: 'hit' });
+  if (was === 2 || was === 3) log(f, 'linkLost', { team: t, n: was, left: was - 1, text: RP.TEAMS[t].name + ' link broken' });
+  casualtyRoll(f, sl);
 }
-function casualtyRoll(f, sl, already) {
+function casualtyRoll(f, sl) {
   if (f.casualty || f.protectedCasualty) return;
   const dept = slotById(sl).department, off = f.officers[dept]; if (!off || !off.alive) return;
-  let p = (already && !stat(f, 'flatSecondHit', 0)) ? 25 : 10;
-  if (f.ship.hull < f.ship.hullMax * 0.25 && !stat(f, 'noLowHullCasualty', 0)) p += 5;
+  let p = 12;
+  if (f.ship.hull < f.ship.hullMax * 0.25) p += 5;
   p += stat(f, 'casualty', 0);
   if (f.flags && f.flags.calmCrew) p -= 3;
   p += f.enemy.boarders || 0;   /* boarding trait */
-  if (roll(f, Math.max(0, p))) { off.alive = false; f.casualty = { dept }; log(f, 'casualty', { dept }); }
+  if (roll(f, Math.max(0, p) * stat(f, 'officerHurt', 1))) { off.alive = false; f.casualty = { dept }; log(f, 'casualty', { dept }); }
 }
 
 /* ---------- end of fight ---------- */
-function win(f) { if (!f.over) { f.over = 'won'; log(f, 'won', {}); } }
+function win(f) { if (!f.over) { f.over = 'won'; if (burning(f)) f.burnWin = 1; log(f, 'won', {}); } }
+const XP = { fight: 0.07, use: 0.04, passage: 0.03 };   /* part learning: a won fight, each thing the part did in it (three count), a passage served */
 function finish(f) {            // apply xp, officer level-ups, replacement; returns a summary
   const out = { result: f.over, levelUps: [], casualty: f.casualty, salvage: 0 };
   const E = D.ENEMIES[f.enemyId];
-  if (f.over === 'won') { out.salvage = Math.round(E.hull / 12); f.ship.salvage += out.salvage; }
-  out.partUps = f.over === 'won' ? partGain(f.ship, null, sl => 1 + Math.min(2, (f.partHits || {})[sl] || 0), f.officers) : [];   /* a won fight teaches every working part; weapons learn from their hits */
+  if (f.over === 'won') { out.salvage = Math.round(E.hull / 12);
+    if (f.burnWin && stat(f, 'burnPay', 0)) { out.burnPay = stat(f, 'burnPay', 0); out.salvage += out.burnPay; out.burnLumite = stat(f, 'burnLumite', 0); used(f, 'bay'); if (out.burnLumite) f.ship.lumite = Math.min(stat(f, 'lumiteCap', 10), f.ship.lumite + out.burnLumite); }
+    f.ship.salvage += out.salvage; const n = stat(f, 'patchHull', 0); if (n) { out.patched = Math.round(Math.min(f.ship.hullMax - f.ship.hull, f.ship.hullMax * n)); f.ship.hull = Math.min(f.ship.hullMax, f.ship.hull + f.ship.hullMax * n); } }
+  const gain = {}; Object.keys(f.ship.fitted).forEach(sl => { gain[sl] = XP.fight + XP.use * Math.min(3, f.use[sl] || 0); });
+  out.partUps = f.over === 'won' ? partGain(f.ship, gain, f.officers) : [];   /* a won fight teaches every working part, and more to the ones that did something */
+  const learn = 1 + stat(f, 'learn', 0), clean = f.over === 'won' && !f.log.some(e => e.t === 'hitTaken' && e.hull > 0) ? stat(f, 'unhurtXp', 0) : 0; if (clean) out.unhurt = clean;
   Object.keys(f.officers).forEach(d => {
     const o = f.officers[d]; if (!o.alive) return;
-    o.xp += Math.round(f.xp[d] * (o.vet ? 1.5 : 1));   /* veterans learn faster (step 7c) */
-    if (f.over === 'won' && stat(f, 'survivorXp', 0) && f.casualty && f.casualty.dept !== d) { /* handled below */ }
+    o.xp += Math.round((f.xp[d] + clean) * (o.vet ? 1.5 : 1) * learn);   /* veterans learn faster (step 7c) */
     while (o.level < 3 && o.xp >= XP_LEVELS[o.level]) { o.level++; out.levelUps.push({ dept: d, level: o.level }); }
   });
   if (f.casualty) {
     const rl = Math.min(3, Math.max(0, Math.round(stat(f, 'replaceLevel', 0))));
     f.officers[f.casualty.dept] = { level: rl, xp: rl ? XP_LEVELS[rl - 1] : 0, alive: true }; out.replacement = rl;
   }
-  if (f.over !== 'lost') { Object.keys(f.ship.offline).forEach(sl => { /* offline parts carry forward until repaired */ }); }
   return out;
 }
 
@@ -725,20 +708,21 @@ function finish(f) {            // apply xp, officer level-ups, replacement; ret
 function view(f) {
   const E = f.enemy, def = D.ENEMIES[f.enemyId];
   return {
-    turn: f.turn, over: f.over, range: f.range, hull: f.ship.hull, hullMax: f.ship.hullMax, torpedoes: f.ship.torpedoes,
-    arcs: ARCS.map(a => ({ arc: a, pct: Math.round(100 * f.arcs[a] / (ARC_CAP * stat(f, 'screenCap', 1))) })),
+    turn: f.turn, over: f.over, range: f.range, hull: f.ship.hull, hullMax: f.ship.hullMax,
+    arcs: ARCS.map(a => ({ arc: a, pct: Math.round(100 * f.arcs[a] / arcCap(f)) })),
     power: Object.assign({}, f.power), dodge: Math.round(dodgeChance(f)),
-    enemy: { name: E.name || def.name, traits: (E.traits || []).map(t => D.TRAITS[t]),  hull: Math.round(E.hull), hullMax: E.hullMax, screenPips: Math.ceil(E.screen / PIP), screenPipsMax: Math.ceil(E.screenMax / PIP), armour: E.armour, intent: E.scanned > 0 || (E.intent && E.intent.open) ? E.intent : null, scanned: E.scanned,
+    enemy: { name: E.name || def.name, traits: (E.traits || []).map(t => D.TRAITS[t]),  hull: Math.round(E.hull), hullMax: E.hullMax, screenPips: Math.ceil(E.screen / PIP), screenPipsMax: Math.ceil(E.screenMax / PIP), armour: E.armour, intent: E.scanned > 0 || (E.intent && E.intent.open) ? E.intent : null, scanned: E.scanned, burn: E.burn ? { turns: E.burn.turns, dmg: Math.round(E.burn.dmg), stacks: E.burn.stacks } : null, dazed: !!E.dazed, blunted: E.blunt || 0, screenHeld: screenHeld(f),
       tell: (E.intent && E.intent.tell) || null, next: nextSpecial(f), phase: E.phase || null, phaseName: phaseDef(f) ? phaseDef(f).name : null, phases: (def.phases || []).length || null, cloaked: !!E.cloaked, hardened: !!E.hardened, drones: E.dronesMax ? E.drones : null, dronesMax: E.dronesMax || null, armourMax: E.armourMax || null,
       signature: sigDef(f) ? { id: sigDef(f).id, name: sigDef(f).name, text: sigDef(f).text } : null },
     hazard: f.hz ? (h => h && { id: h.id, name: h.name, text: h.text, next: hazardNext(f) })(hazardById(f.hz)) : null, arcLock: f.arcLock ? { arc: f.arcLock.arc, turns: f.arcLock.turns } : null, strain: strain(f),
-    weapons: Object.keys(f.weapons).map(sl => ({ slot: sl, part: f.ship.fitted[sl].part, ready: weaponReady(f, sl), charge: f.weapons[sl].charge, cd: f.weapons[sl].cd, offline: !partActive(f, sl) })),
+    weapons: Object.keys(f.weapons).map(sl => ({ slot: sl, part: f.ship.fitted[sl].part, ready: weaponReady(f, sl), wait: weaponWait(f, sl), charge: f.weapons[sl].charge, cd: f.weapons[sl].cd, tubes: f.weapons[sl].tubes ? Object.assign({}, f.weapons[sl].tubes) : null, again: f.weapons[sl].again != null, offline: !partActive(f, sl) })),
+    links: links(f.ship), sure: !!f.sure, slip: f.slip ? (f.slip > 1 ? 'all' : 'lance') : null, brace: f.brace ? { arc: f.brace.arc, also: f.brace.also || null } : null, repair: { cost: repairCost(f), next: outParts(f)[0] || null },
     orders: Object.keys(D.DEPT).map(d => ({ dept: d, name: ORDERS[d], ready: orderOk(f, d, ORDERS[d]), level: f.officers[d].level, alive: f.officers[d].alive })),
     timeline: timeline(f, 3), first: firstActor(f), speed: { you: Math.round(playerSpeed(f) * 10) / 10, enemy: E.speed }, braceCut: Math.round(braceCut(f) * 100), offline: Object.keys(f.ship.offline), acted: !!f.acted
   };
 }
 
-const api = { scales, BLOW_MAX, expectedShot, nextSpecial, hazardNext, hazardById, isSlug, strain, STRAIN_AT, PART_XP, partLevel, partGain, rating, luck, weaponPowerMul, ARC_CAP, PIP_SIZE: PIP, hitChance, weaponReady, repairCost, once, rnd, ARCS, RANGES, XP_LEVELS, ORDERS, PIP, newShip, newOfficers, fitPart, slotsAvailable, start, act, order, legal, setPower, finish, view, stat, wstat, ceiling, timeline, channelPower, dodgeChance, partById, slotById, arcRegen, lanceRecharge, playerSpeed };
+const api = { BLOW_MAX, KNOCK, FIRE, XP, expectedShot, expectedFire, shotPower, nextSpecial, hazardNext, hazardById, strain, STRAIN_AT, partReady, partGain, teamCount, links, linked, burning, screenHeld, canLose, outParts, isGun, isTubes, weaponWait, reloadTurns, arcCap, refreshHull, slotOpen, bracedAt, rating, luck, weaponPowerMul, ARC_CAP, PIP_SIZE: PIP, hitChance, weaponReady, repairCost, once, rnd, ARCS, RANGES, XP_LEVELS, ORDERS, PIP, newShip, newOfficers, fitPart, slotsAvailable, start, act, order, legal, setPower, finish, view, stat, wstat, ceiling, timeline, channelPower, dodgeChance, partById, slotById, arcRegen, lanceRecharge, playerSpeed };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RunCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 

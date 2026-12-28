@@ -5,7 +5,7 @@ const EV = require('../src/run/run-events.js'), M = require('../src/run/run-map.
 const bad = [], fail = (id, t) => bad.push(id + ': ' + t);
 const words = t => String(t).split(/\s+/).filter(Boolean).length;
 const KINDS = ['anomaly', 'distress', 'colony', 'signal', 'person', 'kael'], STANCE = ['kind', 'honest', 'practical', 'bold'];
-const COST = ['salvage', 'lumite', 'torpedoes', 'data', 'hull', 'hours', 'threat'], REW = ['salvage', 'lumite', 'torpedoes', 'data', 'hull', 'part', 'threat', 'gate', 'xp'], PEN = ['salvage', 'lumite', 'torpedoes', 'data', 'hull', 'threat', 'part'];
+const COST = ['salvage', 'lumite', 'data', 'hull', 'hours', 'threat'], REW = ['salvage', 'lumite', 'data', 'hull', 'part', 'threat', 'gate', 'xp'], PEN = ['salvage', 'lumite', 'data', 'hull', 'threat', 'part'];
 const DEPT = Object.keys(D.DEPT), FIGHTS = ['wrecker', 'cordon', 'toll'];
 
 /* ---- text rules ---- */
@@ -44,7 +44,7 @@ EV.EVENTS.forEach(e => {
       if (e.kind === 'kael' && ['answer', 'study', 'close'].indexOf(c.key) < 0) fail(cid, 'kael key');
     });
     /* a poor, battered ship with a green crew must still have a way out */
-    for (let s = e.sectors[0]; s <= e.sectors[1]; s++) { const R = M.newRun({ seed: 'POOR' }); R.sector = s; R.ship.salvage = R.ship.lumite = R.ship.torpedoes = 0; R.data = 0; R.ship.hull = 1; if (!L.some(c => !M.eventLock(R, c))) fail(id, 'no way out when broke'); }
+    for (let s = e.sectors[0]; s <= e.sectors[1]; s++) { const R = M.newRun({ seed: 'POOR' }); R.sector = s; R.ship.salvage = R.ship.lumite = 0; R.data = 0; R.ship.hull = 1; if (!L.some(c => !M.eventLock(R, c))) fail(id, 'no way out when broke'); }
   });
   Object.keys(e.stages || {}).forEach(k => { if (!used[k]) fail(e.id, 'stage never reached: ' + k); });
 });
@@ -60,7 +60,7 @@ Object.keys(EV.EPILOGUE.loss).forEach(k => EV.EPILOGUE.loss[k].forEach(t => text
 Object.keys(D.ENEMIES).forEach(k => { if (!EV.EPILOGUE.loss[k]) fail('epilogue', 'no loss lines for ' + k); });
 
 /* ---- no option strictly best: what a choice is worth, resource by resource ---- */
-const PRICE = { salvage: 1, lumite: 1.4, torpedoes: 1.9, data: 0.25, hull: 0.12, part: 11, threat: -0.4, xp: 0.9, gate: 3.5, rel: 0 };
+const PRICE = { salvage: 1, lumite: 1.4, data: 0.25, hull: 0.12, part: 11, threat: -0.4, xp: 0.9, gate: 3.5, rel: 0 };
 function value(c, s) { const v = {}, q = c.risk ? c.risk.chance / 100 : 0;
   const put = (o, m, isCost) => Object.keys(o || {}).forEach(k => { let kk = k, x = o[k]; if (k === 'xp') return Object.keys(x).forEach(d => v['xp.' + d] = (v['xp.' + d] || 0) + m * x[d]);
     if (k === 'hours') { kk = 'threat'; x = x * 5 * (1 + 0.3 * (s - 1)); return v.threat = (v.threat || 0) + m * x; }
@@ -78,10 +78,10 @@ EV.EVENTS.forEach(e => beats(e).forEach(([id, t, L]) => {
 }));
 
 /* ---- every choice resolves, in every sector it can appear in, both ways, with clean numbers ---- */
-const sane = (R, id) => { const s = R.ship; [['salvage', s.salvage], ['lumite', s.lumite], ['torpedoes', s.torpedoes], ['data', R.data], ['hull', s.hull], ['threat', R.threat], ['time', R.shipMin]].forEach(([k, v]) => { if (!Number.isFinite(v) || v < 0) fail(id, k + ' is ' + v); }); if (R.threat > 100) fail(id, 'threat over 100'); if (s.hull > s.hullMax) fail(id, 'hull over max'); if (!s.offline['ops.cargo'] && s.hold.length > M.stat(R, 'holdSlots', 0)) fail(id, 'hold overflow'); };
+const sane = (R, id) => { const s = R.ship; [['salvage', s.salvage], ['lumite', s.lumite], ['data', R.data], ['hull', s.hull], ['threat', R.threat], ['time', R.shipMin]].forEach(([k, v]) => { if (!Number.isFinite(v) || v < 0) fail(id, k + ' is ' + v); }); if (R.threat > 100) fail(id, 'threat over 100'); if (s.hull > s.hullMax) fail(id, 'hull over max'); if (s.hold.length > M.stat(R, 'holdSlots', 0)) fail(id, 'hold overflow'); };
 let tried = 0;
 function walk(e, s, path, rng, full) {
-  const R = M.newRun({ seed: 'EV' + rng, people: {} }); R.sector = s; R.passage = 2; R.rng = rng * 7919 + 11; R.data = 40; R.ship.salvage = 30; if (full) while (R.ship.hold.length < M.stat(R, 'holdSlots', 0)) R.ship.hold.push({ part: 'w.pulse', tier: 1 });
+  const R = M.newRun({ seed: 'EV' + rng, people: {} }); R.sector = s; R.passage = 2; R.rng = rng * 7919 + 11; R.data = 40; R.ship.salvage = 30; if (full) while (R.ship.hold.length < M.stat(R, 'holdSlots', 0)) R.ship.hold.push({ part: 'w.heavy', xp: 0, up: null });
   Object.values(R.officers).forEach(o => { o.level = 1; o.xp = 8; }); R.cur = { type: e.kind === 'kael' ? 'trace' : 'anomaly', card: R.cards[0] }; M.openEvent(R, e.id);
   for (const ix of path) {
     const ch = R.event.choices[ix], pv = M.eventPreview(R, ch); if (/NaN|undefined/.test(JSON.stringify(pv))) fail(e.id, 'preview ' + JSON.stringify(pv));

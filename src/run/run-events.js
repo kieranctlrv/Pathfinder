@@ -2,9 +2,9 @@
    Real module (Node and browser), no DOM. run-map.js picks, opens and resolves them; ui-events.js shows them.
    Entry: { id, kind, name, sectors:[a,b], tone, text, choices:[...], stages:{key:{text,choices}}, who, beat }
    Choice: { label, cost, reward, risk:{chance,penalty,fight}, need, fight, next, out, bad, st, say:[dept,line], rel, key, later }
-     cost    salvage lumite torpedoes data hull hours threat               paid up front and shown on the button
-     reward  salvage lumite torpedoes data hull part threat(-n) gate xp:{dept:n}
-     need    {dept,level} a living officer of that rank | {slot} a working part in that slot
+     cost    salvage lumite data hull hours threat               paid up front and shown on the button
+     reward  salvage lumite data hull part threat(-n) gate xp:{dept:n}
+     need    {dept,level} a living officer of that rank | {slot} a working part in that slot (ids from run-parts.js)
      fight   'wrecker' | 'cordon' | 'toll' (resolved per sector); risk.fight is the same, only when it goes wrong
      next    a stage key: the choice leads to a second beat
      st      the stance: kind, honest, practical, bold
@@ -43,8 +43,8 @@ E('anomaly', 'dead_relay', 'Dead relay', [1, 5], 'mystery',
 
 E('anomaly', 'torpedo_rack', 'Torpedo rack', [2, 5], 'tension',
   'A Cordon torpedo rack, torn off in some old fight and still armed. Three live warheads sit in a frame bent like a coat hanger. {security} would like everyone to stop using the word "probably".', [
-  C('Take all three', { st: 'bold', cost: { hull: 12 }, reward: { torpedoes: 3 } }, 'Three aboard. The fourth, which nobody had counted, goes off against the empty frame. Three is still three.'),
-  C('Take the loose one', { st: 'practical', reward: { torpedoes: 1 } }, 'It comes away with one turn of a spanner. We leave the other two exactly as bent as we found them.'),
+  C('Pull the launcher off it', { st: 'bold', cost: { hull: 14 }, reward: { part: 1 } }, 'The launcher comes aboard in one piece. A fourth warhead, which nobody had counted, goes off against the empty frame. We do the rest of the counting from further away.'),
+  C('Strip the loose one', { st: 'practical', reward: { lumite: 2 } }, 'It comes away with one turn of a spanner, and there is fuel in it yet. We leave the other two exactly as bent as we found them.'),
   C('Defuse the lot for scrap', { st: 'honest', cost: { hours: 1 }, reward: { salvage: 8 } }, '{security} does them alone, humming. Three warheads make a good crate of wire. There turns out to be a fourth, behind the third, and for that one the humming stops.')]);
 
 E('anomaly', 'echo_ship', 'The second Pathfinder', [3, 5], 'mystery',
@@ -111,7 +111,7 @@ E('distress', 'cordon_lifeboat', 'The quiet lifeboat', [2, 5], 'tension',
 E('distress', 'same_cough', 'The same cough', [1, 3], 'tension',
   'A woman\'s voice, from the wreck ahead: trapped, two children with her, please hurry. {science} plays it beside a call logged last spring. The same words, and the same small cough in the middle.', [
   C('Go in anyway', { st: 'kind', reward: { salvage: 12 }, risk: { chance: 50, penalty: {}, fight: 'wrecker' } }, 'A tape on a loop, and behind it a trap that has rusted solid. We go through every compartment to be certain, and carry out what the last crew never had the chance to.', 'A tape on a loop. We go through every compartment to be certain, and are still doing it when the owners come home.'),
-  C('Trip the trap from out here', { st: 'practical', cost: { torpedoes: 1 }, reward: { salvage: 5, xp: { security: 3 } } }, 'The whole wreck folds up round the torpedo, with hooks. {security} keeps one for the mess wall, as a talking point.'),
+  C('Trip the trap from out here', { st: 'practical', cost: { hours: 0.5 }, reward: { salvage: 5, xp: { security: 3 } } }, 'One torpedo, from a long way back. The whole wreck folds up round it, with hooks. {security} keeps one for the mess wall, as a talking point.'),
   C('Cut the beacon and warn others', { st: 'honest', cost: { hours: 0.5 }, reward: { data: 15 } }, 'We scan for heartbeats first, twice. Then the voice stops, halfway through the cough. No one else will turn off for that one.')]);
 
 E('distress', 'two_calls', 'Two calls', [2, 4], 'grief',
@@ -151,8 +151,8 @@ E('distress', 'station_six', 'Weather Station Six', [1, 2], 'humor',
 E('distress', 'nineteen_mines', 'Nineteen mines', [2, 4], 'tension',
   'The hauler Small Mercy has drifted into a Cordon minefield and more or less stopped breathing. Nineteen mines, all asleep. One of them has just turned to look at us.', [
   C('Fly in and tow her out', { st: 'bold', reward: { salvage: 11, xp: { operations: 3 } }, risk: { chance: 40, penalty: { hull: 28 } } }, '{operations} takes us in on thrusters, backwards, at the pace of a cautious snail. We tow her out the same way. Not one of them blinks.', 'Eighteen of them stay asleep. We get her out. We bring some of the nineteenth home in the plating.'),
-  C('Shoot a path', { st: 'practical', cost: { torpedoes: 2 }, reward: { salvage: 5, xp: { security: 4 } } }, 'Two torpedoes, six mines, one lane exactly as wide as a hauler. {security} had said seven, and goes back to look for the other one.'),
-  C('Send the stand-down code', { st: 'honest', cost: { threat: 7 }, reward: { torpedoes: 3 } }, 'You know it by heart. You were the one who sent it, four years ago, and these are the first part of the Cordon ever to obey it. All nineteen switch off. We keep three.')]);
+  C('Shoot a path', { st: 'practical', cost: { threat: 5 }, reward: { salvage: 5, xp: { security: 4 } } }, 'Two torpedoes, six mines, a flash that they will have seen from the gate, and one lane exactly as wide as a hauler. {security} had said seven, and goes back to look for the other one.'),
+  C('Send the stand-down code', { st: 'honest', cost: { threat: 7 }, reward: { salvage: 9 } }, 'You know it by heart. You were the one who sent it, four years ago, and these are the first part of the Cordon ever to obey it. All nineteen switch off. We take three apart for the wiring.')]);
 
 E('distress', 'old_call', 'Every ten minutes', [4, 5], 'grief',
   'The call is real. It is also twelve years old, and has been going round and round the dead gates ever since. A survey crew of five, giving their position, politely, every ten minutes.', [
@@ -166,7 +166,7 @@ E('distress', 'old_call', 'Every ten minutes', [4, 5], 'grief',
 E('distress', 'livestock', 'Hauler Broad Shoulders', [1, 3], 'humor',
   'Hauler Broad Shoulders: engine fire out, everyone fine, cargo loose. The cargo is two hundred goats in free fall. Her captain is sending pictures, and work on our bridge has stopped.', [
   C('Send a boarding party', { st: 'bold', cost: { hours: 1 }, reward: { xp: { security: 7 } } }, '{security} retakes the hold in fifty minutes. The report lists four bruises, one eaten sleeve, and a commendation for bravery, awarded to a goat.'),
-  C('Spin her until there is a floor', { st: 'practical', need: { slot: 'ops.thrusters' }, cost: { lumite: 1 }, reward: { salvage: 7 } }, '{operations} nudges her bow round until down exists again. Two hundred goats arrive on it at the same moment. We are paid in hull plate and cheese.'),
+  C('Spin her until there is a floor', { st: 'practical', need: { slot: 'thrusters' }, cost: { lumite: 1 }, reward: { salvage: 7 } }, '{operations} nudges her bow round until down exists again. Two hundred goats arrive on it at the same moment. We are paid in hull plate and cheese.'),
   C('Offer advice and sympathy', { st: 'honest', reward: { data: 6 } }, 'The advice is hay. The captain says that the hay is also loose.')]);
 
 /* ==================== COLONIES ==================== */
@@ -241,7 +241,7 @@ E('signal', 'countdown', 'Counting down', [2, 5], 'mystery',
   'Someone is reading numbers on an open channel, very calmly, backwards. We came in at four hundred and twelve. {security} has asked for the shields, politely, twice.', [
   C('Go in before it reaches zero', { st: 'bold', reward: { part: 1 }, risk: { chance: 45, penalty: { hull: 24 } } }, 'At zero a locker springs open and a child\'s voice, long ago, says, "Coming, ready or not." It is full of somebody\'s extremely good spare parts.', 'At zero it goes off. As signals go, it had been fairly clear.'),
   C('Wait it out from here', { st: 'practical', reward: { salvage: 4 } }, 'At zero there is a small bang, with nobody near it. At minus one a second voice says, "Oh, well." We help ourselves to the scrap.'),
-  C('Jam it', { st: 'practical', need: { slot: 'sci.jammer' }, cost: { lumite: 1 }, reward: { threat: -9 } }, 'Silence. Then, some way off in the dark, a set of engines nobody had mentioned starts up and leaves in a hurry.')]);
+  C('Jam it', { st: 'practical', need: { slot: 'sensors' }, cost: { lumite: 1 }, reward: { threat: -9 } }, 'Silence. Then, some way off in the dark, a set of engines nobody had mentioned starts up and leaves in a hurry.')]);
 
 E('signal', 'free_coffee', 'Free coffee', [1, 5], 'warmth',
   'The beacon says FREE COFFEE, which is how {security} knows that it\'s a trap. The old man who runs it says people always think so. He has had eight visitors in a year, and three of them shot at him.', [
@@ -262,13 +262,13 @@ E('signal', 'wrong_buyer', 'The wrong buyer', [1, 3], 'tension',
 E('signal', 'worried_light', 'The worried lighthouse', [1, 3], 'humor',
   'An automatic lighthouse is warning us about rocks. There are no rocks. There were, {science} finds, until a salvage crew took them in the spring, and the lighthouse has been worrying about it ever since.', [
   C('Update its charts', { st: 'kind', reward: { data: 8 } }, 'It checks, and checks again, and says NO HAZARDS for the first time in forty years. It says it several more times. We think it likes the sound.'),
-  C('Ask what else it has seen', { st: 'practical', need: { slot: 'sci.comms' }, cost: { hours: 0.5 }, reward: { gate: 1, threat: -6 } }, 'Everything, in order, with opinions. It does not care for the pickets, who come through on the hour without dipping their lights.'),
+  C('Ask what else it has seen', { st: 'practical', need: { slot: 'sensors' }, cost: { hours: 0.5 }, reward: { gate: 1, threat: -6 } }, 'Everything, in order, with opinions. It does not care for the pickets, who come through on the hour without dipping their lights.'),
   C('Take the lamp', { st: 'practical', cost: { threat: 4 }, reward: { lumite: 3 } }, 'Three good cells. It goes on warning people in the dark. Mostly, now, about us.')]);
 
 E('signal', 'return_trip', 'For the return trip', [2, 4], 'mystery',
   'Three torpedoes in a net, tied to a rock, with a tag on them: FOR THE RETURN TRIP. PLEASE. The tag is two years old. The knots are good.', [
-  C('Take all three', { st: 'practical', reward: { torpedoes: 3 }, risk: { chance: 30, penalty: { salvage: 8 } } }, 'Nobody comes. {security} coils the net and hangs it back on the rock, empty and very tidy.', 'The owners turn up while we are loading, four people in one suit\'s worth of patches. We give it all back, and pay for the fright.'),
-  C('Take one and leave payment', { st: 'honest', cost: { salvage: 2 }, reward: { torpedoes: 2 } }, 'We are tying the money in when the net shifts and shows a fourth. So they had a spare. We take that too, and pay for it.'),
+  C('Take all three for parts', { st: 'practical', reward: { salvage: 8 }, risk: { chance: 30, penalty: { salvage: 8 } } }, 'Nobody comes. {security} coils the net and hangs it back on the rock, empty and very tidy.', 'The owners turn up while we are loading, four people in one suit\'s worth of patches. We give it all back, and pay for the fright.'),
+  C('Drain one, leave payment', { st: 'honest', cost: { salvage: 2 }, reward: { lumite: 4 } }, 'We are tying the payment in when the net shifts and shows a fourth. So they had a spare. We drain that too, and pay for it.'),
   C('Leave them, add supplies', { st: 'kind', cost: { salvage: 2 }, reward: { gate: 1, xp: { security: 4 } } }, 'Rations, a lamp, dry socks. While {security} is redoing the knots a bearing turns up, scratched into the rock: their way home, and past our gate.')]);
 
 E('signal', 'courteous_buyer', 'A courteous buyer', [3, 5], 'mystery',
@@ -419,7 +419,7 @@ PQ('marit', 'A call from Oryn', ['"No news. The garden is doing well. I wanted t
 
 /* ---- Commodore Vael: the tally on the wall ---- */
 PV('vael', 1, 'The second warehouse', 'She reads the order out loud: pursue Kael, no reinforcements, report weekly. Then you hear her put it down. "What I would do instead is give you what is in my second warehouse. It is very badly guarded. I guard it."', [
-  C('Take torpedoes', { st: 'bold', rel: 1, reward: { torpedoes: 2 }, later: '"The inventory shows two torpedoes lost to damp. For the record, it is extremely damp."' }, 'Two, in crates marked FILING. She signs for them herself, in a hand that nobody could possibly read.'),
+  C('Take the spare parts', { st: 'bold', rel: 1, reward: { salvage: 5 }, later: '"The inventory shows two crates lost to damp. For the record, it is extremely damp."' }, 'Two crates, both marked FILING. She signs for them herself, in a hand that nobody could possibly read.'),
   C('Take hull plate', { st: 'practical', rel: 1, reward: { hull: 40 }, later: '"The Hall has queried the plating. I have told them that it is holding something up. For the record, it is."' }, 'Four sheets of it, and a dock crew who happen to be taking their break beside our hull with their tools out.'),
   C('Leave it for her patrols', { st: 'kind', rel: 2, reward: { xp: { operations: 4 } }, later: '"You left me my warehouse. Two patrols went out on it. I thought that you would like the number."' }, 'There is a short silence. "Noted," she says. "I shall lose the paperwork anyway, for practice."')]);
 PV('vael', 2, 'The wall', 'There is a wall behind her with chalk marks on it, in fives. "Lanes reopened," says Vael. "The Hall has a report with the same figures in it. The report is longer. What may I put up today, Captain?"', [
@@ -429,14 +429,14 @@ PV('vael', 2, 'The wall', 'There is a wall behind her with chalk marks on it, in
 PV('vael', 3, 'A long lunch', 'She is standing very straight. "Order from the Hall. The pursuit is closed, and all ships are to return. I have read it aloud, as required. It is not logged, because the clerk is at lunch. How long a lunch does he need, Captain?"', [
   C('A long one', { st: 'bold', rel: 1, reward: { threat: -9 }, later: '"The clerk had the soup, the fish, and a pudding. For the record, he has gained weight in the service."' }, '"He\'ll have the pudding, then," says Vael. By the time the order is logged we are three light years beyond being able to hear it.'),
   C('Log it, with my objection', { st: 'honest', rel: 2, reward: { data: 12 }, later: '"Your objection has gone to committee. They have asked you for a shorter one. I told them that it was one line."' }, 'You carried an order like this one before, and did not object. She takes yours down word for word. The Hall\'s answer will take three weeks, which is its own kind of lunch.'),
-  C('Say that you never received it', { st: 'kind', rel: 1, cost: { threat: 5 }, reward: { torpedoes: 3 }, later: '"You offered to take the blame. I\'m obliged to tell you that there is a queue."' }, '"That would put it on you," she says. It would, you agree. The tender that brings the order also happens to bring three torpedoes, and nobody aboard it seems to have a pen.')]);
+  C('Say that you never received it', { st: 'kind', rel: 1, cost: { threat: 5 }, reward: { salvage: 8 }, later: '"You offered to take the blame. I\'m obliged to tell you that there is a queue."' }, '"That would put it on you," she says. It would, you agree. The tender that brings the order also happens to bring three crates of parts, and nobody aboard it seems to have a pen.')]);
 PV('vael', 4, 'The good coat', '"For the record, I have been asked to explain you. I said that you were the only captain on this frontier going in the right direction. I am invited to repeat that at the Hall, in person, in my good coat."', [
   C('Write to the Hall yourself', { st: 'honest', rel: 2, cost: { hours: 0.5 }, reward: { lumite: 4 }, later: '"They read your letter out. I kept my post. I also kept the letter, which is against regulations."' }, 'Four pages. You cut it down to one. She reads it standing up, and then she sits, which you have never seen her do.'),
   C('Send our logs as proof', { st: 'practical', rel: 2, cost: { data: 10 }, reward: { salvage: 7 }, later: '"Your logs were admitted. All of them. The admiral asked who the goat was."' }, 'Every fight, every detour, every mistake. She asks if you would like to take anything out. You would. You don\'t. She releases the supplies that same hour.'),
   C('Tell her to wear the medals too', { st: 'kind', rel: 1, reward: { xp: { operations: 4 } }, later: '"I wore the medals. One of them fell off during my evidence. It was the loudest thing anyone said all day."' }, 'She laughs once, carefully, as though testing it for leaks. "For the record," says the Commodore, "they pinch."')]);
 PQ('vael', 'No orders today', ['"No orders today, Captain. I wanted to hear a voice that wasn\'t a memo."', '"Forty-one marks. I have had to start on the second wall. There was a map there. I have moved the map."', '"The Hall has sent me a plant. There is a form for it. The plant is doing better than the form."', '"A cadet asked me what the chalk marks were for. Then she went and bought me a box of chalk. I had to pretend to be busy."'], [
   C('Report, off the record', { st: 'honest', rel: 1, cost: { hours: 0.5 }, reward: { data: 17 } }, 'You tell her how it really is. She tells you how it really is there. Neither of you writes any of it down, and it is the best briefing you have had all month.'),
-  C('Ask what she would send', { st: 'practical', rel: 1, cost: { salvage: 2 }, reward: { torpedoes: 3 } }, 'She reads you the list of what may be sent. Then she reads you the other list. It is shorter, and it is already on the dock with our name on it.'),
+  C('Ask what she would send', { st: 'practical', rel: 1, cost: { salvage: 2 }, reward: { lumite: 5 } }, 'She reads you the list of what may be sent. Then she reads you the other list. It is shorter, and it is already on the dock with our name on it.'),
   C('Add a mark to the wall', { st: 'bold', rel: 1, reward: { xp: { security: 4 } } }, '"Which lane?" she asks. {security} tells her, at some length. The chalk squeaks. "Go on," says Vael. "I have a whole box."')]);
 
 /* ---- Sorel-Vey: numbers turning into something else ---- */
@@ -480,7 +480,7 @@ PV('torg', 4, 'The tally is level', '"I read the tally to my crew each month. Yo
   C('Say friends don\'t keep a tally', { st: 'honest', rel: 2, reward: { lumite: 3 }, later: '"You said the thing about friends. On an open channel. My mother heard. She wants to know when you are coming to dinner."' }, 'A terrible silence. "That," says Captain Torg, "is a disgusting thing to say to a person." The fuel turns up an hour later. There is no entry against it.')]);
 PQ('torg', 'Torg is only checking', ['"I called to see whether you would answer. You did."', '"My mother asks if you are eating. I said that I am not your cook. She has asked again."', '"Your reactor sounds better. I mean that it used to sound terrible."', '"I have told my crew that you are my rival. They say that rivals do not send each other cheese. I told them that it is a cruel cheese."'], [
   C('Trade insults', { st: 'bold', rel: 1, cost: { hours: 0.5 }, reward: { xp: { security: 6 } } }, 'You start with his hull. He starts with your hat. {security} contributes something about his navigation that is met with a moment of real respect.'),
-  C('Trade stores', { st: 'practical', rel: 1, cost: { salvage: 2 }, reward: { torpedoes: 3 } }, 'We send cheese. He sends torpedoes. "This is not a fair exchange," Torg says darkly. "The cheese was very good."'),
+  C('Trade stores', { st: 'practical', rel: 1, cost: { salvage: 2 }, reward: { hull: 45 } }, 'We send cheese. He sends hull plate, already cut to fit. "This is not a fair exchange," Torg says darkly. "The cheese was very good."'),
   C('Tell him that you\'re eating', { st: 'kind', rel: 1, reward: { lumite: 3 } }, '"I will inform her," he says with enormous dignity. Three cells of lumite follow, and a covered dish. It is still warm.')]);
 
 /* ==================== KAEL ====================
@@ -527,7 +527,7 @@ K(4, 'b', 'Two hundred and eleven', 'A drawer of forms from the Cordon\'s pay of
   C('Take the drawer with us', { st: 'kind', key: 'study', reward: { xp: { medical: 4 } } }, 'When this is over there will be a ship. You put the drawer under your desk, where you are certain to keep hitting your knee on it.')]);
 K(4, 'c', 'Turret nine', 'A gate turret finds us, tracks us, and asks for our papers in Kael\'s recorded voice. He sounds tired. "Stop your engines. Please. I don\'t want to do this, and I will." You served under him for three years. The "please" is new.', [
   C('Stop, and show it our papers', { st: 'honest', key: 'study', cost: { hours: 0.5 }, reward: { lumite: 4 } }, 'It reads them, thanks us and lets us through to the fuel store. It is the old Navy form. He has never changed it. We are, according to this turret, on patrol and in good standing.'),
-  C('Shut it down by hand', { st: 'bold', key: 'close', cost: { hull: 12 }, reward: { torpedoes: 2, xp: { security: 3 } } }, 'Eight decks of ladder, and it gets one shot off. According to the card inside the door he inspected it himself last spring. Everything on it has been oiled.')]);
+  C('Shut it down by hand', { st: 'bold', key: 'close', cost: { hull: 12 }, reward: { salvage: 4, xp: { security: 3 } } }, 'Eight decks of ladder, and it gets one shot off. According to the card inside the door he inspected it himself last spring. Everything on it has been oiled.')]);
 
 K(5, 'a', 'Most of them', 'His wake is slow and deep. The fleet is carrying weight: seed, livestock, some nine hundred people. "There is a world two years out," his message says. "No Hall, no lanes, nobody to forget them. The Unmoved will hold the door until they are through it."', [
   C('Ask how many chose to go', { st: 'honest', key: 'answer', cost: { threat: 3 }, reward: { data: 18 } }, '"Most," he says at once, live, as if he had been sitting by the set. And then, a good while later, because he always taught it that way round: "Not all."'),
