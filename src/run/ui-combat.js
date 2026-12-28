@@ -55,7 +55,7 @@ function r2Line(e,f){
     case 'held':return {t:'HELD CHARGE RELEASED',k:'player'};
     case 'screenBreak':return {t:'ENEMY SCREEN BROKEN',k:'kill'};
     case 'weakPoint':return {t:'WEAK POINT HIT: '+r2U(e.part),k:'kill'};
-    case 'hitTaken':return {t:(e.src==='turret'?'TURRET FIRE HITS ':'ENEMY HITS ')+r2U(e.arc)+' ARC. '+r2Took(e),k:e.hull>0?'hull':'shield'};
+    case 'hitTaken':return {t:(e.src==='turret'?'TURRET FIRE HITS ':e.src==='hook'?'THE HOOK TEARS INTO THE ':'ENEMY HITS ')+r2U(e.arc)+' ARC. '+r2Took(e),k:e.hull>0?'hull':'shield'};
     case 'arcBreak':return {t:r2U(e.arc)+' SHIELD DOWN',k:'hull'};
     case 'dodge':return {t:'ENEMY FIRE EVADED',k:'miss'};
     case 'enemyMiss':return {t:e.why==='decoy'?'THEY FIRE ON THE DECOY':'ENEMY FIRE MISSES',k:'miss'};

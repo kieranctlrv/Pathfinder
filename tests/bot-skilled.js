@@ -28,7 +28,7 @@ function foeDpt(f) { const E = f.enemy, def = D.ENEMIES[f.enemyId], T = def.phas
 function pace(f, range) { const was = f.range; f.range = range; let s = 0, n = 0; wslots(f).map(sl => ({ s: C.expectedShot(f, sl), r: C.isTubes(f, sl) ? Math.max(1.3, C.reloadTurns(f, sl) * 0.7) : C.lanceRecharge(f, sl), off: !!f.ship.offline[sl] })).filter(w => !w.off).sort((a, b) => b.s - a.s).forEach(w => { const use = Math.min(1 / w.r, 1 - n); if (use > 0) { s += w.s * use; n += use; } }); f.range = was; return Math.max(4, s); }
 
 function fightSkilled(f, x) {
-  const L = C.legal(f), E = f.enemy, v = C.view(f), it = v.enemy.intent, raw = E.intent, kind = raw.id, ready = n => !banned(x, 'order:' + n) && v.orders.find(o => o.name === n).ready;
+  const L = C.legal(f), E = f.enemy, v = C.view(f), it = v.enemy.intent, raw = E.intent, kind = raw.part ? 'board' : raw.id, ready = n => !banned(x, 'order:' + n) && v.orders.find(o => o.name === n).ready;
   const rate = foeDpt(f) / pace(f, f.range), left = E.hull + E.screen * 0.7, turnsLeft = left / pace(f, f.range), off = C.outParts(f);
   const say = (n, a) => { const r = C.order(f, n, a || {}); if (r.ok) x.note('order', n); return r.ok; };
   /* officers first: orders are free */
