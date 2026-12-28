@@ -63,7 +63,7 @@ body.skin-pixel .tab,body.skin-pixel .tab:first-child{flex:0 0 auto;height:calc(
 body.skin-pixel .okh,body.skin-pixel .ok{display:none}
 /* square off the rounded pills and chips */
 body.skin-pixel .r2-ei .r2-it,body.skin-pixel .r2-call,body.skin-pixel .r2-od i,body.skin-pixel .r2-w,body.skin-pixel .r2-wc,body.skin-pixel .r2-trt span,
-body.skin-pixel .lc-cr,body.skin-pixel .e3-wrap,body.skin-pixel input[type=text],body.skin-pixel .ob-label,body.skin-pixel .legend .lg,body.skin-pixel .r2-pbtn,body.skin-pixel .fd-card{border-radius:0}
+body.skin-pixel .lc-cr,body.skin-pixel input[type=text],body.skin-pixel .ob-label,body.skin-pixel .legend .lg,body.skin-pixel .r2-pbtn,body.skin-pixel .fd-card{border-radius:0}
 body.skin-pixel .r2-o{font-family:var(--font);font-size:calc(19px*var(--ts,1));line-height:1}
 body.skin-pixel .r2-o small{font-size:calc(15px*var(--ts,1))}
 body.skin-pixel .lc-nav{clip-path:none;border-radius:0;box-shadow:inset -4px -4px 0 rgba(0,0,0,.3),inset 4px 4px 0 rgba(255,255,255,.28)}

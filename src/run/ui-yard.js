@@ -76,7 +76,7 @@ function ydRepair(slotId){
 }
 function ydUpOpen(slotId){
   const f=R2.R.ship.fitted[slotId];if(!yx.ready(f))return;if(yx.fight())return ydNo({why:'not during a fight'});
-  if(YD.anim)ydSettle(true);YD.pick=null;YD.sel=slotId;YD.up={s:ydSlot(slotId),f,t:0,ph:'open'};r2Snd('partReady');ydPaint();
+  if(YD.anim)ydSettle(true);YD.ban=null;YD.pick=null;YD.sel=slotId;YD.up={s:ydSlot(slotId),f,t:0,ph:'open'};r2Snd('partReady');ydPaint();
   const b=$('.yd-pl');if(b)b.focus({preventScroll:true});
 }
 function ydUpPick(n){
@@ -185,7 +185,7 @@ function ydDraw(V,now){
   const LK=YD.links||(YD.links=YP.teams(fit,off));
   for(const k in LK){const I=LK[k];if(I.length<2)continue;const age=t-(YD.linkT[k]==null?-9:YD.linkT[k]),c=PI_TEAM[k][0],hot=age<1.1;
     for(let i=1;i<I.length;i++){const a=ydPos(ydSlot(I[i-1])),b=ydPos(ydSlot(I[i])),n=Math.max(16,Math.round(Math.hypot(a[0]-b[0],a[1]-b[1])/3)),m=RM_?1:clamp(age/.5-(i-1)*.4,0,1);
-      for(let j=0;j<n*m;j++){const q=j/n,h=Math.sin(q*3.14)*-(18+i*4),z=RM_?0:Math.sin(q*19+Math.floor(t*14)*2.1)*(hot?5:1.5),X=a[0]+(b[0]-a[0])*q,Y=a[1]+(b[1]-a[1])*q+h+z;if(!hot&&j%2)continue;px(X,Y,hot?4:2,2,(j+Math.floor(RM_?0:t*16))%6?c:'#fff');}}}
+      for(let j=0;j<n*m;j++){const q=j/n,h=Math.sin(q*3.14)*-(18+i*4),z=RM_?0:hot?(((j*7919+Math.floor(t*18)*104729+i*31)%13)-6)*Math.sin(q*3.14)*.9:Math.sin(q*19+Math.floor(t*14)*2.1)*1.5,X=a[0]+(b[0]-a[0])*q,Y=a[1]+(b[1]-a[1])*q+h+z;if(!hot&&j%2)continue;px(X,Y,hot?4:2,2,(j+Math.floor(RM_?0:t*16))%6?c:'#fff');}}}
   if(A)ydStep(dt,x,px);
   if(YD.up)ydUpDraw(dt,x,px,V);
   YD.parts=YD.parts.filter(p=>(p.t+=dt)<p.l);YD.parts.forEach(p=>{if(p.ring){const r=p.t/p.l*(p.r||34);for(let a=0;a<6.28;a+=.16)px(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r,2,2,p.c);return;}p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;px(p.x,p.y,p.z,p.z,p.c);});
@@ -419,10 +419,10 @@ function pwMove(ch,v,base){
 /* the hand is off the block: save, and let every screen that shows power catch up */
 function pwDone(){r2Save();r2Bridge();r2Hdr();pwSync();if(curView!=='engineering'&&R2.R.phase!=='fight')r2Render();}
 function pwMount(host,o){
-  o=o||{};host.className='pw'+(o.tall?' tall':'');host.replaceChildren();
+  o=o||{};host.className='pw'+(o.tall?' tall':'')+(o.only?' one':'');host.replaceChildren();
   (o.only||R2_CH).forEach(c=>{
     const w=ydEl('div','pw-ch');w.dataset.c=c;w.style.setProperty('--k',YD_CH[c]);
-    if(o.words){const t=ydEl('div','pw-t');t.append(ydEl('b','',r2U(c)),ydEl('span','pw-say'),ydEl('em','pw-rd'));w.appendChild(t);}
+    if(o.words){const t=ydEl('div','pw-t');t.append(ydEl('b','',r2U(c)),ydEl('span','pw-say'));if(!o.quiet)t.appendChild(ydEl('em','pw-rd'));w.appendChild(t);}
     const tr=ydEl('div','pw-tr'),cells=ydEl('div','pw-cells'),b=ydEl('div','pw-b'),ic=document.createElement('canvas');ic.width=ic.height=9;saIcon(ic.getContext('2d'),PW_ICON[c],4,4,'#1a1c2c','#1a1c2c');
     tr.tabIndex=0;tr.setAttribute('role','slider');tr.setAttribute('aria-label',c+' power');tr.setAttribute('aria-valuemin','0');if(o.tall)tr.setAttribute('aria-orientation','vertical');
     b.append(ic,ydEl('b'));tr.append(cells,b);w.appendChild(tr);host.appendChild(w);
@@ -443,7 +443,7 @@ function pwSync(){
     if(cells.children.length!==n){cells.replaceChildren();for(let i=0;i<n;i++)cells.appendChild(ydEl('i'));}
     [...cells.children].forEach((q,i)=>q.classList.toggle('on',(i+.5)*PW_STEP<v));
     if(b._v!==v){if(b._v!=null){tr.classList.remove('clk');void tr.offsetWidth;tr.classList.add('clk');}b._v=v;b.style.setProperty('--at',(v/cap).toFixed(4));$('b',b).textContent=Math.round(v);tr.setAttribute('aria-valuemax',cap);tr.setAttribute('aria-valuenow',v);tr.setAttribute('aria-valuetext',v+' points. '+pwSay(c,v));}
-    const s=$('.pw-say',w);if(s){s.textContent=pwSay(c,v);$('.pw-rd',w).textContent=pwRead(c);}else tr.title=r2U(c)+' '+v+': '+pwSay(c,v);});
+    const s=$('.pw-say',w);if(s){s.textContent=pwSay(c,v);const q=$('.pw-rd',w);if(q)q.textContent=pwRead(c);}else tr.title=r2U(c)+' '+v+': '+pwSay(c,v);});
 }
 /* the Bridge: the four power gauges become the same blocks, standing up */
 function ydHomePower(){const g=$('#gauges');if(!g||g._yd)return;const L=[...g.children].slice(0,4);if(L.length<4)return;g._yd=1;L.forEach((d,i)=>{d.classList.add('pwg');const l=$('.gl',d),h=ydEl('div');d.replaceChildren(h);pwMount(h,{tall:true,only:[R2_CH[i]]});if(l)d.appendChild(l);});}
@@ -453,7 +453,7 @@ function ydTheatre(ix,slotId){
   if(YD.th)ydTheatreEnd();const R=R2.R,f=R.ship.hold[ix],s=ydSlot(slotId);if(!f||!s)return false;
   const box=$('#enc'),pn=box&&$('.panel',box),r=(pn||document.body).getBoundingClientRect(),d=ydEl('div','yd-th');
   Object.assign(d.style,{left:r.left+'px',top:Math.max(0,r.top)+'px',width:r.width+'px',height:Math.min(r.height,innerHeight-Math.max(0,r.top))+'px'});
-  d.innerHTML='<div class="yd-cvb"><canvas aria-hidden="true"></canvas><div class="yd-ban"></div></div><h3></h3>';$('h3',d).textContent=r2U(ydP(f).name)+' INTO '+r2U(s.name);
+  d.innerHTML='<div class="yd-cvb"><canvas aria-hidden="true"></canvas><div class="yd-ban"></div></div><h3></h3>';$('h3',d).textContent='FITTING: '+r2U(ydP(f).name);
   d.setAttribute('role','status');d.addEventListener('click',()=>ydTheatreEnd());document.body.appendChild(d);
   YD.th={el:d,cv:$('canvas',d),end:performance.now()+9000};YDV.cv=null;YD.ban=null;YD.links=YP.teams(R.ship.fitted,R.ship.offline);
   if(!ydFit(ix,slotId)){YD.th=null;d.remove();r2Render();return false;}

@@ -7,12 +7,8 @@ function r2Choice(label,tags,fn,dis,col){
   if(dis)b.addEventListener('click',()=>r2Snd('err'));else b.addEventListener('click',()=>{r2Snd('tap');fn();});
   return b;
 }
-function r2PerkLines(h){
-  const p=r2Part(h.part);if(!p)return [];
-  return p.perks.map(pk=>['LV'+pk.l+' '+pk.n+(pk.t?': '+pk.t:''),'info']);
-}
 function r2OfferText(o){
-  if(o.kind==='part')return r2PName(o)+(o.bonus?' + '+o.bonus+' SALVAGE':'');
+  if(o.kind==='part')return r2U((YP.byId[o.part]||{name:o.part}).name)+(o.bonus?' + '+o.bonus+' SALVAGE':'');
   if(o.kind==='salvage')return '+'+o.amount+' SALVAGE';
   if(o.kind==='torpedoes')return '+'+o.amount+' TORPEDOES';
   if(o.kind==='lumite')return '+'+o.amount+' LUMITE';
@@ -24,18 +20,19 @@ function r2PartDept(p){if(!p)return null;if(p.slot==='weapon')return 'security';
 function r2OfferChoices(host){
   const R=R2.R,O=R.offers;if(!O)return;
   const mk=(o,free)=>{
-    const tags=[],gone=(free&&O.taken)||o.sold,mine=!!(R2.took&&R2.took.k===R.sector+'|'+R.passage&&R2.took.id===o.id),lowL=!!(o.risk&&o.risk.type==='lumite'&&R.ship.lumite<o.risk.amount),dear=!free&&!o.sold&&R.ship.salvage<o.price;
-    if(gone)tags.push([o.sold?'Sold':mine?'Taken':'Left behind','info']);
+    const pt=o.kind==='part'&&YP.byId[o.part],tags=pt?ofTeamTag(o.part):[],gone=(free&&O.taken)||o.sold,mine=!!(R2.took&&R2.took.k===R.sector+'|'+R.passage&&R2.took.id===o.id),lowL=!!(o.risk&&o.risk.type==='lumite'&&R.ship.lumite<o.risk.amount),dear=!free&&!o.sold&&R.ship.salvage<o.price;
+    if(gone)tags.push([(o.sold||mine)&&pt&&!ofHeld(o.part)&&ydFacts(o.part).have?'Fitted':o.sold?'Sold':mine?'Taken':'Left behind','info']);
     else{
       if(!free)tags.push([o.price+' salvage',dear?'lock':'risk']);
       if(o.risk)tags.push([lowL?'Not enough lumite':o.risk.type==='part'||!o.risk.amount?'Breaks a part':r2RiskText(o.risk),lowL?'lock':'cost']);
       else if(free&&O.node)tags.push(['Safe','gain']);
-      if(o.grade&&!/^(scrap|common)$/i.test(o.grade))tags.push([o.grade,'info']);
+      if(!pt&&o.grade&&!/^(scrap|common)$/i.test(o.grade))tags.push([o.grade,'info']);
     }
     const fn=()=>{const r=RM.claim(R,o.id);if(r&&r.ok){if(free)R2.took={k:R.sector+'|'+R.passage,id:o.id};r2Say(o.kind==='part'?(r.converted?'HOLD FULL: SOLD FOR '+r.converted+' SALVAGE':'IN THE HOLD: '+r2PName(o)):r2OfferText(o));if(o.kind==='torpedoes'||o.kind==='lumite')r2Snd('gain');}r2Do(r);};
-    ofRow(host,{t:r2OfferText(o),icon:ofIcon(o.kind==='part'?o.part:OF_RES[o.kind],'blue'),tags,sub:o.kind==='part'?ofPartLine(o):'',lock:gone||dear||lowL,fn,col:gone?'lav':o.risk?'salmon':free?'orange':'blue',cls:mine?'of-mine':''});
+    ofRow(host,{t:r2OfferText(o),icon:ofIcon(o.kind==='part'?o.part:OF_RES[o.kind],'blue'),tags,sub:pt?ofPartSub(o.part,gone):'',lock:gone||dear||lowL,fn,col:gone?'lav':o.risk?'salmon':free?'orange':'blue',cls:mine?'of-mine':''});
+    if(pt&&gone&&(mine||o.sold)&&ofHeld(o.part)&&ydFacts(o.part).slot)OFW.fit.push(o.part);   /* still in a crate: the window offers to put it straight in */
   };
-  OFW.n=0;O.free.forEach(o=>mk(o,true));O.paid.forEach(o=>mk(o,false));
+  OFW.fit=[];OFW.n=0;O.free.forEach(o=>mk(o,true));O.paid.forEach(o=>mk(o,false));
 }
 function r2GateButtons(host){
   const R=R2.R,sh=R.ship,rc=RM.repairCost(R);
@@ -43,13 +40,13 @@ function r2GateButtons(host){
   const pay=c=>[c?c+' salvage':'Free',c&&sh.salvage<c?'lock':c?'risk':'gain'];
   OFW.n=0;ofHead(host,'REPAIR AND RESUPPLY');
   ofRow(host,{t:'Repair hull +50',icon:ofIcon('hull'),tags:sh.hull>=sh.hullMax?[['Hull is full','info']]:[pay(free?0:rc)],lock:sh.hull>=sh.hullMax||(!free&&sh.salvage<rc),fn:()=>r2Do(RM.refit(R,'hull')),col:'orange'});
-  ofRow(host,{t:'+2 torpedoes',icon:ofIcon('trp'),tags:[pay(3)],lock:sh.salvage<3,fn:()=>r2Do(RM.refit(R,'torpedoes')),col:'orange'});
+  if(sh.torpedoes!=null)ofRow(host,{t:'+2 torpedoes',icon:ofIcon('trp'),tags:[pay(3)],lock:sh.salvage<3,fn:()=>r2Do(RM.refit(R,'torpedoes')),col:'orange'});
   ofRow(host,{t:'+4 lumite',icon:ofIcon('lum'),tags:[pay(3)],lock:sh.salvage<3,fn:()=>r2Do(RM.refit(R,'lumite')),col:'orange'});
-  ofHead(host,'RAISE A PART TO ITS NEXT MARK: A FIFTH STRONGER EACH TIME');
-  Object.keys(sh.fitted).forEach(sl=>{
-    const f=sh.fitted[sl],pt=r2Part(f.part);if(!pt)return;const c=RM.tierCost(R,sl);if(c==null&&f.tier<3)return;   const max=f.tier>=3;   /* nothing to strengthen: not listed */
-    ofRow(host,{t:pt.name.replace('Standard ','')+' '+R2_MK[Math.min(2,f.tier)],icon:ofIcon(f.part),tags:max?[['As good as it gets','info']]:[pay(c)],lock:max||sh.salvage<c,fn:()=>r2Do(RM.refit(R,'tier',sl)),col:'blue'});
-  });
+  /* the dock also mends what is knocked out, and opens the yard */
+  const bad=YP.SLOTS.filter(q=>sh.fitted[q.id]&&sh.offline[q.id]),up=YP.SLOTS.filter(q=>sh.fitted[q.id]&&!sh.offline[q.id]&&yx.ready(sh.fitted[q.id])),k=yx.cost();
+  ofHead(host,'THE YARD');
+  bad.forEach(q=>ofRow(host,{t:'Repair '+YP.byId[sh.fitted[q.id].part].name,icon:ofIcon(sh.fitted[q.id].part),tags:[pay(k)],sub:'Knocked out. It does nothing until it is repaired.',lock:sh.salvage<k,fn:()=>r2Do(yx.repair(q.id),'REPAIRED'),col:'salmon'}));
+  ofRow(host,{t:'Open the yard',icon:ofIcon('hull'),tags:[['Free','gain']],sub:up.length?(up.length>1?up.length+' parts have earned an upgrade.':YP.byId[sh.fitted[up[0].id].part].name+' has earned an upgrade.'):'Swap parts while she is in the clamps. The gate will wait.',lock:false,fn:()=>{R2.encHide=true;r2Enc();go('engineering');},col:'blue'});
 }
 function r2CostText(c){const t=[];if(c.hull)t.push('HULL -'+c.hull);if(c.lumite)t.push('LUMITE -'+c.lumite);if(c.salvage)t.push('SALVAGE -'+c.salvage);if(c.data)t.push('DATA -'+c.data);return t.join(', ')||'FREE';}
 function r2RewText(r){const t=[];if(r.salvage)t.push('+'+r.salvage+' SALVAGE');if(r.lumite)t.push('+'+r.lumite+' LUMITE');if(r.torpedoes)t.push('+'+r.torpedoes+' TORPEDOES');if(r.data)t.push('+'+r.data+' DATA');if(r.part)t.push('1 PART');return t.join(', ')||'NOTHING';}
@@ -155,20 +152,10 @@ function r2HoldCards(hb,full){
   if(!full){if(!sh.hold.length)return;
     /* UI pass: on a prize screen the hold is one quiet line; open it only to make room */
     const hs=r2Stat('holdSlots',0),isFull=sh.hold.length>=hs,open=R2.holdOpen!=null?R2.holdOpen:isFull,ln=el('div','r2-holdln'+(isFull?' full':''));
-    const t=el('span');t.textContent='HOLD '+sh.hold.length+'/'+hs+(isFull?' · FULL: SELL OR FIT A PART TO MAKE ROOM':' · '+sh.hold.map(h=>r2PName(h)).join(', '));ln.appendChild(t);
+    const t=el('span');t.textContent='HOLD '+sh.hold.length+'/'+hs+(isFull?' · FULL: SELL OR FIT A PART TO MAKE ROOM':' · '+sh.hold.map(h=>r2U((YP.byId[h.part]||{name:h.part}).name)).join(', '));ln.appendChild(t);
     ln.appendChild(r2Btn(open?'HIDE':'MANAGE','lav',()=>{R2.holdOpen=!open;r2Render();},false,'sm'));
     hb.appendChild(ln);if(!open)return;}
-  sh.hold.forEach((h,ix)=>{
-    const c=el('div','mcard on'+(full?'':' r2-holdc')),hd=el('h5');c.dataset.hix=ix;hd.textContent=r2PName(h);c.appendChild(hd);
-    const pt=r2Part(h.part),m=el('p');m.textContent=r2U(R2_DEPT[r2PartDept(pt)]||'')+(pt&&pt.slot==='weapon'?' WEAPON':'');c.appendChild(m);
-    r2PerkLines(h).forEach(t=>{const q=el('p');q.textContent=t[0];c.appendChild(q);});
-    const row=r2Row();
-    const slots=pt?(pt.slot==='weapon'?RC.slotsAvailable(sh).filter(s=>/^sec\.w[1-4]$/.test(s.id)).map(s=>s.id):(RC.slotsAvailable(sh).some(s=>s.id===pt.slot)?[pt.slot]:[])):[];
-    slots.forEach(sl=>{const old=sh.fitted[sl],s=RC.slotById(sl);row.appendChild(r2Btn('FIT TO '+r2U(s.name)+(old?' (REPLACES '+r2U(r2Part(old.part).name)+' MK '+R2_MK[old.tier-1]+')':''),'blue',()=>r2Do(RM.fitFromHold(R,ix,sl),'FITTED'),false,'sm'));});
-    const val=Math.round((3+2*h.tier)*(r2Stat('fullResale',0)?1:0.5));
-    row.appendChild(r2Btn('SELL: +'+val+' SALVAGE','salmon',()=>r2Do(RM.sellFromHold(R,ix)),false,'sm'));
-    c.appendChild(row);hb.appendChild(c);
-  });
+  sh.hold.forEach((h,ix)=>hb.appendChild(hdCard(h,ix,full)));   /* ui-hold.js */
 }
 R2V.cargo=root=>{
   const R=R2.R,sh=R.ship,hs=r2Stat('holdSlots',0);
@@ -176,7 +163,7 @@ R2V.cargo=root=>{
   hp.innerHTML='<div class="ph">'+cargoTabs()+'<h3 id="hg-t"></h3></div><div class="pb vcol"></div>';
   root.appendChild(hp);cargoWire(root);
   const hb=hp.querySelector('.pb'),sp=r2P('SUPPLIES','blue'),sb=r2Body(sp);
-  sb.appendChild(r2KV([['SALVAGE',sh.salvage],['TORPEDOES',Math.round(sh.torpedoes*10)/10],['LUMITE',(Math.round(sh.lumite*10)/10)+' OF '+r2Stat('lumiteCap',10)],['DATA',R.data],['HULL',Math.round(sh.hull)+' OF '+sh.hullMax]]));
+  sb.appendChild(r2KV([['SALVAGE',sh.salvage],['TORPEDOES',sh.torpedoes==null?null:Math.round(sh.torpedoes*10)/10],['LUMITE',(Math.round(sh.lumite*10)/10)+' OF '+r2Stat('lumiteCap',10)],['DATA',R.data],['HULL',Math.round(sh.hull)+' OF '+sh.hullMax]].filter(x=>x[1]!=null)));
   root.appendChild(sp);
   if(S.cargoTab==='req'){
     $('#hg-t',root).textContent='REQUISITION';
@@ -185,17 +172,17 @@ R2V.cargo=root=>{
       const ch=el('div','choices');ch.style.maxHeight='none';if(!R.offers.auto)r2OfferChoices(ch);hb.appendChild(ch);
       hb.appendChild(r2Btn('LEAVE','orange',()=>{r2Do(RM.leave(R));},false,'big'));
     }else if(R.phase==='refit'){
-      hb.appendChild(r2Note('THE REFIT GATE: REPAIRS, SUPPLIES AND TIER UPGRADES COST SALVAGE.'));
+      hb.appendChild(r2Note('THE REFIT GATE: REPAIRS AND SUPPLIES COST SALVAGE. THE YARD IS FREE.'));
       const ch=el('div','choices');ch.style.maxHeight='none';r2GateButtons(ch);hb.appendChild(ch);
       hb.appendChild(r2Btn(R.sector>=5?'LEAVE':'LEAVE THE GATE: SECTOR '+(R.sector+1),'orange',()=>r2LeaveGate(),false,'big'));
     }else hb.appendChild(r2Note('NO TRADER HERE. OUTPOSTS, WRECKS AND REFIT GATES TRADE ON THE PASSAGE WHERE YOU FIND THEM.'));
     return;
   }
   $('#hg-t',root).textContent='HOLD: '+sh.hold.length+' OF '+hs+' SLOTS';
-  const g=el('div','holdgrid');for(let i=0;i<Math.max(hs,1);i++)g.appendChild(el('i','hc'+(sh.hold[i]?' t-parts':'')));hb.appendChild(g);
+  const g=el('div','holdgrid');for(let i=0;i<Math.max(hs,1);i++){const q=el('i','hc'+(sh.hold[i]?' t-parts':''));if(sh.hold[i])q.style.background=r2PartCol(sh.hold[i].part);g.appendChild(q);}hb.appendChild(g);
   if(!sh.hold.length)hb.appendChild(r2Note('THE HOLD IS EMPTY. PARTS FROM WRECKS AND OUTPOSTS ARRIVE HERE.'));
   r2HoldCards(hb,true);
-  hb.appendChild(r2Note(R.phase==='fight'?'PARTS CANNOT BE FITTED DURING A FIGHT.':'FITTING A PART TAKES EFFECT AT ONCE. THE OLD PART GOES INTO THE HOLD AND KEEPS WHAT IT LEARNED.'));
+  hb.appendChild(r2Note(R.phase==='fight'?'PARTS CANNOT BE FITTED DURING A FIGHT.':'A PART DOES NOTHING IN A CRATE. FIT IT IN ENGINEERING, OR SELL IT.'));
 };
 {const o=R2V.cargo;R2V.cargo=root=>{o(root);r2HoldView(root);};}   /* the hold camera (ui-hold.js) sits to the left */
 /* the Rearguard: threat, intercept marks and what is coming (shown on Tactical) */
@@ -214,7 +201,7 @@ R2V.comms=root=>{
   r2CommsView(root);   /* channel and hails (ui-comms.js) */
   const R=R2.R;
   const q=r2P('PRICES','peach'),qb=r2Body(q);
-  qb.appendChild(r2KV([['REPAIR A PART',RM.repairCost(R)+' SALVAGE'],['SELL A PART','+'+(r2Stat('fullResale',0)?'5, 7 OR 9':'2, 3 OR 4')+' SALVAGE'],['GATE: HULL +50',(r2Stat('gateHullFree',0)?0:RM.repairCost(R))+' SALVAGE'],['GATE: +2 TORPEDOES','3 SALVAGE'],['GATE: +4 LUMITE','3 SALVAGE'],['GATE: RAISE A TIER','5 X CURRENT TIER'],['FOLD COST NOW',(Math.round(RM.foldCost(R)*100)/100)+' LUMITE']]));
+  qb.appendChild(r2KV([['REPAIR A PART',RM.repairCost(R)+' SALVAGE'],['GATE: HULL +50',(r2Stat('gateHullFree',0)?0:RM.repairCost(R))+' SALVAGE'],['GATE: +4 LUMITE','3 SALVAGE'],['FOLD COST NOW',(Math.round(RM.foldCost(R)*100)/100)+' LUMITE']]));
   root.appendChild(q);
 };
 /* R2V.missions: the logs, orders and crew live in ui-log.js */

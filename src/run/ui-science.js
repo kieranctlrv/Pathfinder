@@ -24,9 +24,10 @@ function r2SciView(root){
     '<section class="panel sc-side" style="--pc:var(--blue)"><div class="ph"><h3>SCIENCE</h3></div><div class="pb vcol">'+
       '<div id="sc-post"></div>'+
       '<div class="rowbtn" id="sc-ctl"><button class="btn" id="sc-go" style="--bc:var(--blue)"></button><button class="btn sm" data-sm="sweep" style="--bc:var(--peri)">SWEEP</button><button class="btn sm" data-sm="focus" style="--bc:var(--peri)">FOCUS</button></div>'+
-      '<dl class="kv" id="sc-kv"></dl><h4 id="sc-h"></h4><div id="sc-list" class="vcol"></div></div></section>';
+      '<div id="sc-pw"></div><dl class="kv" id="sc-kv"></dl><h4 id="sc-h"></h4><div id="sc-list" class="vcol"></div></div></section>';
   $('#sc-go',root).addEventListener('click',()=>{r2DoScan();upd();});
   $$('[data-sm]',root).forEach(b=>b.addEventListener('click',()=>{SND.tap();SP.mode=b.dataset.sm;upd();}));
+  pwMount($('#sc-pw',root),{words:true,only:['sensors'],quiet:true});   /* the same power block as Engineering (ui-yard.js) */
   let lk='';
   const upd=()=>{
     const R=R2.R;if(!R)return;
@@ -35,7 +36,7 @@ function r2SciView(root){
     const go=$('#sc-go',root);go.textContent=SP.anim?'SCANNING...':pv?'SCAN · '+pv.scanMin+' MIN':'SCAN';go.disabled=!can;
     $$('[data-sm]',root).forEach(b=>{b.classList.toggle('on',SP.mode===b.dataset.sm);b.disabled=!can;});
     $('#sc-title',root).textContent='SCAN RECORD · PASSAGE '+r2PassN(R);
-    $('#sc-kv',root).innerHTML=[['SENSOR POWER',R.power.sensors+' / '+Math.floor(RC.ceiling(pf,'sensors'))],['SCAN REACH',fmt(RM.scanReach(R,SP.mode))+' LY'],['FOE TYPE INTEL',r2Stat('huntIntelType',0)>0?'ON':'OFF · NEEDS A SENSOR PART'],['WEAK SIDE INTEL',r2Stat('huntIntelSide',0)>0?'ON':'OFF · NEEDS A SENSOR PART']].map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('');
+    $('#sc-kv',root).innerHTML=[['SCAN REACH',fmt(RM.scanReach(R,SP.mode))+' LY'],['FOE TYPE INTEL',r2Stat('huntIntelType',0)>0?'ON':'OFF · NEEDS A SENSOR PART'],['WEAK SIDE INTEL',r2Stat('huntIntelSide',0)>0?'ON':'OFF · NEEDS A SENSOR PART']].map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('');
     const list=choose?R.cards.map((c,i)=>({c,i})).filter(o=>!o.c.p||o.c.found):[];
     const key=R.phase+'|'+list.map(o=>o.i+':'+(o.c.id?1:0)+':'+Math.round(distTo('c'+o.i)*10)).join(',')+'|'+r2Stat('huntIntelSide',0);
     $('#sc-h',root).textContent=choose?'CONTACTS THIS PASSAGE ('+list.length+')':'AT THIS SITE';

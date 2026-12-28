@@ -1,9 +1,9 @@
 /* ==== THE TRADE WINDOW (Run): wrecks, traders, the shop, the refit gate, and what a won fight leaves behind ====
    The same shape as the encounter window (ui-events.js, .rv styles): a picture of the place, a few words, then numbered rows.
-   A row says what the thing is, what it does, what it replaces, and what it costs. No rules here: r2OfferChoices and
+   A row says what the thing is, what it does, what it replaces, any link it completes, and what it costs. No rules here: r2OfferChoices and
    r2GateButtons (ui-screens.js) supply the offers, RunMap settles them.
    Keys: 1 to 9 choose, Enter leaves a finished screen. */
-const OFW={raf:0,buf:null,n:0};
+const OFW={raf:0,buf:null,n:0,fit:[]};   /* fit: parts just taken that could go straight in */
 const OF_TEXT={
   wreck:['She went quiet a long time ago, and nobody has been back for the cargo. There is time to bring one thing across.','Cold hull, open bays, no boats left aboard. The boarding party can carry one thing. They have already started to argue.','Whoever flew her got away. We checked. There is room on the sled for one thing.'],
   trader:['A small dock with a kettle on. Two things on the shelf, and the owner would like one of them gone by supper.','The lights are on and the scales are honest. It says so on a sign, twice.','Room for one ship at the dock, and today it is us.'],
@@ -12,17 +12,27 @@ const OF_TEXT={
   gate:['A proper dock, with clamps, and people who know what they are doing. Past the gate, the Rearguard has to start looking all over again.','The dockmaster has already seen the dent. She would like to talk about the dent.','Hot food, clean air and a crew with real tools. Mend what matters. The next sector is not going anywhere.']
 };
 const ofSay=k=>{const b=OF_TEXT[k]||OF_TEXT.wreck,R=R2.R;return b[hashStr(R.seed+':'+k+R.sector+'.'+R.passage)%b.length];};
-/* what a part does and what it would push out, in one line */
-function ofPartLine(h){
-  const p=r2Part(h.part);if(!p)return '';const sh=R2.R.ship,own=p.slot==='weapon'?null:sh.fitted[p.slot];
-  const facts=cdxPartText(p);let t=facts[0]==='Standard fit. Its perks do the work.'?(p.perks[0].t||p.perks[0].n+'.'):facts.slice(0,3).join(' ');
-  if(p.slot==='weapon')t=((p.base||[]).some(b=>b.key==='w.kinetic')?'Shells. ':'Energy. ')+t;
-  return t+(own?' Fits in place of '+r2Part(own.part).name+' Mk '+R2_MK[own.tier-1]+'.':'');
+/* a part on offer, written out: what it does, what it would replace, and any link it would complete */
+function ofPartSub(part,brief){
+  const F=ydFacts(part),d=el('span','of-sub of-part');if(!F)return d;
+  const line=(cls,b,t)=>{const p=el('span',cls);if(b)p.appendChild(ydEl('b','',b+' '));p.appendChild(document.createTextNode(t));d.appendChild(p);return p;};
+  line('of-does','',F.p.does);if(brief)return d;
+  if(!F.slot)line('of-cur','','No slot is open for it yet.');
+  else if(F.cur){const p=line('of-cur','Instead of',F.cur.name+': '+F.cur.does+(F.curUp?' Upgraded: '+F.curUp+'.':''));p.insertBefore(r2PartEl(F.cur.id,20),p.firstChild);}
+  else line('of-cur','',F.slot.name+' is empty. It goes straight in.');
+  F.links.forEach(k=>{const T=YP.TEAMS[k.team],c=PI_TEAM[k.team][0];if(k.gain)line('of-link',(k.now===3?'Full set: ':'Completes a link: ')+T.name+'.',k.now===3?T.three:T.two).style.setProperty('--e',c);else if(k.lose)line('of-link lose','Breaks '+T.name+'.',k.was===3?T.three:T.two);});
+  if(F.team&&!F.links.some(k=>k.gain&&k.team===F.p.team)){const n=(YP.teams(R2.R.ship.fitted,R2.R.ship.offline)[F.p.team]||[]).length;if(!n)line('of-one','',"First "+F.team+' part. A second one makes a link.').style.setProperty('--e',F.col);}
+  return d;
 }
+const ofTeamTag=part=>{const F=ydFacts(part);return F&&F.team?[[F.team,'team',F.col]]:[];};
+/* fit a part from the hold without leaving this window: the swap plays over it (ydTheatre, ui-yard.js) */
+function ofFit(part){const h=R2.R.ship.hold;let ix=-1;h.forEach((q,i)=>{if(q.part===part)ix=i;});if(ix<0)return r2Snd('err');const F=ydFacts(part);if(!F||!F.slot)return ydNo({why:'does not fit that slot'});ydTheatre(ix,F.slot.id);}
+const ofHeld=part=>R2.R.ship.hold.some(h=>h.part===part);
+/* icons: a part's own picture, or a pictogram for a resource */
 function ofIcon(k,col){
   if(/^(hull|lum|sal|trp|dat)$/.test(k))return el('i','pxi i-'+k);
-  const p=r2Part(k),i=p&&(p.slot==='weapon'?((p.base||[]).some(b=>b.key==='w.kinetic')?'kinetic':'energy'):p.slot.split('.')[1]);
-  return cdxIconCv(CDX_ICON[i]||CDX_ICON.cargo,cdxHex(col||'blue'));
+  if(window.RunParts&&RunParts.byId[k])return r2PartEl(k);
+  return cdxIconCv(CDX_ICON.cargo,cdxHex(col||'blue'));
 }
 const OF_RES={salvage:'sal',torpedoes:'trp',lumite:'lum',repair:'hull',data:'dat'};
 /* one row: number, icon, name, tags, a line of plain words */
@@ -30,8 +40,8 @@ function ofRow(host,o){
   const b=el('button','btn ch of-ch'+(o.lock?' lock':'')+(o.cls?' '+o.cls:'')),n=el('b','rv-n'),t=el('span','chl'),g=el('span','rv-tags');
   b.type='button';if(o.col)b.style.setProperty('--pc','var(--'+o.col+')');
   n.textContent=++OFW.n<10?OFW.n:'';b.appendChild(n);b.appendChild(o.icon||el('i'));t.textContent=r2U(o.t);b.appendChild(t);
-  (o.tags||[]).forEach(x=>{const s=el('span','rv-tag '+x[1]);s.textContent=r2U(x[0]);g.appendChild(s);});b.appendChild(g);
-  if(o.sub){const s=el('span','of-sub');s.textContent=o.sub;b.appendChild(s);}
+  (o.tags||[]).forEach(x=>{const s=el('span','rv-tag '+x[1]);s.textContent=r2U(x[0]);if(x[2])s.style.color=x[2];g.appendChild(s);});b.appendChild(g);
+  if(o.sub&&o.sub.nodeType){b.classList.add('part');b.appendChild(o.sub);}else if(o.sub){const s=el('span','of-sub');s.textContent=o.sub;b.appendChild(s);}
   if(o.lock)b.setAttribute('aria-disabled','true');
   b.addEventListener('click',()=>{if(o.lock)return r2Snd('err');r2Snd('tap');o.fn();});host.appendChild(b);return b;
 }
@@ -53,8 +63,11 @@ function ofWindow(pn,tr,ch,h3){
     const card=(R.vox||[]).slice(-8).reverse().find(e=>e.k==='card'&&/^VICTORY/.test(e.t)),rows=(card&&card.rows||[]).filter(x=>!/DROP:|^HULL /.test(x));
     rows.forEach(x=>{const s=x.match(/^VICTORY\. (\+\d+ SALVAGE)/);g.appendChild(evTag(s?s[1]:x.replace(/ OFFICER PROMOTED TO /,' OFFICER: NOW ').replace(/\. REPLACEMENT:.*/,''),/LOST/.test(x)?'cost':'gain'));});
     if(g.children.length)say.appendChild(g);
-    const b=ofRow(ch,{t:r2OfferText(d),icon:ofIcon(d.kind==='part'?d.part:OF_RES[d.kind]),tags:[[d.grade+' drop','info'],[d.kind==='part'?(d.converted?'Hold full: sold for '+d.converted+' salvage':'In the hold'):'Already aboard','gain']],sub:d.kind==='part'?ofPartLine(d)+(d.converted?'':' It does nothing in a crate: fit it in Cargo.'):'',lock:false,fn:()=>r2Do(RM.leave(R)),cls:'of-got'});b.tabIndex=-1;
-    ofGo(ch,'CONTINUE',()=>r2Do(RM.leave(R)));
+    const pt=d.kind==='part',tags=[[d.grade+' drop','info']].filter(x=>d.grade).concat(pt?ofTeamTag(d.part):[]);tags.push([pt?(d.converted?'Hold full: sold for '+d.converted+' salvage':ofHeld(d.part)?'In the hold':'Fitted'):'Already aboard','gain']);
+    const b=ofRow(ch,{t:r2OfferText(d),icon:ofIcon(pt?d.part:OF_RES[d.kind]),tags,sub:pt?ofPartSub(d.part,d.converted||!ofHeld(d.part)):'',lock:false,fn:()=>r2Do(RM.leave(R)),cls:'of-got'});b.tabIndex=-1;
+    const f=el('div','of-foot');ch.appendChild(f);
+    if(pt&&!d.converted&&ofHeld(d.part)&&ydFacts(d.part)&&ydFacts(d.part).slot){const go=ofGo(f,'FIT IT NOW',()=>ofFit(d.part));go.classList.add('of-fit');}
+    ofGo(f,'CONTINUE',()=>r2Do(RM.leave(R)));
   }else{
     p.textContent=ofSay(kind);
     const g=el('div','rv-tags'),sl=el('span','rv-tag info of-purse');sl.appendChild(el('i','pxi i-sal'));sl.appendChild(document.createTextNode((R.ship.salvage)+' SALVAGE'));if(kind!=='wreck'&&kind!=='trace')g.appendChild(sl);
@@ -64,6 +77,7 @@ function ofWindow(pn,tr,ch,h3){
     if(gate)r2GateButtons(ch);else r2OfferChoices(ch);
     r2HoldCards(ch);
     const f=el('div','of-foot');ch.appendChild(f);
+    if(!gate)OFW.fit.slice(-2).forEach(q=>ofGo(f,'FIT THE '+r2U(YP.byId[q].name),()=>ofFit(q)).classList.add('of-fit'));
     ofGo(f,gate?(R.sector>=5?'LEAVE':'LEAVE THE GATE: ON TO SECTOR '+(R.sector+1)):O.taken||kind==='shop'||kind==='trader'?'LEAVE':'LEAVE IT ALL',()=>gate?r2LeaveGate():r2Do(RM.leave(R)));
     if(O&&O.shop){const c=RM.rerollCost(O),b=r2Btn('NEW STOCK · '+c+' DATA','lav',()=>r2Do(RM.reroll(R)),R.data<c);b.classList.add('ch');if(R.data<c)b.classList.add('lock');f.appendChild(b);}
   }
@@ -102,5 +116,5 @@ window.addEventListener('keydown',e=>{
   const R=R2.R,enc=$('#enc');if(!R||!R2.live||R2.pause||HP.h||!(R.phase==='offers'||R.phase==='refit')||!enc||enc.hidden||!$('.of',enc)||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
   const t=e.target&&e.target.tagName;if(t==='INPUT'||t==='TEXTAREA')return;
   if(/^[1-9]$/.test(e.key)){const b=$$('.of-ch',enc)[+e.key-1];if(b){e.preventDefault();e.stopPropagation();b.click();}}
-  else if(e.key==='Enter'&&!(e.target&&e.target.classList&&e.target.classList.contains('btn'))&&(R.offers&&(R.offers.auto||R.offers.taken))){e.preventDefault();e.stopPropagation();$('.rv-go',enc).click();}
+  else if(e.key==='Enter'&&!(e.target&&e.target.classList&&e.target.classList.contains('btn'))&&(R.offers&&(R.offers.auto||R.offers.taken))){e.preventDefault();e.stopPropagation();{const L=$$('.rv-go',enc);L[L.length-1].click();}}
 },true);
