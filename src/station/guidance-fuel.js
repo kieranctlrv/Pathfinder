@@ -129,7 +129,9 @@ function showGuide(mode){
 }
 function lcGuide(main){
   main.appendChild(Object.assign(el('h2'),{textContent:'HOW TO PLAY'}));
-  guidePages('run').slice(0,4).concat([guidePages('campaign')[4],guidePages('run')[4]]).forEach(p=>{
+  main.appendChild(Object.assign(el('h4'),{textContent:'A RUN: THE HUNT'}));thHowto(main);
+  main.appendChild(Object.assign(el('h4'),{textContent:'THE CAMPAIGN'}));
+  guidePages('campaign').forEach(p=>{
     const c=el('div','lc-card'),h=el('h3');h.textContent=p[0];c.appendChild(h);const t=el('p');t.textContent=p[1];c.appendChild(t);main.appendChild(c);
   });
 }

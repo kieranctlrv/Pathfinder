@@ -105,14 +105,15 @@ function r2DoScan(){
   SP.aim=null;
   if(r.turnMin>0)r2Say('HELM: COMING ABOUT '+r.turnDeg+' DEGREES. '+r.turnMin+' MINUTES');
   SP.anim={t0:performance.now(),dir:R.nose.slice(),mode:r.mode,hits:r.hits,shown:0};
-  r2Snd('scan');
+  r2Snd('sweep');
   const rows=[],tick=()=>{
     const a=SP.anim;if(!a)return;const el=performance.now()-a.t0,due=el<800?0:Math.min(a.hits.length,Math.floor((el-800)/350)+1);
-    while(a.shown<due){const h=a.hits[a.shown++],c=R.cards[h.ix];rows.push((h.identified?'IDENTIFIED: ':'')+(c.id?r2NodeName(c,h.ix,R.cards):spBlipName(c))+', '+fmt(c.d)+' LY');try{r2Snd('tap');}catch(_){}}
+    while(a.shown<due){const h=a.hits[a.shown++],c=R.cards[h.ix];rows.push((h.identified?'IDENTIFIED: ':'')+(c.id?r2NodeName(c,h.ix,R.cards):spBlipName(c))+', '+fmt(c.d)+' LY');r2Snd(c.id?'blipId':'blip');}
     if(el<800+a.hits.length*350+250){requestAnimationFrame(tick);return;}
     SP.anim=null;
     r2ScanRec({dir:R.nose.slice(),mode:r.mode,hits:r.hits.map(h=>h.ix),empty:!!r.empty,gate:!!r.gateReading});   /* the science bay's scan record */
     const title=(r.mode==='focus'?'FOCUS':'SWEEP')+' SCAN, '+r.scanMin+' MINUTES';
+    if(r.empty)r2Snd('scanNone');
     if(r.empty){R.scanMarks=(R.scanMarks||[]).concat([R.nose.map(q=>q*r.reach)]);r2VoxCard(title,['NOTHING FOUND AHEAD.'],'');}
     else r2VoxCard(title,rows,'');
     if(r.gateReading&&R2.R){R2.R.flags['gateRead'+R2.R.sector]=1;}

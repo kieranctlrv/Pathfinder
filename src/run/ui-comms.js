@@ -27,7 +27,7 @@ function hbBlip(h,c,i,len,quiet){
   if(S.mute||!/[A-Za-z0-9]/.test(c))return;const A=ac();if(!A||!BUS)return;
   const v=hbVoice(h),code=c.toUpperCase().charCodeAt(0),ix=(code*31+(h.seed||0))%v.sc.length,q=h.ask&&i>len-4?4:0;
   const f=v.base*Math.pow(2,(v.sc[ix]+q)/12);
-  try{vox(BUS,{t:A.currentTime+.005,f,f2:v.glide?f*v.glide:null,dur:.045,type:v.type,vol:v.vol*(quiet?.35:1),lp:v.lp});}catch(_){}
+  try{vox(auVoice(),{t:A.currentTime+.005,f,f2:v.glide?f*v.glide:null,dur:.045,type:v.type,vol:v.vol*(quiet?.35:1),lp:v.lp});}catch(_){}
 }
 function hbChirp(){if(S.mute)return;const A=ac();if(!A||!BUS)return;const t=A.currentTime+.01;try{vox(BUS,{t,f:880,dur:.06,type:'square',vol:.03,lp:3000});vox(BUS,{t:t+.09,f:1320,dur:.08,type:'square',vol:.03,lp:3000});}catch(_){}}
 

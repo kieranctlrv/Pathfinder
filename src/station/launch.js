@@ -1,5 +1,6 @@
 /* ---- launch screen ---- */
-const LC={view:(()=>{try{const v=sessionStorage.getItem('pf-lc-view');sessionStorage.removeItem('pf-lc-view');return v||'main';}catch(e){return 'main';}})(),mode:'campaign',diff:'green',kit:'standard',seed:'',ex:null,im:null,msg:''};
+const LC={back:false,view:(()=>{try{const v=sessionStorage.getItem('pf-lc-view');sessionStorage.removeItem('pf-lc-view');return v||'main';}catch(e){return 'main';}})(),mode:'campaign',diff:'green',kit:'standard',seed:'',ex:null,im:null,msg:''};
+try{LC.back=sessionStorage.getItem('pf-lc-back')==='1';sessionStorage.removeItem('pf-lc-back');}catch(e){}
 const LAUNCH_BUILD='V0.2 BUILD 1';
 const MODES={
   campaign:{n:'CAMPAIGN',d:'THE WRECKERS STORY. A HAND-WRITTEN MYSTERY ACROSS ONE SECTOR, IN THREE ACTS, WITH ELEVEN ENDINGS.',ok:true},
@@ -98,13 +99,20 @@ function lcMain(main){
   const m=lastSlot(),h=el('h2');
   if(!m){
     h.textContent='WELCOME ABOARD';main.appendChild(h);
-    main.appendChild(el('p','lc-p','NO SAVED GAMES YET. START A NEW CAMPAIGN OR A GENERATED RUN.'));
-    const b=plainBtn('NEW GAME','var(--orange)',()=>lcSet('new'),'lc-go big');main.appendChild(b);return;
+    main.appendChild(el('p','lc-p','TWO WAYS TO FLY. THE HUNT IS A NEW VOYAGE EVERY TIME, ABOUT AN HOUR LONG. THE CAMPAIGN IS ONE LONG STORY.'));
+    const r=el('div','rowbtn lc-first');r.appendChild(plainBtn('START A RUN: THE HUNT','var(--orange)',()=>lcLaunch('run',{fresh:true}),'lc-go big'));r.appendChild(plainBtn('START THE CAMPAIGN','var(--peri)',()=>lcLaunch('campaign',{fresh:true}),'big'));main.appendChild(r);
+    main.appendChild(el('p','lc-p','PRESS ENTER FOR A RUN. NEW GAME ALSO TAKES A SEED.'));return;
   }
-  h.textContent='CONTINUE: '+MODES[m].n;main.appendChild(h);
+  const d=readSlot(m),over=!!(m==='run'&&d&&d.run2&&d.run2.over),old=!!(m==='run'&&d&&!d.run2);
+  h.textContent=(over?'LAST TIME OUT: ':'CONTINUE: ')+MODES[m].n;main.appendChild(h);
   const card=el('div','lc-card');slotLines(m).forEach(t=>{const p=el('p');p.textContent=t;card.appendChild(p);});main.appendChild(card);
-  main.appendChild(plainBtn('CONTINUE','var(--orange)',()=>lcLaunch(m,{fresh:false}),'lc-go big'));
-  main.appendChild(el('p','lc-p','PRESS ENTER OR TAP CONTINUE TO RESUME. USE NEW GAME TO START OVER IN ANY MODE.'));
+  const row=el('div','rowbtn lc-first');main.appendChild(row);
+  if(over||old){row.appendChild(plainBtn('NEW RUN','var(--orange)',()=>lcLaunch('run',{fresh:true}),'lc-go big'));if(over)row.appendChild(plainBtn('SEE HOW IT ENDED','var(--lav)',()=>lcLaunch(m,{fresh:false}),'big'));}
+  else{row.appendChild(plainBtn('CONTINUE','var(--orange)',()=>lcLaunch(m,{fresh:false}),'lc-go big'));
+    if(m==='run')row.appendChild(holdBtnEl('HOLD FOR A NEW RUN','var(--salmon)',900,()=>lcLaunch('run',{fresh:true}),'big'));}
+  const o=m==='run'?'campaign':'run',od=readSlot(o),live=!!(od&&(o!=='run'||(od.run2&&!od.run2.over)));   /* the other mode, one press away */
+  if(o!=='run'||live||!od||od.run2)row.appendChild(plainBtn((live?'CONTINUE ':'START ')+(o==='run'?'THE HUNT':'THE CAMPAIGN'),'var(--peri)',()=>lcLaunch(o,{fresh:!live}),'big'));
+  main.appendChild(el('p','lc-p',(over||old)?'PRESS ENTER FOR A NEW RUN. THE OLD ONE IS KEPT AS A BACKUP IN SAVE SLOTS.':'PRESS ENTER TO CARRY ON WHERE YOU LEFT OFF.'));
 }
 function lcNew(main){
   main.appendChild(Object.assign(el('h2'),{textContent:'NEW GAME'}));
@@ -165,7 +173,8 @@ function lcRecord(main){
 function boot(){
   if(window.__NOLAUNCH__){startMode(window.__MODE__||'campaign',{fresh:!!window.__FRESH__,run:window.__RUNOPT__});return;}
   loadSettings();loadProfile();applyA11y();
-  const L=$('#launch');titleShow(()=>{L.hidden=false;renderLaunch();});
-  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!L.hidden&&LC.view==='main'&&e.target.tagName!=='TEXTAREA'&&e.target.tagName!=='INPUT'){const c=$('.lc-go',L);if(c&&e.target!==c)c.click();}});
+  const L=$('#launch'),show=()=>{L.hidden=false;renderLaunch();};if(LC.back)show();else titleShow(show);   /* coming back from a Run skips the title */
+  document.addEventListener('keydown',e=>{if(!L.hidden&&e.target.tagName!=='TEXTAREA')shArrows(e,L);});
+  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.defaultPrevented&&!L.hidden&&LC.view==='main'&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='TEXTAREA'&&e.target.tagName!=='INPUT'){const c=$('.lc-go',L);if(c&&e.target!==c)c.click();}});
 }
 

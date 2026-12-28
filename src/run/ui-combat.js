@@ -454,7 +454,7 @@ function r2Pick(sel,noCommit){
 }
 function r2Commit(){
   const R=R2.R,f=R.fight,s=R2.sel;if(!f||!s||R2.busy||f.over)return;
-  const n0=f.log.length,hull0=f.ship.hull,v0=RC.view(f);
+  const n0=f.log.length,v0=RC.view(f);
   R2.pre={eh:f.enemy.hull,es:f.enemy.screen,ph:f.ship.hull,arcs:{},range:v0.range,turn:v0.turn};v0.arcs.forEach(x=>R2.pre.arcs[x.arc]=x.pct);
   const r=RC.act(f,s);
   if(!r.ok){r2Snd('err');R2.sel=null;r2Say(r.why,true);r2Render();return;}
@@ -462,7 +462,6 @@ function r2Commit(){
   const evs=f.log.slice(n0);for(let i=0;i<evs.length-1;i++){if((evs[i].t==='screenBreak'||evs[i].t==='weakPoint')&&evs[i+1].t==='hit'){const t=evs[i];evs[i]=evs[i+1];evs[i+1]=t;i++;}}
   const lines=[{t:'TURN '+v0.turn,k:'turn',fx:{banner:'TURN '+v0.turn,who:'turn',ms:700},ms:700}];evs.forEach(e=>{const l=r2Line(e,f);if(l){l.ev=e;l.fx=r2Fx(e,f);if(e.t==='range'&&!l.fx)l.fx={banner:'RANGE: '+r2U(e.range),ms:650};if(e.t==='enemy'&&!e.atk&&(e.intent==='close'||e.intent==='open'))l.fx={banner:l.t,who:'enemy',ms:750};l.ms=(l.fx&&l.fx.ms)||480;lines.push(l);}});
   f.log.slice(n0).forEach(()=>{});
-  if(f.ship.hull<hull0)setTimeout(()=>r2Snd('hullHit'),250);
   R2.sel=null;R2.pop=null;R2.feed=lines;R2.feedN=0;R2.busy=lines.length>0;
   R2.roundLog={turn:v0.turn,lines:lines.slice(1).map(l=>l.t)};
   r2Save();
@@ -476,7 +475,9 @@ function r2Feed(){
   if(R2.feedN>=R2.feed.length){R2.feedT=setTimeout(()=>{if(!R2.busy)return;R2.busy=false;r2RoundCard();r2Render();},window.__FASTFEED__?0:((cur&&cur.ms)||480));return;}
   R2.feedT=setTimeout(r2Feed,window.__FASTFEED__?0:((cur&&cur.ms)||480));
 }
-function r2StepSnd(l){const x=l&&l.fx;if(!x)return;try{if(x.beam==='you')r2Snd(x.kin?'torp':'phaser');else if(x.beam==='foe')r2Snd(x.kin?'torp':'phaser');else if(x.hitYou)r2Snd('hullHit');}catch(e){}}
+function r2StepSnd(l){
+  if(typeof auStep==='function'&&auStep(l))return;   /* ui-audio.js: a sound per weapon and per kind of hit */
+  const x=l&&l.fx;if(!x)return;try{if(x.beam==='you')r2Snd(x.kin?'torp':'phaser');else if(x.beam==='foe')r2Snd(x.kin?'torp':'phaser');else if(x.hitYou)r2Snd('hullHit');}catch(e){}}
 function r2Skip(){if(!R2.busy)return;clearTimeout(R2.feedT);R2.feedN=R2.feed.length;R2.busy=false;r2RoundCard();r2Render();}
 /* one card per round in the ship's feed, written when the round finishes playing */
 function r2RoundCard(){
@@ -488,6 +489,7 @@ function r2Finish(){
   const R=R2.R,f=R.fight;if(!f||!f.over)return;
   const before={ul:R.ship.unlocked.length,thr:R.threat,m:f.meta||{}},names={};
   Object.keys(f.officers||R.officers).forEach(d=>{const o=(f.officers||R.officers)[d];names[d]=o&&o.nm;});
+  erNote(R,f);   /* the end screen wants the turns that decided it */
   const res=RM.resolveFight(R);
   const sm0=res.summary||{};if(sm0.casualty){const nm=names[sm0.casualty.dept];if(nm){R.lostNames=(R.lostNames||[]).concat([nm]);R.lostCrew=(R.lostCrew||[]).concat([{nm:nm,d:sm0.casualty.dept}]);}}
   if((sm0.levelUps||[]).length)R.stats.promos=(R.stats.promos||0)+sm0.levelUps.length;

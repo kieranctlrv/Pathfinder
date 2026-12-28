@@ -37,6 +37,7 @@ function r2Save(){
 }
 function r2Record(){
   const R=R2.R;if(!R||!R.over||R.flags.recorded)return;R.flags.recorded=1;
+  R.prevBest=PROFILE.best||0;   /* what the end screen compares with */
   PROFILE.runs++;if(R.over==='won')PROFILE.wins++;PROFILE.best=Math.max(PROFILE.best||0,R.score||0);
   PROFILE.history.unshift({v2:1,won:R.over==='won',sector:R.sector,score:R.score,seed:R.seed,secs:R.secs});PROFILE.history=PROFILE.history.slice(0,8);saveProfile();
   crewRecord(R);
@@ -84,14 +85,15 @@ function r2Bridge(){
 }
 
 /* ---- header, resource strip, chips ---- */
-function r2Alert(level){
+function r2Alert(level,quiet){
   S.alert=level;
   document.body.classList.remove('alert-yellow','alert-red');
   if(level!=='green')document.body.classList.add('alert-'+level);
   try{refreshColors();}catch(e){}
   $$('.pill[data-alert]').forEach(p=>p.classList.toggle('on',p.dataset.alert===level));
   try{klaxon(false);if(level==='red'&&!S.mute)klaxon(true);}catch(e){}
-  if(level==='yellow')r2Snd('alert');
+  if(level==='yellow'&&!quiet)r2Snd('alert');
+  clearTimeout(R2.klaxT);if(level==='red')R2.klaxT=setTimeout(()=>klaxon(false),3000);   /* three blasts, then the fight music has it */
 }
 function r2Hdr(){
   const R=R2.R;if(!R)return;
@@ -220,7 +222,7 @@ function r2NewRun(seed){
   S.homeSel=null;S.logs=[];S.clog=[];r2Alert('green');r2Save();go('home');r2Render();
   r2Say('RUN STARTED. SEED '+R.seed+'.');
 }
-function r2Exit(view){r2Save();try{if(view)sessionStorage.setItem('pf-lc-view',view);}catch(e){}location.reload();}
+function r2Exit(view){r2Save();try{sessionStorage.setItem('pf-lc-back','1');if(view)sessionStorage.setItem('pf-lc-view',view);}catch(e){}location.reload();}
 
 /* ---- skin: relabel the original panels for the Run ---- */
 function r2Skin(){
@@ -292,7 +294,7 @@ function r2Render(){
   else refreshHome();
   r2Enc();r2HailPrompt($('#enc'));if(curView==='tactical'&&R.fight)r2HailPrompt($('#view'));   /* fight hails can be answered on the combat screen */
   const po=$('#r2-pause');if(po)po.remove();
-  if(R2.pause)document.body.appendChild(r2PauseEl());
+  if(R2.pause)document.body.appendChild(pmEl());else PM.page='main';
 }
 /* keep each scrolled panel where it was when a view is rebuilt (buying at the gate re-renders the list) */
 function r2KeepScroll(name){
@@ -355,23 +357,17 @@ function r2ShipFeed(){
   R2.fdLast=v.length?v[v.length-1].id:0;
   st.scrollTop=0; /* with column-reverse, 0 is the newest entry */
 }
-function r2PauseEl(){
-  const o=el('div','r2-pause');o.id='r2-pause';
-  const b=el('div','r2-pbox');b.innerHTML='<h2>PAUSED</h2><p class="note">THE RUN CLOCK IS STOPPED.</p>';
-  const row=r2Row();
-  row.appendChild(r2Btn('RESUME','orange',()=>{R2.pause=false;r2Render();},false,'big'));
-  row.appendChild(r2Btn('SAVE AND EXIT TO MENU','peri',()=>r2Exit()));
-  b.appendChild(row);o.appendChild(b);return o;
-}
 function r2SettingsTweak(root){
   const first=root.querySelector('section.panel');if(first&&/LIVE EVENTS/.test(first.textContent))first.remove();
   const g=$('#st-guide',root);if(g)g.remove();
   const rs=$('#st-reset',root);if(rs)rs.textContent='ABANDON AND ERASE THIS RUN';
   $$('h4',root).forEach(h=>{if(h.textContent==='COMBAT'){const a=h.nextElementSibling,b=a&&a.nextElementSibling;if(b)b.remove();if(a)a.remove();h.remove();}});
+  {const v=$('#st-vol',root),l=v&&v.closest('.srow'),sn=$('#st-snd',root);if(l&&sn){const h=el('div','au-p');sn.parentElement.remove();l.replaceWith(h);auPanel(h);}}   /* a Run has its own volumes */
   const R=R2.R,p=r2P('THIS RUN','peach'),b=r2Body(p);
   const row=r2Row();
-  row.appendChild(r2Btn('PAUSE THE RUN','orange',()=>{R2.pause=true;r2Save();r2Render();}));
-  b.appendChild(row);
+  row.appendChild(r2Btn('PAUSE THE RUN','orange',()=>{R2.pause=true;r2Save();r2Render();},!!R.over));
+  row.appendChild(r2Btn('HOW TO PLAY','blue',()=>{R2.pause=true;PM.page='howto';r2Save();r2Render();},!!R.over));
+  b.appendChild(row);b.appendChild(Object.assign(el('h4'),{textContent:'TIPS'}));thButtons(b);
   b.appendChild(r2KV([['SEED',R.seed],['RUN TIME',r2Time(R.secs)],['SECTOR',R.sector+' OF 5'],['FOLDS',R.stats.folds],['FIGHTS WON',R.stats.won+' OF '+R.stats.fights],['INTERCEPTS',R.stats.hunts],['PARTS FOUND',R.stats.partsFound]]));
   b.appendChild(r2Note('THE RUN SAVES AFTER EVERY ACTION. THE RUN CLOCK STOPS WHEN YOU PAUSE OR LEAVE THE TAB. ESC PAUSES.'));
   root.appendChild(p);
@@ -674,6 +670,7 @@ function r2CanEngage(){
 }
 function r2Travel(dt){
   const R=R2.R;if(!R||!R2.live)return;
+  try{auTick();}catch(e){}   /* music, the drive, and sounds for what changed (ui-audio.js) */
   try{AMB.sync();}catch(e){} /* the drive hum follows fold speed (the Campaign does this in its sim tick, which is off in a Run) */
   if(R.phase!=='choose'||R.over){S.engaged=false;if(S.warpEff>0){S.warpEff=Math.max(0,S.warpEff-dt*4);refreshHome();}return;}   /* the drive spins down instead of cutting out */
   if(R2.pause||document.hidden)return;
@@ -727,7 +724,6 @@ function r2FoldCard(ix){
    else r2ArriveCard('ARRIVED',r2NodeName(c,ix,R.cards)===label?label:r2NodeName(c,ix,R.cards)+' · '+label,'');
    if(R.ship.lumite<2&&R.phase!=='refit')r2Say('LUMITE LOW: '+(Math.round(R.ship.lumite*10)/10)+' LEFT',true);
    if(!(R.ship.lumite<1.5&&r2Voice('lumiteLow')))r2Voice('arrive_'+c.type,{foe:E?E.name:(c.foe&&RD.ENEMIES[c.foe]?RD.ENEMIES[c.foe].name:'a warship')});}
-  r2Snd('warpUp');
   if(R.phase==='fight'){
     R2.sel=null;R2.feed=[];R2.busy=false;R2.pop=null;const m=R.fight.meta||{};
     r2Say(m.hunt!=null&&m.hunt>=0?'INTERCEPT '+['I','II','III'][m.hunt]+': THE REARGUARD CLOSES IN':'CONTACT. BATTLE STATIONS',true);
@@ -759,7 +755,7 @@ function r2Watch(quiet){
   if(I&&!I.warned){I.warned=true;const E=RD.ENEMIES[I.foe];
     r2VoxCard('SECURITY: THE REARGUARD IS INBOUND',['A FAST ENERGY SIGNATURE IS CLOSING FROM AFT: '+(E?E.name:'KAEL\'S REARGUARD')+'.','THREAT '+Math.round(R.threat)+'%. IT REACHES YOU ON YOUR NEXT SCAN OR FOLD.','TIME TO GET READY: SET YOUR POWER NOW, OR ON YOUR FIRST TURN.'],'red');
     r2Voice('interceptWarn',{},{urgent:true});
-    r2Snd('alert');r2Alert('yellow');r2Save();if(!quiet)r2Render();}
+    r2Alert('yellow',true);r2Save();if(!quiet)r2Render();}   /* ui-audio.js sounds the warning */
   if(I&&I.closer){I.closer=false;r2VoxCard('SECURITY: THEY HAVEN\'T FOUND US YET',['THE REARGUARD IS STILL CLOSING. IT REACHES YOU IN '+(I.grace+1)+' MORE ACTION'+(I.grace?'S':'')+'.'],'');r2Voice('interceptCloser',{},{urgent:true});}
   if(R.slipNote){const n=R.slipNote;R.slipNote=0;r2VoxCard('SECURITY: WE SLIPPED PAST THEM',['INTERCEPT '+['I','II','III'][n-1]+' LOST OUR TRAIL. NO FIGHT.'],'good');r2Voice('interceptSlip',{},{urgent:true});r2Alert('green');}
   if(R.phase==='choose'&&R.resume&&!R.resume.told){R.resume.told=true;r2VoxCard('BACK ON STATION',[r2ResumeText(R.resume)+' IS READY WHEN YOU ARE.','NOTHING STARTS UNTIL YOU SAY SO.'],'');r2Voice('backOnStation',{},{urgent:true});}

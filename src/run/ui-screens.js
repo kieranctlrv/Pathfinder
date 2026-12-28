@@ -54,6 +54,7 @@ function r2Enc(){
   const R=R2.R,mine=box.dataset.r2==='1';
   const key=R.over?'over':R.phase+'|'+R.passage+'|'+R.sector+'|'+(R.cur?R.cur.type:'');
   if(key!==R2.encKey){R2.encKey=key;R2.encHide=!!R2.defer;R2.defer=false;}
+  if(erSync(R))return;   /* the end of the Run has its own screen (ui-endrun.js) */
   const want=R.over||R.phase==='offers'||R.phase==='event'||R.phase==='refit';
   if(!want||R2.encHide){if(mine){box.hidden=true;box.innerHTML='';box.dataset.r2='';}return;}
   box.hidden=false;box.innerHTML='';box.dataset.r2='1';
