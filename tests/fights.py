@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """Fights, checked where players found them broken.
 
-    python3 build.py && python3 tests/fights.py [routes] [boxes] [rules] [cut] [-v]
+    python3 build.py && python3 tests/fights.py [routes] [boxes] [cut] [-v]
 
 routes  a fight started from every tab and by every route (a place on the map, an intercept on a fold or a scan, an encounter,
         the gate, Kael), and a reload in the middle of one: the stage the player sees must have both ships on it.
 boxes   many fight states at four window sizes: no two pieces of text may touch, and none may be cut off.
-rules   the new parts, tubes, fires, links, decoys and knocked-out parts, faked on the page with tests/fights.js.
 cut     an intercept on the way somewhere: the fold is cut, the fight, and the trip carries on. Skipped, and played through.
 """
 import functools
@@ -200,7 +199,57 @@ def boxes(b):
         pg.context.close()
 
 
-ALL = {"routes": routes, "boxes": boxes}
+def cut(b):
+    """caught on the way: the moment shows, a key skips it, the end credits each weapon, and the trip goes on from the cut"""
+    pg = open_page(b, first=True)
+    pg.evaluate("async()=>{FT.fresh();__R2.t.go('home');await FT.icept('fold')}")
+    pg.wait_for_function("()=>document.querySelector('#cf-cut')", timeout=30000)
+    if not pg.evaluate("()=>/STILL AHEAD/.test(document.querySelector('#cf-cut').textContent)&&__R2.R.phase==='fight'"):
+        bad("cut", "the moment does not say the destination is still ahead")
+    pg.wait_for_timeout(500)
+    pg.keyboard.press(" ")
+    pg.wait_for_timeout(400)
+    if pg.evaluate("()=>!!document.querySelector('#cf-cut')||__R2.busy"):
+        bad("cut", "a key did not skip it, or it reached the fight as well")
+    pg.evaluate("()=>{const f=__R2.R.fight,k=Object.keys(f.ship.fitted).filter(q=>/w[12]$/.test(q));f.turn=13;f.log.push({t:'order',name:'alpha',turn:13},{t:'hit',slot:k[0],hull:120,screen:0,turn:13},{t:'hit',slot:k[1],hull:146,screen:0,turn:13});f.over='won';f.enemy.hull=0;__R2.render();}")
+    pg.wait_for_timeout(700)
+    pg.keyboard.press(" ")
+    say = pg.evaluate("()=>(((__R2.R.endNote||{}).rows||[]).find(r=>r.t===13)||{}).say||''")
+    if not ("266 hull" in say and "120" in say and "146" in say):
+        bad("damage credit", say)
+    ok(say)
+    for _ in range(12):
+        pg.wait_for_timeout(500)
+        if pg.evaluate("()=>!!document.querySelector('#cf-on')"):
+            break
+        pg.evaluate("()=>{const e=[...document.querySelectorAll('#enc button')].find(x=>/CONTINUE|LEAVE/.test(x.textContent));if(e)e.click();}")
+    else:
+        bad("cut", "nothing offers to carry the trip on")
+    pg.screenshot(path=os.path.join(SHOTS, "fight_back_on_course.png"))
+    pg.wait_for_timeout(500)
+    pg.keyboard.press("Enter")
+    pg.wait_for_timeout(100)
+    s = pg.evaluate("()=>{const S=__R2.t.S();return [S.engaged,S.distLeft/S.distTotal]}")
+    if not s[0] or not .5 < s[1] < .85:
+        bad("cut", "the trip did not carry on from the cut: %s" % s)
+    # power: keys and a drag move a block, and the four still add up to 100
+    pg.evaluate("()=>{FT.fresh();FT.setup({foe:'raider',sector:1,weapons:['w.lance','w.torp']})}")
+    pg.wait_for_timeout(300)
+    p0 = pg.evaluate("()=>Object.assign({},__R2.R.power)")
+    pg.keyboard.press("d")
+    p1 = pg.evaluate("()=>Object.assign({},__R2.R.power)")
+    bb = pg.locator('.cf-ch[data-ch="shields"] .cf-bk').bounding_box()
+    pg.mouse.move(bb["x"] + 20, bb["y"] + 12)
+    pg.mouse.down()
+    pg.mouse.move(bb["x"] + 60, bb["y"] + 12, steps=5)
+    pg.mouse.up()
+    p2 = pg.evaluate("()=>Object.assign({},__R2.R.power)")
+    if p1["weapons"] != p0["weapons"] + 5 or p2["shields"] <= p1["shields"] or abs(sum(p2.values()) - 100) > .1:
+        bad("power", "%s %s %s" % (p0, p1, p2))
+    pg.context.close()
+
+
+ALL = {"routes": routes, "boxes": boxes, "cut": cut}
 
 
 def main():
