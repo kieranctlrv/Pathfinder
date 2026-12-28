@@ -232,10 +232,10 @@ function r2Skin(){
   [['DODGE','r-out'],['SPEED','r-eps'],['LUMITE','r-deu'],['LINKS','r-am']].forEach((x,i)=>{if(li[i])li[i].innerHTML='<i></i>'+x[0]+' <b id="'+x[1]+'"></b>';});
   const gl=$$('.gauges .gl');if(gl[4])gl[4].textContent='HULL';if(gl[5])gl[5].textContent='LUM';
   $$('#presets .btn').forEach(b=>{b.textContent=R2_PRE[b.dataset.pre]||b.textContent;b.style.setProperty('--bc','var(--'+R2_PCOL[b.textContent]+')');});
-  const wl=$$('.wp-r span');if(wl[0])wl[0].textContent='ETA';if(wl[1])wl[1].textContent='COST';if(wl[2])wl[2].textContent='FOLDS';
+  const wl=$$('.wp-r span');if(wl[0])wl[0].textContent='ETA';if(wl[1])wl[1].textContent='COST';if(wl[2])wl[2].textContent='LUMITE FOR';
   const wt=$('.p-warp .ph h3');if(wt)wt.textContent='FOLD FIELD';
   const ttl=$('.ttl p');if(ttl)ttl.innerHTML='CNS PATHFINDER CN-4417, SEED <span id="sd"></span>';
-  const hp=$('#hc-feed');
+  if(typeof ydHomePower==='function')ydHomePower();   /* the four power gauges become sliding blocks (ui-yard.js) */
 }
 function r2WrapViews(){
   if(R2.wrapped)return;R2.wrapped=true;
@@ -564,6 +564,7 @@ function r2CommsPanel(){
 function r2CrewPanel(){
   /* UI pass: one line per officer: department, name, rank, progress to the next rank, perks unlocked */
   const R=R2.R,b=$('#cw-b');if(!b)return;
+  {const h=$('.p-crew .ph h3');if(h&&h.textContent==='CREW')h.innerHTML='CREW <small>◆ KNACKS LEARNED</small>';}
   b.innerHTML='';b.classList.add('r2cw');
   const XPL=[8,20,40];
   Object.keys(RD.DEPT).forEach(d=>{
@@ -617,7 +618,7 @@ function r2WarpPanel(){
   const s=$('#wf-s');if(s&&s.textContent!==st){s.textContent=st;s.className=S.engaged?'on':'';}
   const eta=S.engaged&&S.dest&&S.warpEff>=1?fmtEta(S.distLeft/v):'--:--';
   const folds=cost>0?Math.floor((sh.lumite+1e-9)/cost):0;
-  [['wf-eta',eta],['wf-burn',cost>0?(Math.round(cost*100)/100)+' LUM':'--'],['wf-rng',cost>0?folds+' LEFT':'--']].forEach(a=>{const e=$('#'+a[0]);if(e&&e.textContent!==a[1])e.textContent=a[1];});
+  [['wf-eta',eta],['wf-burn',cost>0?(Math.round(cost*100)/100)+' LUM':'--'],['wf-rng',cost>0?folds+(folds===1?' FOLD':' FOLDS'):'--']].forEach(a=>{const e=$('#'+a[0]);if(e&&e.textContent!==a[1])e.textContent=a[1];});
   const w=$('#wfl');if(w)w.textContent='FACTOR '+fmt(S.warpEff)+(S.engaged?'  ENGAGED':'  CRUISE')+'\n'+(S.engaged&&S.dest&&S.warpEff>=1?'ETA '+eta+'  LUMITE '+(Math.round(sh.lumite*10)/10):'LUMITE '+(Math.round(sh.lumite*10)/10)+(cost>0?'  COST '+(Math.round(cost*100)/100):''));
 }
 function r2HomeTick(){

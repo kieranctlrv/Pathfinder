@@ -189,21 +189,21 @@ function r2CommsDraw(dt){
   X.fillStyle='#07080f';X.fillRect(0,0,W,H);
   /* the open channel: a faint line of noise that lifts while someone talks */
   const live=CM.chat.find(m=>m.ch<m.t.length);
-  X.fillStyle='rgba(115,239,247,.5)';for(let xx=0;xx<W;xx+=2*d){const a=(live?18:4)*d*Math.sin(xx/(9*d)+now/140)*Math.sin(xx/(53*d)+now/700)+(Math.random()-.5)*3*d;X.fillRect(xx,Math.round(H*.32+a),2*d,1*d);}
-  X.font=cfont(12*d);X.textBaseline='top';X.fillStyle='rgba(148,176,194,.8)';X.fillText((Math.floor(now/600)%2?'● ':'  ')+'OPEN CHANNEL · LISTENING',12*d,10*d);
+  X.fillStyle='rgba(115,239,247,.5)';for(let xx=0;xx<W;xx+=2*d){const a=(live?18:4)*d*Math.sin(xx/(9*d)+now/140)*Math.sin(xx/(53*d)+now/700)+(Math.random()-.5)*3*d;X.fillRect(xx,Math.round(H*.27+a),2*d,1*d);}
+  const z=clamp(H/d/560,1,1.5);X.font=cfont(14*d*z);X.textBaseline='top';X.fillStyle='rgba(148,176,194,.95)';X.fillText((Math.floor(now/600)%2?'● ':'  ')+'LISTENING',14*d,12*d);
   /* chatter types out quietly, older lines fade */
   CM.chat.forEach(m=>{const v=hbVoice({kind:m.k});while(m.ch<m.t.length&&now>=m.nx){const ch=m.t[m.ch];m.ch++;if(curView==='comms'&&m.ch%2)hbBlip({kind:m.k,seed:3},ch,m.ch,m.t.length,true);m.nx+=/[,.!?]/.test(ch)?260:1000/v.cps;}});
-  let y=H*.5;CM.chat.slice().reverse().forEach((m,i)=>{const al=Math.max(.15,1-i*.2);X.globalAlpha=al;X.fillStyle='rgba(148,176,194,.9)';X.font=cfont(11*d);X.fillText(m.w,14*d,y);X.fillStyle='rgba(244,244,244,.9)';X.font=cfont(13*d);X.fillText(m.t.slice(0,m.ch)+(m.ch<m.t.length?'_':''),14*d,y+15*d);y+=40*d;X.globalAlpha=1;});
+  let y=H*.46;CM.chat.slice().reverse().forEach((m,i)=>{const al=Math.max(.15,1-i*.2);X.globalAlpha=al;X.fillStyle='rgba(148,176,194,.9)';X.font=cfont(13*d*z);X.fillText(m.w,18*d,y);X.fillStyle='rgba(244,244,244,.9)';X.font=cfont(17*d*z);X.fillText(m.t.slice(0,m.ch)+(m.ch<m.t.length?'_':''),18*d,y+18*d*z);y+=54*d*z;X.globalAlpha=1;});
   X.fillStyle='rgba(0,0,0,.15)';for(let yy=0;yy<H;yy+=3*d)X.fillRect(0,yy,W,1*d);X.textBaseline='alphabetic';
 }
 
 /* ---- the Comms screen ---- */
 function r2CommsView(root){
   const R=R2.R;root.classList.add('cm');
-  const lp=r2P('CHANNEL','yellow');lp.classList.add('cm-ch');lp.querySelector('.pb').innerHTML='<div id="cm-ch" class="cm-host"><canvas id="cm-cv" class="fill"></canvas></div>';root.appendChild(lp);
+  const lp=r2P('OPEN CHANNEL','yellow');lp.classList.add('cm-ch');lp.querySelector('.pb').innerHTML='<div id="cm-ch" class="cm-host"><canvas id="cm-cv" class="fill"></canvas></div>';root.appendChild(lp);
   const lg=r2P('CHANNEL LOG','yellow'),lb=r2Body(lg),hs=(R.hails||[]).slice().reverse();
-  if(!hs.length)lb.appendChild(r2Note('NO HAILS YET THIS RUN.'));
-  hs.slice(0,20).forEach(h=>{const row=el('div','cm-row');const t=el('div');t.innerHTML='<b></b><p></p>';t.querySelector('b').textContent=h.who+' · S'+h.sector+' P'+h.passage;t.querySelector('p').textContent=h.lines[0]||'';row.appendChild(t);
+  if(!hs.length)lb.appendChild(r2Note('Nobody has called yet. Hails wait here, and you can play the old ones back.'));
+  hs.slice(0,20).forEach(h=>{const row=el('div','cm-row');const t=el('div');t.innerHTML='<b></b><p></p>';t.querySelector('b').textContent=h.who+' · SECTOR '+h.sector;t.querySelector('p').textContent=h.lines[0]||'';row.appendChild(t);
     row.appendChild(r2Btn(hailLive(h)?'ANSWER':'REPLAY','yellow',()=>r2HailAnswer(h.id),false,'sm'));lb.appendChild(row);});
   root.appendChild(lg);
   if(HP.h)setTimeout(hpAttach,0);

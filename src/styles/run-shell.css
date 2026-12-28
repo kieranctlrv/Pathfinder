@@ -163,4 +163,36 @@ body.skin-pixel button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media (max-width:900px){#launch.lx{overflow-y:auto}.lx-in{position:relative;inset:auto;grid-template-columns:1fr;min-height:100%}.lx-ships,.lx-cols,.lx-set,.lx-page.lx-library{grid-template-columns:1fr}}
 .cx-side .ph h3{font-size:calc(16px*var(--tsh,1))!important}
 @media (max-height:700px){.lx-say canvas{display:none}}
-@media (min-width:1800px){.lx-in{zoom:1.18}}
+
+/* ==== POLISH PASS TWO: the stations outside a fight. Titles sit on the left unless something else does; nothing to read is under 15px ==== */
+body.skin-pixel .ph h3:only-child,body.skin-pixel .ph .okh+h3{text-align:left}
+body.skin-pixel .ph h3{font-size:calc(14px*var(--tsh,1))}
+body.skin-pixel.r2feed .p-feed .ph h3{font-size:calc(14px*var(--tsh,1))}
+body.skin-pixel .note{font-size:calc(17px*var(--ts,1));line-height:1.15}
+body.skin-pixel #side{padding-top:12px}
+@media (max-height:740px){body.skin-pixel #side{padding-top:0}}
+.p-res .presets,.p-res #presets{display:grid;grid-template-columns:1fr 1fr;gap:6px}.p-res #presets .btn{margin:0;width:100%}
+.p-crew .ph h3 small{font-family:var(--font);font-size:calc(15px*var(--ts,1));color:var(--lav);letter-spacing:0;margin-left:10px}
+/* spares: six bays with the real parts in them */
+.p-hold .hmini{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.p-hold .hm{height:calc(38px*var(--ts,1));display:grid;place-items:center;border:0;border-radius:0;background:#141830;box-shadow:inset 0 0 0 2px var(--panel2)}
+.p-hold .hm.t-parts{background:#141830;box-shadow:inset 0 0 0 2px var(--peri)}.p-hold .hm canvas{image-rendering:pixelated;position:static}
+.p-hold .hd-n{font-size:calc(17px*var(--ts,1));line-height:1.1;color:var(--lav);letter-spacing:0;text-transform:none;margin-top:4px}
+.wp-n small,.wp-r span{font-size:calc(15px*var(--ts,1))!important;letter-spacing:.03em}.wp-r b{font-size:calc(18px*var(--ts,1))}
+/* helm, science */
+.post .post-say{font-size:calc(18px*var(--ts,1))!important;text-transform:none;color:#c3d0dc!important}.post .post-pk{text-transform:none}
+.hl-head span,.hl-ext,.hl-bar small{font-size:calc(16px*var(--ts,1))!important}
+.sc-card p,.sc-card .sc-dos{font-size:calc(16px*var(--ts,1));line-height:1.12}
+#hl-dest .dc span{white-space:pre-line!important}
+/* comms */
+#view.cm>section:not(.cm-ch){grid-row:1/4}#view.cm .cm-row b{font-size:calc(16px*var(--ts,1))}#view.cm .cm-row p{font-size:calc(17px*var(--ts,1));text-transform:none;line-height:1.1}#view.cm .cm-row{padding:8px 0}
+.hail-ov .hail-sub b{font-size:calc(16px*var(--ts,1))}.hail-ov .hail-sub p{font-size:calc(21px*var(--ts,1));line-height:1.15;text-transform:none}.hail-ov .hail-sub small{font-size:calc(15px*var(--ts,1));opacity:.9}
+/* the road and the logs */
+#view.ml .mcard{border:0;background:var(--panel2);box-shadow:inset 5px 0 0 var(--frame);padding:8px 12px 9px 16px;color:var(--chalk);opacity:1}
+#view.ml .mcard h5{font-family:var(--fonth);font-weight:400;font-size:calc(14px*var(--ts,1));color:var(--orange)}
+#view.ml .mcard p{color:#c3d0dc;font-size:calc(18px*var(--ts,1));line-height:1.1;text-transform:none}
+#view.ml .mcard.on{background:var(--deep);box-shadow:inset 5px 0 0 var(--orange)}#view.ml .mcard.done{box-shadow:inset 5px 0 0 #38b764}#view.ml .mcard.done h5{color:#a7f070}
+#view.ml .mcard.locked{background:rgba(51,60,87,.5)}#view.ml .mcard.locked h5{color:var(--lav)}#view.ml .mcard.locked p{color:var(--lav)}
+#view.ml .cap-e p{font-size:calc(21px*var(--ts,1));line-height:1.2;max-width:84ch}#view.ml .cap-e h5{font-family:var(--fonth);font-size:calc(13px*var(--ts,1))}
+#view .kv{font-size:calc(18px*var(--ts,1))}
+body.skin-pixel .lg-f .mini,body.skin-pixel .ph .mini{font-size:calc(12px*var(--ts,1))}
