@@ -466,7 +466,7 @@ function r2Finish(){
     if(R.ship.unlocked.length>before.ul)r2Say('WEAPON SLOT '+(R.ship.unlocked.length)+' UNLOCKED');
     if(R.offers&&R.offers.auto){const d=R.offers.free[0];r2Say(r2U(d.grade)+' DROP: '+r2OfferText(d)+(d.converted?' (HOLD FULL, SOLD)':''));}
     r2Snd('win');
-  }else if(res.result==='fled'){r2Say('YOU WITHDREW. NO SALVAGE');}
+  }else if(res.result==='fled'){r2Say('YOU WITHDREW. NO SALVAGE');if(before.m.guardian)r2Say('IT STILL HOLDS THE WAY OUT. NOTHING ELSE LEADS ON');}
   });
   if(res.result!=='lost')rows.push('HULL '+Math.round(R.ship.hull)+' OF '+R.ship.hullMax);
   r2VoxCard((res.result==='won'?'VICTORY: ':res.result==='fled'?'WITHDREW FROM ':'LOST TO ')+eName,rows,res.result==='won'?'good':'red');

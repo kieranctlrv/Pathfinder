@@ -173,6 +173,20 @@ function archive(R) {
   R.origin = pos.slice();
   return keep.slice(0, CARRY_MAX).map(k => { const c = Object.assign({}, k.c); c.p = [k.w[0] - pos[0], k.w[1] - pos[1], k.w[2] - pos[2]].map(x => Math.round(x * 100) / 100); c.d = Math.round(Math.hypot(c.p[0], c.p[1], c.p[2]) * 100) / 100; c.old = true; c.fuel = Math.round(foldCost(R, 1) * Math.max(0.5, Math.min(1.8, c.d / 5)) * BACK_COST * 100) / 100; c.threat = threatCost(R, (c.threat || FOLD_THREAT) + BACK_THREAT); c.crossesMark = wouldCross(R, c.threat); return c; });
 }
+/* a guardian, a gate and Kael cannot be passed by. The ship stays in this passage, and what is left on the map is measured from where it is now */
+function regroup(R) {
+  const o = R.origin || [0, 0, 0], pos = R.pos || o, by = pos.map((x, i) => x - o[i]), reach = d => Math.max(0.5, Math.min(1.8, d / 5)), r2 = x => Math.round(x * 100) / 100; R.world = R.world || [];
+  R.cards.forEach(c => { if (c.visited && c.p) R.world.push({ type: c.type, w: c.p.map((x, i) => r2(x + o[i])), id: true, foe: c.foe, state: 'visited' }); });
+  R.cards = R.cards.filter(c => !c.visited);
+  R.cards.forEach(c => { if (!c.p) return; const q = c.p.map((x, i) => x - by[i]), l = Math.hypot(q[0], q[1], q[2]), d = Math.max(1, l), was = c.d; c.p = (l > 0.01 ? q.map(x => x * d / l) : [d, 0, 0]).map(r2); c.d = r2(d); c.fuel = r2(c.fuel * reach(d) / reach(was)); });
+  R.origin = pos.slice(); R.scanMarks = []; R.hintIx = null; R.emptyScans = 0; R.resume = null; R.phase = 'choose';
+}
+/* running from a guardian or from Kael: the ship falls back the way it came, and he keeps his place */
+function fallBack(R) {
+  const c = R.cur && R.cur.card; if (!c) return; c.visited = false; if (!c.p) return;
+  const T = R.trail || [], at = R.pos, v = (T[T.length - 2] || R.origin).map((x, i) => x - at[i]), l = Math.hypot(v[0], v[1], v[2]), k = l > 2.5 ? 2.5 / l : 1;
+  R.pos = (l > 0.01 ? at.map((x, i) => x + v[i] * k) : [at[0] - 2.5, at[1], at[2]]).map(x => Math.round(x * 100) / 100); T.push(R.pos.slice());
+}
 function nextCards(R) {
   R.resume = null;
   const carried = R.passage > 0 ? archive(R) : [];
@@ -289,11 +303,11 @@ function tollStop(R, c) {
 }
 function tollChoice(R, ix) {
   const E = R.event, ch = E.choices[ix]; if (!ch) return { ok: false, why: 'no such choice' };
-  if (ch.fight) { R.event = null; log(R, 'tollRefused', {}); return startFight(R, E.foe, false, undefined, E.hard); }
+  if (ch.fight) { R.event = null; log(R, 'tollRefused', { foe: E.foe }); return startFight(R, E.foe, false, undefined, E.hard); }
   if ((ch.cost.salvage || 0) > R.ship.salvage) return { ok: false, why: 'not enough salvage' };
   if ((ch.cost.data || 0) > R.data) return { ok: false, why: 'not enough data' };
   R.ship.salvage -= ch.cost.salvage || 0; R.data -= ch.cost.data || 0; R.stats.dataEarned = Math.max(0, R.stats.dataEarned - (ch.cost.data || 0)); R.stats.tolls = (R.stats.tolls || 0) + 1;
-  log(R, 'tollPaid', { cost: ch.cost }); R.fightStreak = 0; R.event = null; return Object.assign({ ok: true, bad: false, toll: 'paid' }, advance(R));
+  log(R, 'tollPaid', { foe: E.foe, cost: ch.cost }); R.fightStreak = 0; R.event = null; return Object.assign({ ok: true, bad: false, toll: 'paid' }, advance(R));
 }
 
 /* ---- fight resolution ---- */
@@ -305,7 +319,7 @@ function resolveFight(R) {
   R.partUps = (R.partUps || []).concat(sum.partUps || []);
   if (f.over === 'won' && meta.guardian) R.partUps = R.partUps.concat(C.partGain(R.ship, null, 2, R.officers));
   if (f.over === 'lost' || R.ship.hull <= 0) { endRun(R, 'lost', 'THE PATHFINDER IS LOST'); return { ok: true, result: 'lost' }; }
-  if (f.over === 'fled') { R.fight = null; R.stats.fled = (R.stats.fled || 0) + 1; log(R, 'fled', {}); const n = after(R); return Object.assign({ result: 'fled' }, n); }
+  if (f.over === 'fled') { R.fight = null; R.stats.fled = (R.stats.fled || 0) + 1; log(R, 'fled', {}); if (meta.guardian) fallBack(R); const n = after(R); return Object.assign({ result: 'fled' }, n); }
   R.stats.won++; if (meta.guardian) R.stats.guardians = (R.stats.guardians || 0) + 1; if (meta.hunt !== null && meta.hunt !== undefined) R.stats.interceptsWon = (R.stats.interceptsWon || 0) + 1;
   const bh = stat(R, 'betweenFightHull', 0); if (bh) R.ship.hull = Math.min(R.ship.hullMax, R.ship.hull + R.ship.hullMax * bh / 100);
   if (meta.hunt !== null && meta.hunt !== undefined) R.threat = Math.max(0, R.threat - HUNT_DROP);
@@ -451,10 +465,8 @@ function leave(R) {            // leave an offers / event / trace screen and mov
 function advance(R) {
   if (R.over) return { ok: false };
   R.cur = null; R.offers = null; R.event = null;
-  if (R.passage >= passages(R)) {   /* doubled back on the last passage: the gate (or Kael) is still waiting */
-    if (R.phase !== 'over' && (R.cards || []).some(c => !c.visited)) { R.cards = R.cards.filter(c => !c.visited); R.phase = 'choose'; }
-    return { ok: true, phase: R.phase };
-  }
+  if (R.phase !== 'over' && (R.cards || []).some(c => !c.visited && (R.passage >= passages(R) || c.type === 'guardian' || c.type === 'gate'))) { regroup(R); return { ok: true, phase: 'choose' }; }   /* doubled back, or ran: the guardian, the gate and Kael are still waiting */
+  if (R.passage >= passages(R)) return { ok: true, phase: R.phase };
   nextCards(R); return { ok: true, phase: 'choose' };
 }
 /* ---- events (content in run-events.js). R.event is a working copy: { id, kind, name, text, choices, stage, done }.

@@ -89,7 +89,8 @@ function r2HailAnswer(id){
   if(!hpHost()){go('comms');}
   if(!HP.el){HP.el=el('div','hail-ov');HP.el.innerHTML='<canvas class="hail-cv"></canvas><div class="hail-sub"><b></b><p></p><small>CLICK OR SPACE: NEXT · ESC: CLOSE</small></div>';
     HP.el.addEventListener('click',e=>{e.stopPropagation();hpNext();});}
-  h.ans=true;R2.fdKey='';HP.h=h;HP.line=0;HP.ch=0;HP.next=performance.now()+350;HP.done=0;HP.glitch=1;
+  h.ans=true;R2.fdKey='';if(curView==='home')r2ShipFeed();   /* the card in the feed stops ringing at once */
+  HP.h=h;HP.line=0;HP.ch=0;HP.next=performance.now()+350;HP.done=0;HP.glitch=1;
   $('b',HP.el).textContent=h.who;$('p',HP.el).textContent='';
   hpAttach();
 }

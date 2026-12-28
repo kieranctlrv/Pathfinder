@@ -24,7 +24,7 @@ function slotLines(m){
   if(!d)return null;
   if(m==='run'&&d.run2){
     const r=d.run2;
-    if(r.over)return ['RUN ENDED: '+(r.over==='won'?'VICTORY':'LOST')+'. SCORE '+r.score+'.','SECTOR '+r.sector+' OF 5. RUN TIME '+r2Time(r.secs)+'.','SEED '+r.seed+'. '+ago(d.ts)];
+    if(r.over)return ['RUN ENDED: '+(r.over==='won'?'VICTORY':r.flags&&r.flags.abandoned?'ABANDONED':'LOST')+'. SCORE '+r.score+'.','SECTOR '+r.sector+' OF 5. RUN TIME '+r2Time(r.secs)+'.','SEED '+r.seed+'. '+ago(d.ts)];
     return ['SECTOR '+r.sector+' OF 5, PASSAGE '+r2PassN(r)+'.','HULL '+Math.round(r.ship.hull/r.ship.hullMax*100)+'%. THREAT '+Math.round(r.threat)+'%. RUN TIME '+r2Time(r.secs)+'.','SEED '+r.seed+'. '+ago(d.ts)];
   }
   if(m==='run'&&d.run){

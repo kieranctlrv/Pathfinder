@@ -279,7 +279,7 @@ R2V.cargo=root=>{
   const g=el('div','holdgrid');for(let i=0;i<Math.max(hs,1);i++)g.appendChild(el('i','hc'+(sh.hold[i]?' t-parts':'')));hb.appendChild(g);
   if(!sh.hold.length)hb.appendChild(r2Note('THE HOLD IS EMPTY. PARTS FROM WRECKS AND OUTPOSTS ARRIVE HERE.'));
   r2HoldCards(hb,true);
-  hb.appendChild(r2Note(R.phase==='fight'?'PARTS CANNOT BE FITTED DURING A FIGHT.':'FITTING A PART TAKES EFFECT AT ONCE. THE OLD PART IS LOST.'));
+  hb.appendChild(r2Note(R.phase==='fight'?'PARTS CANNOT BE FITTED DURING A FIGHT.':'FITTING A PART TAKES EFFECT AT ONCE. THE OLD PART GOES INTO THE HOLD AND KEEPS WHAT IT LEARNED.'));
 };
 {const o=R2V.cargo;R2V.cargo=root=>{o(root);r2HoldView(root);};}   /* the hold camera (ui-hold.js) sits to the left */
 /* the Rearguard: threat, intercept marks and what is coming (shown on Tactical) */
@@ -289,8 +289,8 @@ function r2RearPanel(root){
   const bar=el('div','r2-tbar');const i=el('i');i.style.width=clamp(R.threat,0,100)+'%';bar.appendChild(i);
   RM.MARKS.forEach((mk,ix)=>{const t=el('u',R.marks>ix?'hit':'');t.style.left=mk+'%';t.innerHTML='<em>INTERCEPT '+['I','II','III'][ix]+'</em>';bar.appendChild(t);});
   b.appendChild(bar);
-  b.appendChild(r2KV([['THREAT',Math.round(R.threat)+'%'],['NEXT INTERCEPT',m!=null?'AT '+m+'%':'NONE LEFT'],['INTERCEPTS BEATEN',R.stats.hunts],['FOLDS THIS RUN',R.stats.folds]]));
-  RM.MARKS.forEach((mk,ix)=>{const f=RD.ENEMIES[RM.interceptFoe(R,ix)];b.appendChild(r2Note('HUNT '+['I','II','III'][ix]+' AT '+mk+'%: '+(R.marks>ix?'TRIGGERED':(r2Stat('huntIntelType',0)>0?r2U(f.name):'FOE UNKNOWN. A SENSOR PART SHOWS IT'))));});
+  b.appendChild(r2KV([['THREAT',Math.round(R.threat)+'%'],['NEXT INTERCEPT',m!=null?'AT '+m+'%':'NONE LEFT'],['INTERCEPTS BEATEN',(R.stats.interceptsWon||0)+' OF '+R.stats.hunts],['FOLDS THIS RUN',R.stats.folds]]));
+  RM.MARKS.forEach((mk,ix)=>{const f=RD.ENEMIES[RM.interceptFoe(R,ix)];b.appendChild(r2Note('INTERCEPT '+['I','II','III'][ix]+' AT '+mk+'%: '+(R.marks>ix?'TRIGGERED':(r2Stat('huntIntelType',0)>0?r2U(f.name):'FOE UNKNOWN. A SENSOR PART SHOWS IT'))));});
   b.appendChild(r2Note('THREAT RISES WITH SHIP TIME. THE REARGUARD INTERCEPTS YOU AT EACH MARK; BEATING ONE DROPS THREAT BY 35.'));
   root.appendChild(p);
 }

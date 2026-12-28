@@ -123,7 +123,7 @@ function r2Top(R,sec,st,fight){
     host.appendChild(res);
     host.appendChild(el('span','tb-where'));
     host.appendChild(el('span','tb-gap'));
-    const th=el('button','tb-r tb-thr');th.type='button';th.dataset.k='thr';th.title='THREAT: HOW CLOSE THE REARGUARD IS';th.innerHTML='<i class="pxi i-thr"></i><span></span>';th.addEventListener('click',()=>go('comms'));host.appendChild(th);
+    const th=el('button','tb-r tb-thr');th.type='button';th.dataset.k='thr';th.title='THREAT: HOW CLOSE THE REARGUARD IS';th.innerHTML='<i class="pxi i-thr"></i><span></span>';th.addEventListener('click',()=>go('tactical'));host.appendChild(th);
     const tm=el('span','tb-r tb-time');tm.innerHTML='<i class="pxi i-time"></i><span></span>';host.appendChild(tm);
     const snd=el('button','tb-btn tb-snd');snd.type='button';snd.addEventListener('click',()=>{setMute(!S.mute);r2Top(R2.R,r2Sec(),r2ShipTime(R2.R),R2.R.phase==='fight');});host.appendChild(snd);
     const pb=el('button','tb-btn tb-pause');pb.type='button';pb.title='Pause the Run (P). Ship time stops.';pb.addEventListener('click',()=>{if(!R2.R||R2.R.over)return;R2.pause=!R2.pause;if(R2.pause)r2Save();r2Render();});host.appendChild(pb);
@@ -153,7 +153,7 @@ function r2Res(){
     ['sal','SALVAGE','SLV',sh.salvage,40,0,'cargo'],
     ['trp','TORPEDOES','TRP',Math.round(sh.torpedoes*10)/10,12,sh.torpedoes<1?1:0,'cargo'],
     ['dat','DATA','DAT',R.data,100,0,'science'],
-    ['thr','THREAT','THR',Math.round(R.threat),100,R.threat>=84?2:R.threat>=59?1:0,'comms']];
+    ['thr','THREAT','THR',Math.round(R.threat),100,R.threat>=84?2:R.threat>=59?1:0,'tactical']];
   host.innerHTML='';
   items.forEach(i=>{
     const b=el('button','rs'+(i[5]===1?' low':i[5]===2?' crit':''));b.dataset.res=i[0];
@@ -166,7 +166,7 @@ function r2Res(){
 function r2Chips(){
   const R=R2.R,c=[];if(!R)return c;
   const hp=R.ship.hull/R.ship.hullMax*100;
-  if(R.threat>=84)c.push({t:'THREAT '+Math.round(R.threat)+'%',sev:'alert',go:'comms'});else if(R.threat>=59)c.push({t:'THREAT '+Math.round(R.threat)+'%',sev:'warn',go:'comms'});
+  if(R.threat>=84)c.push({t:'THREAT '+Math.round(R.threat)+'%',sev:'alert',go:'tactical'});else if(R.threat>=59)c.push({t:'THREAT '+Math.round(R.threat)+'%',sev:'warn',go:'tactical'});   /* the Rearguard panel is on Tactical */
   if(R.phase==='fight')c.push({t:'ENGAGED',sev:'alert',go:'tactical'});
   if(R.pendPower)c.push({t:'REROUTE QUEUED',sev:'warn',go:'engineering'});
   if(hp<30)c.push({t:'HULL '+Math.round(hp)+'%',sev:'alert',go:'engineering'});else if(hp<70)c.push({t:'HULL '+Math.round(hp)+'%',sev:'warn',go:'engineering'});
@@ -183,8 +183,8 @@ function r2Start(o){
   o=o||{};let d=null;
   try{d=JSON.parse(localStorage.getItem(SLOT.run)||'null');}catch(e){}
   let R=null;
-  if(!o.fresh&&d&&d.v===3&&d.run2&&d.run2.v===RM.VERSION){R=d.run2;if(d.r2&&d.r2.last)R2.last=d.r2.last;}
-  else{
+  if(!o.fresh&&d&&d.v===3&&d.run2&&d.run2.v===RM.VERSION){try{R=RM.restore(JSON.stringify(d.run2));if(d.r2&&d.r2.last)R2.last=d.r2.last;}catch(e){R=null;}}   /* restore() puts the ship in the fight and the ship in the Run back together */
+  if(!R){
     if(d)backupSlot('run');
     const seed=(o.run&&o.run.seed)||Math.random().toString(36).slice(2,8).toUpperCase();
     R=RM.newRun(Object.assign({seed:seed,crew:crewForRun()},evCarry()));R2.last='SECTOR ENTRY';
@@ -212,7 +212,6 @@ function r2Start(o){
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&R2.live&&!R2.R.over){R2.pause=true;r2Save();r2Render();}});
   window.addEventListener('pagehide',()=>{if(R2.live)r2Save();});
   if(R.over)r2Record();
-  if(R.partUps&&R.partUps.length){const ups=R.partUps;R.partUps=[];r2VoxCard('PART LEVEL UP',ups.map(u=>{const p=r2Part(u.part),pk=p&&p.perks.find(k=>k.l===u.lv);return r2PName(u)+(pk?': '+pk.n+' UNLOCKED':'');}),'good');r2Snd('gain');}
   r2Say('RUN STARTED. SEED '+R.seed+'.');
   r2Save();go(R.phase==='fight'&&!R.over?'tactical':'home');r2Render();
 }
@@ -361,7 +360,7 @@ function r2ShipFeed(){
 function r2SettingsTweak(root){
   const first=root.querySelector('section.panel');if(first&&/LIVE EVENTS/.test(first.textContent))first.remove();
   const g=$('#st-guide',root);if(g)g.remove();
-  const rs=$('#st-reset',root);if(rs)rs.textContent='ABANDON AND ERASE THIS RUN';
+  const rs=$('#st-reset',root);if(rs)rs.replaceWith(r2Btn('ABANDON THIS RUN','salmon',()=>{R2.pause=true;PM.page='abandon';r2Save();r2Render();},!!R2.R.over));   /* asks first, then the Run is scored and goes in the service record */
   $$('h4',root).forEach(h=>{if(h.textContent==='COMBAT'){const a=h.nextElementSibling,b=a&&a.nextElementSibling;if(b)b.remove();if(a)a.remove();h.remove();}});
   {const v=$('#st-vol',root),l=v&&v.closest('.srow'),sn=$('#st-snd',root);if(l&&sn){const h=el('div','au-p');sn.parentElement.remove();l.replaceWith(h);auPanel(h);}}   /* a Run has its own volumes */
   const R=R2.R,p=r2P('THIS RUN','peach'),b=r2Body(p);
@@ -377,7 +376,7 @@ function r2SettingsTweak(root){
 /* ---- HOME panels (hooks called from the original render functions) ---- */
 function r2PhaseText(){
   const R=R2.R;
-  if(R.over)return R.over==='won'?'THE RUN IS WON.':'THE PATHFINDER IS LOST.';
+  if(R.over)return {won:'THE RUN IS WON.',abandoned:'THE VOYAGE IS ABANDONED.',stranded:'THE PATHFINDER IS STRANDED.'}[erKind(R)]||'THE PATHFINDER IS LOST.';
   if(R.phase==='fight'){const f=R.fight,v=f&&RC.view(f);return v?'BATTLE STATIONS. TURN '+v.turn+' AGAINST '+r2U(v.enemy.name)+'.':'BATTLE STATIONS.';}
   if(R.phase==='choose'&&R.intercept)return 'REARGUARD INBOUND, AFT. IT REACHES YOU ON YOUR NEXT SCAN OR FOLD.';
   if(R.phase==='choose'&&R.resume)return 'BACK ON STATION. '+r2ResumeText(R.resume)+' IS READY TO RESUME.';
@@ -481,7 +480,7 @@ function r2Passive(dt){
   const R=R2.R;R2.pvT=(R2.pvT||0)+dt;if(R2.pvT<.8)return;R2.pvT=0;
   const sp=spShipPos(),reach=Math.max(1.5,RM.scanReach(R,'sweep')*.35);
   R.cards.forEach((c,i)=>{if(!c.p||c.found)return;const d=Math.hypot(c.p[0]-sp[0],c.p[1]-sp[1],c.p[2]-sp[2]);if(d>reach)return;
-    c.found=true;r2ScanRec({passive:1,hits:[i]});r2Vox({k:'sys',t:'PASSING: '+spBlipName(c)+', '+fmt(Math.hypot(c.p[0],c.p[1],c.p[2]))+' LY FROM THE START. PICKED UP ON THE WAY.'});r2Snd('scan');});
+    c.found=true;r2Bridge();r2ScanRec({passive:1,hits:[i]});r2Vox({k:'sys',t:'PASSING: '+spBlipName(c)+', '+fmt(Math.hypot(c.p[0],c.p[1],c.p[2]))+' LY FROM THE START. PICKED UP ON THE WAY.'});r2Snd('scan');});
 }
 document.addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!e.repeat&&R2.live&&S.engaged){const t=e.target&&e.target.tagName;if(t==='INPUT'||t==='TEXTAREA')return;R2.ff=true;}});
 document.addEventListener('keyup',e=>{if(e.key==='f'||e.key==='F')R2.ff=false;});
@@ -752,6 +751,7 @@ function r2ResumeText(rs){
 /* watches the engine for things the feed must say: a Rearguard warning, a slip past it, a choice handed back */
 function r2Watch(quiet){
   const R=R2.R;if(!R||!R2.live)return;
+  if(R.partUps&&R.partUps.length&&!R2.voxGrab){const ups=R.partUps;R.partUps=[];r2VoxCard('PART LEVEL UP',ups.map(u=>{const p=r2Part(u.part),pk=p&&p.perks.find(k=>k.l===u.lv);return r2PName(u)+(pk?': '+pk.n+' UNLOCKED':'');}),'good');r2Snd('gain');}
   const I=R.intercept;
   if(I&&!I.warned){I.warned=true;const E=RD.ENEMIES[I.foe];
     r2VoxCard('SECURITY: THE REARGUARD IS INBOUND',['A FAST ENERGY SIGNATURE IS CLOSING FROM AFT: '+(E?E.name:'KAEL\'S REARGUARD')+'.','THREAT '+Math.round(R.threat)+'%. IT REACHES YOU ON YOUR NEXT SCAN OR FOLD.','TIME TO GET READY: SET YOUR POWER NOW, OR ON YOUR FIRST TURN.'],'red');

@@ -95,7 +95,7 @@ const erLen=R=>typeof RM.passages==='function'?RM.passages(R):7;
 /* ---- choices made, from the log ---- */
 function erChoices(R){
   const all=((window.RunEvents&&window.RunEvents.EVENTS)||[]).concat(RM.ANOMALIES||[]);
-  return R.log.filter(e=>e.t==='event').map(e=>{const a=all.find(x=>x.id===e.id);if(!a)return null;const c=a.choices&&a.choices[e.choice];return [a.name,(e.label||c&&c.label||'Moved on').replace(/\.$/,'')+(e.bad?'. It went badly.':'.'),e.s];}).filter(Boolean);
+  return R.log.filter(e=>/^(event|tollPaid|tollRefused)$/.test(e.t)).map(e=>{if(e.t!=='event')return ['A corsair\'s toll',e.t==='tollPaid'?'Paid it.':'Refused, and fought.',e.s];const a=all.find(x=>x.id===e.id);if(!a)return null;const c=a.choices&&a.choices[e.choice];return [a.name,(e.label||c&&c.label||'Moved on').replace(/\.$/,'')+(e.bad?'. It went badly.':'.'),e.s];}).filter(Boolean);
 }
 
 /* ---- the screen ---- */

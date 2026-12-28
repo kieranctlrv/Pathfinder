@@ -36,6 +36,8 @@ const CAP_BANK={
   winPlain:['We won.','They came off worse.','It is behind us now.'],
   winLong:['It went on far too long.','{n} rounds of it. My hands were still going afterwards, so I put them in my pockets.','I counted {n} rounds and then stopped counting.','It dragged. Somewhere past the middle I noticed I was still holding a cold mug.','A long one. The night watch slept through none of it.','{n} rounds, start to finish. Everyone on the bridge has lost their voice.','Neither of us would give up, and it took most of the watch to settle.'],
   fled:['We could not win it, so we left. I would do the same again.','I called the withdrawal. Nobody said anything, which was kind of them.','We ran. The log should say so plainly.','Got us out of there. Pride mends for free.'],
+  tollPaid:['A Toll Corsair wanted paying to let us by. We paid. It was cheaper than the paint.','We paid a corsair\'s toll today. He gave me a receipt, and I have filed it.','There was a toll. I argued for a while, and then I looked at his guns and found the money.','Paid off a Toll Corsair. Security thinks I should have haggled. Security was not doing the talking.'],
+  tollNo:['A Toll Corsair named a price and I said no.','We were asked for a toll and I declined it, politely, the first time.','A corsair wanted paying. I told him we were a Navy ship. He said that was why it was double.'],
   settled:['It ended without anyone being shot to pieces, which I would like more of.','We came to an arrangement. Not my finest hour, but everyone is still here.'],
   guardWin:['The gate is ours.','The way out of the sector is open.','That was the last thing between us and the gate.'],
   unlock:['The yard crew say they can open up another weapon mount now.','There is room for another gun, and Security is already measuring.'],
@@ -67,6 +69,7 @@ const CAP_BANK={
   late:['He is close. I have stopped rehearsing.','I keep thinking of Kael as my captain. I should stop doing that before we meet.','Not far now. Everyone can feel it.'],
   endWon:['It is over. Kael is beaten and the lanes are open. I have set a course for home and I do not intend to hurry.','We did it. I thought I would feel more, and then {nm} started laughing and I could not stop either.','Kael is finished. He told me once that a captain\'s job is to bring them back. I am going to go and do that.'],
   endLost:['Hull is open and the lights are going. They were a fine crew. If anyone finds this, tell their families I said so.','This will be the last one. We did not get him, but we got close enough that the next ship will know the way.','I have ordered everyone to the boats. I will send this after them. It has been the best ship I ever had.'],
+  endAbandon:['I have given the order to stop here. Nobody argued, and I noticed nobody arguing. We are going home.','We are turning back. I wrote out the reasons, and then I crossed out all but one. The crew come first.','That is as far as this voyage goes. I have signed the log and told them it was my decision, because it was.'],
   endDry:['The tank is empty and there is nothing in reach. We have the beacon on and the heating off. Somebody will be along.','No lumite, no way to fold. I did the sums four times. We are safe enough, but the chase is over for us.']
 };
 const CAP_ITEM={salvage:'salvage',torpedoes:'torpedoes',lumite:'lumite',repair:'hull plate',data:'data cores',part:'a spare part'};
@@ -126,7 +129,9 @@ function capTake(R,C,e,w){
       c.ev={id:e.id,name:def?def.name:e.id,kind:def&&def.kind,ch:lab,bad:!!e.bad};if(e.bad)C.cnt.bad++;C.sec.kinds.anomaly=1;
       cdxEv(C,e.id,e.s,e.p,lab,!!e.bad);break;}
     case 'unlock':c.unlock=1;break;
-    case 'end':c.end=e.result;if(lf&&!lf.res){if(e.result==='won')capWon(R,C,c,lf,D,w);else{lf.res='lost';cdxFoe(lf.foe,'l',e.s);}}break;
+    case 'tollPaid':c.toll='tollPaid';cdxFoe(e.foe||'corsair','n',e.s);break;
+    case 'tollRefused':c.toll='tollNo';break;
+    case 'end':c.end=R.flags&&R.flags.abandoned?'abandoned':e.result;if(c.end==='abandoned'){if(lf&&!lf.res)lf.res='left';}else if(lf&&!lf.res){if(e.result==='won')capWon(R,C,c,lf,D,w);else{lf.res='lost';cdxFoe(lf.foe,'l',e.s);}}break;
   }
 }
 function capWon(R,C,c,lf,D,w){
@@ -162,11 +167,12 @@ const capRank=n=>['Ensign','Lieutenant','Lieutenant Commander','Commander'][clam
 /* ---- the entry: what happened first, then what it cost, then a thought if there is room ---- */
 function capClose(R,C){
   const c=C.cur;C.cur=null;if(!c)return;
-  const T=[],put=(k,v)=>{const s=capLine(C,k,v);if(s)T.push(s);},hullP=Math.round(R.ship.hull/Math.max(1,R.ship.hullMax)*100),live=(R.sector-c.s)*7+R.passage-c.p<=1;   /* an old save is caught up in one go: its past has no state to describe */
+  const T=[],put=(k,v)=>{const s=capLine(C,k,v);if(s)T.push(s);},hullP=Math.round(R.ship.hull/Math.max(1,R.ship.hullMax)*100),live=(R.sector>c.s?RM.passages(R,c.s):0)+R.passage-c.p<=1&&R.sector-c.s<=1;   /* an old save is caught up in one go: its past has no state to describe */
   const heavy=c.lost.length>0||!!c.end;
   if(C.newSec===c.s){put('sector'+c.s);C.newSec=0;}
   if(c.sc>=4&&!heavy&&!T.length)put('scanMany',{n:capNum(c.sc,1)});
   if(c.slip)put('slip');
+  if(c.toll)put(c.toll);
   c.fights.forEach(f=>{
     const E=RD.ENEMIES[f.foe]||{name:'unknown ship'},a=capFoe(f.foe),v={a,A:capUp(a),foe:E.name,n:capNum(f.n)};
     if(f.foe==='kael')put('kael');else if(f.h!=null)put('hunt'+clamp(f.nh||1,1,3),v);else if(f.g)put('guard',v);else put(f.n>1?'again':'meet',v);
@@ -184,7 +190,7 @@ function capClose(R,C){
   if(c.pro.length&&!c.lost.length){const x=c.pro[0];put('promo',{nm:x.nm,rank:capRank(x.lv)});}
   /* a death goes last, and the lighter lines (the promotion, the new gun, the long count) stay out of that entry */
   c.lost.forEach(x=>{const d=r2U(R2_DEPT[x.d]||x.d||'').toLowerCase();put('lost',{nm:x.nm,dept:capUp(d),Dept:capUp(d)});C.gone=(C.gone||[]).concat([x.nm]).slice(-5);C.goneP=c.s*10+c.p;});
-  if(c.end){put(c.end==='won'?'endWon':c.fights.some(f=>f.res==='lost')?'endLost':'endDry',{nm:capAnyone(R,C)});}
+  if(c.end){put(c.end==='won'?'endWon':c.end==='abandoned'?'endAbandon':c.fights.some(f=>f.res==='lost')?'endLost':'endDry',{nm:capAnyone(R,C)});}
   else if(!c.lost.length&&live){
     /* one closing thought at most: the state of the ship if it matters, else someone aboard */
     const r=capRnd(C),room=T.length<4,k=c.s*10+c.p;
@@ -208,7 +214,7 @@ function capList(a){const u=a.filter((x,i)=>a.indexOf(x)===i);return u.length<2?
 function capWhen(e){
   if(e.p===0)return 'DAY 1 · DEPARTURE';
   const d=e.m!=null?r2ShipTime({shipMin:e.m}):null;
-  return (d?'DAY '+d.day+', '+d.hm+' · ':'')+r2U(capSecName(e.s))+' · PASSAGE '+Math.min(e.p,7);
+  return (d?'DAY '+d.day+', '+d.hm+' · ':'')+r2U(capSecName(e.s))+' · PASSAGE '+e.p;
 }
 function capEntries(out,newest){
   const w=el('div','cap-log'),L=(out||[]).filter(e=>e&&typeof e.t==='string');

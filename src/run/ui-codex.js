@@ -276,7 +276,7 @@ function cdxMilestones(R,C,w){
 function cdxRuns(){
   if(!CDX.runs){let j=null;try{j=JSON.parse(localStorage.getItem(CDX_RUNS_KEY)||'null');}catch(e){}
     const L=Array.isArray(j)?j:Array.isArray(cdxObj(j).runs)?j.runs:[],arr=x=>Array.isArray(x)?x:[];
-    CDX.runs=L.filter(r=>r&&typeof r==='object'&&typeof r.seed==='string').slice(0,CDX_RUNS_MAX).map(r=>({id:cdxStr(r.id,40),ts:cdxN(r.ts),won:!!r.won,sector:clamp(cdxN(r.sector)||1,1,5),passage:clamp(cdxN(r.passage)||1,1,7),why:cdxStr(r.why,160),seed:cdxStr(r.seed,12),score:cdxN(r.score),secs:cdxN(r.secs),m:cdxN(r.m),fights:cdxN(r.fights),fwon:cdxN(r.fwon),
+    CDX.runs=L.filter(r=>r&&typeof r==='object'&&typeof r.seed==='string').slice(0,CDX_RUNS_MAX).map(r=>({id:cdxStr(r.id,40),ts:cdxN(r.ts),won:!!r.won,ab:r.ab?1:0,sector:clamp(cdxN(r.sector)||1,1,5),passage:clamp(cdxN(r.passage)||1,1,8),why:cdxStr(r.why,160),seed:cdxStr(r.seed,12),score:cdxN(r.score),secs:cdxN(r.secs),m:cdxN(r.m),fights:cdxN(r.fights),fwon:cdxN(r.fwon),
       lost:arr(r.lost).filter(x=>x&&typeof x.nm==='string').map(x=>({nm:cdxStr(x.nm,40),d:cdxStr(x.d,20)})),best:arr(r.best).filter(x=>typeof x==='string').slice(0,5),ms:arr(r.ms).filter(x=>typeof x==='string'),
       log:arr(r.log).filter(e=>e&&typeof e.t==='string').map(e=>({s:cdxN(e.s)||1,p:cdxN(e.p),m:typeof e.m==='number'?e.m:null,t:e.t}))}));}
   return CDX.runs;
@@ -289,7 +289,7 @@ function cdxRunsSave(){
 function r2RunRecord(R){
   const C=R.cap||{},lf=R.lastFight,E=lf&&RD.ENEMIES[lf.foe],byFoe=R.over==='lost'&&lf&&lf.result==='lost',kinds={};
   const best=(C.best||[]).slice().sort((a,b)=>b.v-a.v).filter(b=>{const k=b.k.slice(0,3);kinds[k]=(kinds[k]||0)+1;return kinds[k]<=2;}).slice(0,4).map(b=>b.t);
-  return {id:C.id||'',ts:Date.now(),won:R.over==='won',sector:R.sector,passage:Math.min(R.passage,7),seed:R.seed,score:R.score||0,secs:Math.round(R.secs||0),m:Math.round(R.shipMin||0),
+  return {id:C.id||'',ts:Date.now(),won:R.over==='won',ab:erKind(R)==='abandoned'?1:0,sector:R.sector,passage:Math.min(R.passage,RM.passages(R)),seed:R.seed,score:R.score||0,secs:Math.round(R.secs||0),m:Math.round(R.shipMin||0),
     why:R.over==='won'?'Kael was beaten.':byFoe?'Lost to '+(E?capFoe(lf.foe):'an unknown ship')+'.':capUp(String(R.why||'Lost').toLowerCase()),
     fights:R.stats.fights||0,fwon:R.stats.won||0,lost:(R.lostCrew||[]).map(x=>({nm:x.nm,d:x.d})),best,ms:(R.msNew||[]).slice(),log:(C.out||[]).map(e=>({s:e.s,p:e.p,m:e.m,t:e.t}))};
 }
@@ -304,7 +304,7 @@ function lcRuns(main){
   L.forEach(r=>{
     const w=el('div','sr-run'+(r.won?' win':'')),b=el('button','sr-h');b.type='button';b.setAttribute('aria-expanded','false');
     b.innerHTML='<b></b><span></span><small></small>';const d=r.ts?new Date(r.ts):null;
-    b.children[0].textContent=r.won?'KAEL BEATEN':'SECTOR '+r.sector+', PASSAGE '+r.passage;b.children[1].textContent=r.why;b.children[2].textContent=(d&&!isNaN(d)?d.toLocaleDateString()+' · ':'')+'SEED '+r.seed;
+    b.children[0].textContent=r.won?'KAEL BEATEN':(r.ab?'ABANDONED · ':'')+'SECTOR '+r.sector+', PASSAGE '+r.passage;b.children[1].textContent=r.why;b.children[2].textContent=(d&&!isNaN(d)?d.toLocaleDateString()+' · ':'')+'SEED '+r.seed;
     const x=el('div','sr-b');x.hidden=true;
     b.addEventListener('click',()=>{SND.tap();x.hidden=!x.hidden;b.setAttribute('aria-expanded',x.hidden?'false':'true');w.classList.toggle('open',!x.hidden);if(!x.hidden&&!x.childElementCount)fill();});
     const fill=()=>{
