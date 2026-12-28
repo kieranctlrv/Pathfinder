@@ -3,7 +3,7 @@
 A sci-fi ship-station game set in the Meridian Concord. You command the CNS Pathfinder from its watchstation: plan folds, run the ship's power, talk to people, and fight.
 
 - **Campaign:** the Wreckers story, hand-written across one sector, three acts, eleven endings.
-- **Run ("The Hunt"):** a roguelike chase across five sectors with turn-based combat, loot rolls and a shop.
+- **Run ("The Hunt"):** a roguelike chase across five sectors, each with its own cast and hazard: turn-based combat, 90 hand-written encounters, six people who remember you, and Warden Kael at the end of it.
 - **Endless:** planned.
 
 The world bible, art catalogue and Run Mode design live in the "World Bible: The Meridian Concord" doc.
@@ -215,3 +215,46 @@ The home viewer is a camera feed from the Pathfinder's bow, shown on the bridge 
 - Subtitles carry what is said; the audio is babble: one synth blip per character through the game's audio bus (respects mute), pauses at punctuation, a lift at question marks, a voice per speaker type and species.
 - Silhouettes are built from parts (species heads, Cordon caps and collars, hoods, a Wrecker's hose, machine visors), rim-lit in the faction colour, with static and the odd torn line.
 - Comms screen: the channel (the current hail, or an open channel with quiet chatter that matches the Run: Cordon traffic that tracks the threat, Wreckers in sectors they hold, traders), the channel log with replay, then prices and the ship log. Flavour only: no rule changes.
+
+# The rounding-out pass (December 2026)
+
+Where older notes above disagree with this part (threat per hour, passages 6 and 7, bot win rates, where the logs live), this part wins.
+
+## Run rules: sector plans, hazards, the wider cast
+
+**Sector plans.** Each sector is a list of beats in `PLANS` (run-map): first, open, quiet, trace, risk, shop, guardian, gate. Lengths are 6, 7, 8, 8 and 5. Never hardcode 7: use `RunMap.passages(R)`, `guardianAt(R)` and `gateAt(R)`. A Run stores its plan (`R.plan`), so older saves keep seven even passages. The same kind of place never comes up three times running, and a choice is never all fights.
+
+**Hazards** (`RunData.HAZARDS`, by sector): 2 debris, 3 ion fog, 4 gate turrets, 5 gravity shear. Stat effects go in `fx.stats`, read by fights and the map; the rest are small rules in run-core. They bind both sides and are announced.
+
+**Enemy moves** live in `RunData.INTENTS`: `open` shows without a scan, `heavy` is worth a brace, `slow` resolves after your action. Specials run on a countable `rhythm`. Guardians 1 to 4 have a signature (`SIGNATURES`), and Kael has three phases on one hull bar.
+
+**Long fights** end: empty launchers fire slugs, the last weapon holds, and from turn 16 nothing regenerates and hits land harder.
+
+`node tests/engine.js` checks the rules. `node tests/balance.js 300` reports wins, estimated minutes, sector mix and results per enemy (`BOT_CREW=max`, `BOT_SKILL=good`). Difficulty is in `DIFFICULTY`.
+
+## Encounters, people and Kael
+
+`src/run/run-events.js` (a real module) holds every encounter as data; its header explains the format. `run-map.js` prices and settles choices (`eventPreview`, `eventChoice`, then `eventNext`), and `ui-events.js` is the window. Four kinds of encounter share the engine's `anomaly` card type and carry a `kind`; familiar people are a fifth.
+- Costs, gains and odds are on the button, worked out from the numbers the engine uses. Ship time spent raises threat.
+- Six people return across Runs (saved in the profile): four story beats each, then quiet calls. They open with what you did last time. Rewards never depend on the relationship.
+- Kael's trace in each sector is one part of five, in three versions. How you treat them picks his last hail.
+- `node tests/events.js` checks everything; add `values` to print what each choice is worth in salvage.
+
+## Combat graphics, part 3: tells, arcs and ship character
+
+`src/run/ui-tells.js`, `src/styles/combat.css`. Both ships, the shield arcs, the enemy's screen and its wind-up are drawn in the same 320x180 buffer as the weapon effects; `cfDraw` calls `tlDraw` before the shots.
+- **Tells:** the kind of the enemy's next move always shows; the arc it will hit only after a scan, or when the engine marks the move as open. `tlTell` is the one place that reads the raw intent. `python3 tests/tells.py` checks that nothing gives the arc away.
+- **Arcs:** segments, thickness and colour show strength; broken, braced, locked and targeted each have their own shape. Click one to brace it.
+- **Readout:** the enemy's numbers, next move, traits, phase and hazard sit in a strip under the stage on Tactical and Home.
+- **Pace:** an exchange takes about 3 seconds. Hold F for x4, Space to skip.
+
+## Library, logs and milestones
+
+`src/run/ui-log.js` reads new `R.log` entries after every action (`r2CapSync`), files them in the codex, checks milestones, and writes one captain's log entry per passage from hand-written banks (`CAP_BANK`). Missions holds the only log. `src/run/ui-codex.js` is the Library in a Run: a record across Runs, built from the game's data so new entries appear by themselves. It shows no enemy numbers or weak sides. `R2_MILESTONES` lists 23 achievements with no rewards. The Service Record keeps the last 30 Runs with their logs. `python3 tests/codex.py [runs]` tests all of it.
+
+## Run shell: sound, tips, pause and the end of a Run
+
+- `src/run/ui-audio.js`: Run music (pieces in `MUP`, chosen by `muWant`, crossfaded on bar lines, with layers for threat and Kael's phases), the fold drive (`DRV`), and one-shot sounds (`AU_FX`). Music, Effects and Voices volumes are saved in `pf-audio`. `MU_LEVEL` sets the music against the effects.
+- `src/run/ui-teach.js`: tips (`TIPS`), each shown once ever, How to Play, and the pause menu. Tips are off in tests unless `__TIPS__=1`.
+- `src/run/ui-endrun.js`: the end screen. Closing lines come from `RunEvents.EPILOGUE`, else `ER_TEXT`.
+- `python3 tests/shell.py [quick]` plays launch, tips, pause and three endings. `python3 tests/audio_levels.py [folder]` renders every sound offline and can write wav files.

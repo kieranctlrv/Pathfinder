@@ -51,7 +51,6 @@ function r2Line(e,f){
     case 'range':return {t:'RANGE: '+r2U(e.range),k:''};
     case 'order':return {t:'ORDER: '+r2U(e.name),k:'warn'};
     case 'pass':return {t:'HOLDING',k:''};
-    case 'special':return {t:r2U(String(e.text||e.id)),k:'warn'};
     case 'fled':return {t:'THE PATHFINDER WITHDRAWS',k:'warn'};
     case 'fleeFailed':return {t:'WITHDRAWAL FAILED',k:'hull'};
     case 'won':return {t:'ENEMY DESTROYED',k:'kill'};
@@ -295,11 +294,6 @@ function r2Stage(host,f,v,opt){
   od.innerHTML='<span>TURN '+v.turn+'</span><span>SPEED YOU <b>'+v.speed.you+'</b> · FOE <b>'+v.speed.enemy+'</b></span><i class="'+(first?'you':'enemy')+'">'+(first?'YOU MOVE FIRST':'THEY MOVE FIRST')+'</i>';
   if(R2.busy){od.innerHTML='';const sk=el('button','tl-ff');sk.type='button';sk.textContent='SKIP';sk.addEventListener('click',r2Skip);od.append(tlFastBtn(),sk);}
   rw.appendChild(od);host.appendChild(rw);
-  /* what can be read without a scan: the warning, the rhythm, the phase, the drones, the signature and the sector's hazard */
-  if(!R2.busy&&!v.over){const tb=el('div','r2-tells'),tl=(t,c)=>{if(!t)return;const p=el('p',c||'');p.textContent=r2U(t);tb.appendChild(p);},ph=E.phase?'Phase '+E.phase+' of '+E.phases+': '+E.phaseName:'',dr=E.drones!=null?E.drones+' of '+E.dronesMax+' drones':'',nx=E.next?E.next.name+' in '+E.next.in+' turn'+(E.next.in===1?'':'s'):'';
-    tl(E.tell,'hot');tl([ph,dr,nx].filter(Boolean).join(' · '));if(E.signature&&v.turn<=2)tl(E.signature.name+': '+E.signature.text);
-    if(v.hazard)tl(v.hazard.next?v.hazard.next.text:v.turn<=2?v.hazard.name+': '+v.hazard.text:v.hazard.name,'hz');if(v.strain)tl('Both ships are running hot: hits land '+Math.round(v.strain*6)+'% harder','hz');
-    if(tb.childNodes.length)host.appendChild(tb);}
   host.appendChild(r2Qrow('YOUR HULL',D.ph/v.hullMax*100,Math.round(D.ph)+' / '+v.hullMax,'blue'));
   if(v.offline.length){const o=el('p','note bad');o.textContent='OFFLINE: '+v.offline.map(x=>r2U((RC.slotById(x)||{}).name||x)).join(', ');host.appendChild(o);}
   if(!(opt&&opt.home))r2CombatFeed(host,true);
@@ -401,7 +395,7 @@ function r2Estimate(f,s){
     return o('FIRE '+r2WShort(f,s.slot),'HIT '+hc+'% · ABOUT '+Math.round(RC.expectedShot(f,s.slot))+' DAMAGE'+hint+(f.range!=='standard'?' · '+r2U(f.range)+' RANGE':''));
   }
   if(s.type==='alpha')return o('ALPHA STRIKE','FIRES EVERY READY WEAPON AT ONCE');
-  if(s.type==='scan')return o('SCAN','SHOWS WHICH ARC THEY AIM AT FOR THE NEXT '+(RC.stat(f,'scanTurns',2)+(RC.channelPower(f,'sensors')>=30?1:0)-1)+' MOVE(S)');
+  if(s.type==='scan')return o('SCAN','SHOWS WHICH ARC THEY AIM AT FOR THE NEXT '+Math.max(1,RC.stat(f,'scanTurns',2)+(RC.channelPower(f,'sensors')>=30?1:0)-1)+' MOVE(S)');
   if(s.type==='range')return o(s.dir>0?'CLOSE THE RANGE':'OPEN THE RANGE','NOW '+r2U(f.range)+'. LANCES LIKE LONG, TORPEDOES LIKE CLOSE');
   if(s.type==='repair')return o('REPAIR A PART','COSTS '+RC.repairCost(f)+' SALVAGE');
   if(s.type==='flee')return o('FLEE','CHANCE '+Math.round(Math.min(95,40+RC.stat(f,'retreat',0)+RC.channelPower(f,'propulsion')*0.5))+'%. NO LOOT. IF IT FAILS THEY STILL MOVE');

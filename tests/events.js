@@ -96,7 +96,7 @@ EV.EVENTS.forEach(e => { for (let s = e.sectors[0]; s <= e.sectors[1]; s++) e.ch
 /* ---- whole Runs: reachable, no repeats, one or two people, progress across Runs ---- */
 let store = { people: {}, recent: [] }; const seen = {}, per = [], ppl = [], N = 400, kinds = {}, parts = {};
 for (let i = 0; i < N; i++) {
-  const R = M.newRun({ seed: 'LONG' + i, people: store.people, recent: store.recent }), here = []; let g = 0, x = i * 31 + 7; const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
+  let R = M.newRun({ seed: 'LONG' + i, people: store.people, recent: store.recent }), here = []; let g = 0, x = i * 31 + 7; const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
   while (!R.over && g++ < 400) {
     R.ship.hull = R.ship.hullMax; R.ship.lumite = 10; R.threat = 0; R.marks = 0; R.intercept = null;
     if (R.phase === 'choose') { R.cards.forEach(c => { c.found = true; }); const r = M.fold(R, Math.floor(rnd() * R.cards.length), { noIntercept: true }); if (!r.ok) { fail('run', r.why); break; } if (R.phase === 'event') { here.push(R.event.id); seen[R.event.id] = 1; kinds[R.event.kind] = (kinds[R.event.kind] || 0) + 1; if (R.event.kind === 'kael') parts[R.event.id] = (parts[R.event.id] || 0) + 1; } }
@@ -105,6 +105,7 @@ for (let i = 0; i < N; i++) {
     else if (R.phase === 'refit') M.leaveGate(R);
     else if (R.phase === 'event') { if (R.event.done) M.eventNext(R); else { const open = R.event.choices.map((c, j) => j).filter(j => !M.eventLock(R, R.event.choices[j])); M.eventChoice(R, open[Math.floor(rnd() * open.length)]); } sane(R, 'run ' + i); }
   }
+  here = here.filter(id => EV.byId(id));   /* a corsair's toll is the engine's own, not an encounter */
   if (new Set(here).size !== here.length) fail('run ' + i, 'repeated an event: ' + here.join(' '));
   const p = here.filter(id => EV.byId(id).kind === 'person').length; ppl.push(p); per.push(here.filter(id => EV.byId(id).kind !== 'kael').length); if (p > 3) fail('run ' + i, p + ' people');
   if (JSON.stringify(EV.kaelHail(R, i * 7 + 3)).indexOf('null') >= 0) fail('kael', 'hail');
