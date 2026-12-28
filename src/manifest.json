@@ -17,6 +17,7 @@
       "src/run/run-core.js"
     ],
     [
+      "src/run/run-events.js",
       "src/run/run-map.js"
     ],
     [
@@ -48,6 +49,7 @@
       "src/run/ui-tactical.js",
       "src/run/ui-comms.js",
       "src/run/ui-ship3d.js",
+      "src/run/ui-events.js",
       "src/run/ui-screens.js",
       "src/run/ui-combat.js",
       "src/run/ui-combatfx.js",

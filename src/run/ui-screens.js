@@ -88,13 +88,7 @@ function r2Enc(){
     return;
   }
   if(R.phase==='event'){
-    const ev=R.event;pn.style.setProperty('--pc','var(--yellow)');h3.textContent=r2U(ev.name);
-    line(ev.text||ev.desc||'A DECISION IS NEEDED.');
-    ev.choices.forEach((c,ix)=>{
-      const tags=[['COST: '+r2CostText(c.cost||{}),(c.cost&&(c.cost.hull||c.cost.lumite))?'bad':'info'],['GAIN: '+r2RewText(c.reward||{}),'good']];if(ev.toll){tags.length=c.fight?0:1;tags.push(c.fight?['STARTS A FIGHT','bad']:['THEY LET YOU PASS','good']);}
-      if(c.risk)tags.push(['RISK: '+c.risk.chance+'% FOR HULL -'+c.risk.penalty.hull,'bad']);
-      ch.appendChild(r2Choice(c.label,tags,()=>{const r=RM.eventChoice(R,ix);if(r&&r.ok&&!ev.toll)r2Say(r.bad?'IT WENT BADLY':'DONE',r.bad);r2Do(r);},(c.cost&&c.cost.lumite||0)>R.ship.lumite||(c.cost&&c.cost.salvage||0)>R.ship.salvage||(c.cost&&c.cost.data||0)>R.data,'lav'));
-    });
+    evWindow(pn,tr,ch,h3);   /* ui-events.js */
     return;
   }
   if(R.phase==='refit'){

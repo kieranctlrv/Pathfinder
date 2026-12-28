@@ -270,7 +270,7 @@ R2V.missions=root=>{
     RM.SECTORS.forEach((sc,i)=>{
       const n=i+1,won=R.over==='won'&&n===5,done=R.sector>n||won,cur=R.sector===n&&!R.over,g=RD.ENEMIES[RM.GUARDIANS[n]],box=x=>x?'[X] ':'[ ] ';
       card('SECTOR '+n+': '+r2U(sc.name)+(done?'  (COMPLETE)':cur?'  (CURRENT)':''),n===5?['REACH THE END OF THE SILL.',box(won)+'BREAK KAEL']:
-        ['CROSS SEVEN PASSAGES AND REFIT AT THE GATE.',box(done||(cur&&R.passage>6))+'BEAT THE GUARDIAN: '+r2U(g?g.name:'UNKNOWN'),box(done)+'REFIT AT THE GATE'],done?'done':cur?'on':'locked');
+        ['CROSS '+RM.passages(R,n)+' PASSAGES AND REFIT AT THE GATE.'+(RD.HAZARDS[n]&&R.sector>=n?' HAZARD: '+r2U(RD.HAZARDS[n].name)+'.':''),box(done||(cur&&R.passage>RM.guardianAt(R)))+'BEAT THE GUARDIAN: '+r2U(g?g.name:'UNKNOWN'),box(done)+'REFIT AT THE GATE'],done?'done':cur?'on':'locked');
     });
     b.appendChild(r2KV([['SEED',R.seed],['SHIP TIME','DAY '+r2ShipTime(R).day+', '+r2ShipTime(R).hm],['RUN TIME',r2Time(R.secs)]]));
   }else{
