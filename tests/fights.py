@@ -214,8 +214,8 @@ def cut(b):
     pg.evaluate("()=>{const f=__R2.R.fight,k=Object.keys(f.ship.fitted).filter(q=>/w[12]$/.test(q));f.turn=13;f.log.push({t:'order',name:'alpha',turn:13},{t:'hit',slot:k[0],hull:120,screen:0,turn:13},{t:'hit',slot:k[1],hull:146,screen:0,turn:13});f.over='won';f.enemy.hull=0;__R2.render();}")
     pg.wait_for_timeout(700)
     pg.keyboard.press(" ")
-    say = pg.evaluate("()=>(((__R2.R.endNote||{}).rows||[]).find(r=>r.t===13)||{}).say||''")
-    if not ("266 hull" in say and "120" in say and "146" in say):
+    say = pg.evaluate("()=>(((__R2.R.endNote||{}).rows||[]).find(r=>r.t===13)||{}).by||{}")
+    if sorted(say.values()) != [120, 146]:
         bad("damage credit", say)
     ok(say)
     for _ in range(12):

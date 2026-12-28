@@ -35,7 +35,6 @@ function crewRecord(R){
   add(alive.filter(d=>R.officers[d].level>=1).length,'OFFICERS HOME');
   if(R.over==='won')add(15,'KAEL BEATEN');
   const lost=R.lostCrew||[];
-  if(lost.length&&r2Stat('honour',0)>0)add(lost.length*2,'HONOURS FOR THE FALLEN');
   c.cm+=cm;c.cmTotal+=cm;
   const news=[];
   alive.forEach(d=>{const o=R.officers[d];if(!o.nm)return;let v=c.roster.find(x=>x.nm===o.nm);

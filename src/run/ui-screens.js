@@ -36,7 +36,7 @@ function r2OfferChoices(host){
 }
 function r2GateButtons(host){
   const R=R2.R,sh=R.ship,rc=RM.repairCost(R);
-  const free=!!r2Stat('gateHullFree',0);
+  const free=false;
   const pay=c=>[c?c+' salvage':'Free',c&&sh.salvage<c?'lock':c?'risk':'gain'];
   OFW.n=0;ofHead(host,'REPAIR AND RESUPPLY');
   ofRow(host,{t:'Repair hull +50',icon:ofIcon('hull'),tags:sh.hull>=sh.hullMax?[['Hull is full','info']]:[pay(free?0:rc)],lock:sh.hull>=sh.hullMax||(!free&&sh.salvage<rc),fn:()=>r2Do(RM.refit(R,'hull')),col:'orange'});

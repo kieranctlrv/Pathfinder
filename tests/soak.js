@@ -15,12 +15,13 @@ const say = e => (e.textContent || '').trim().replace(/\s+/g, ' ');
 const btn = (re, root) => $$('button', root).find(b => vis(b) && !b.disabled && !b.classList.contains('lock') && re.test(say(b)));
 /* press what a person could press: on screen (after scrolling to it), enabled, nothing on top of it */
 function tap(e, name) {
-  if (!vis(e) || e.disabled) return false;
+  if (!vis(e) || e.disabled || getComputedStyle(e).visibility === 'hidden') return false;
   e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect();
   const x = b.left + b.width / 2, y = b.top + b.height / 2, t = document.elementFromPoint(x, y);
   if (!t) { bug('off screen: ' + (name || say(e)).slice(0, 40), Math.round(x) + ',' + Math.round(y)); return false; }
   if (t !== e && !e.contains(t)) {
     if (t.closest('.arrive')) { t.closest('.arrive').click(); }                                   /* the arrival card goes when clicked */
+    else if (t.closest('.cf-cut')) return false;                                                  /* the caught-on-the-way moment: any key or click skips it */
     else if (t.closest('.th')) { $('.th-ok').click(); saw('tip over a button'); }
     else { bug('covered: ' + (name || say(e)).slice(0, 40), 'by ' + (t.id || t.className.baseVal || t.className || t.tagName)); return false; }
   }
@@ -36,7 +37,7 @@ const BAD = /\bNaN\b|\bundefined\b|\[object|\{[a-zA-Z]+\}|\bInfinity\b|\bnull\b/
 K.look = (tag) => {
   const r = R(); K.n++;
   if (r) {
-    const sh = r.ship; ['hull', 'lumite', 'salvage', 'torpedoes'].forEach(k => { if (!(sh[k] >= 0) || !isFinite(sh[k])) bug('bad number: ' + k, sh[k]); });
+    const sh = r.ship; ['hull', 'lumite', 'salvage'].forEach(k => { if (!(sh[k] >= 0) || !isFinite(sh[k])) bug('bad number: ' + k, sh[k]); });
     if (!(r.data >= 0)) bug('bad number: data', r.data); if (!(r.threat >= 0 && r.threat <= 100)) bug('bad number: threat', r.threat);
     if (sh.hull > sh.hullMax + .01) bug('hull over its maximum', sh.hull);
     if (r.phase === 'fight' && !r.fight) bug('stuck: fight with nobody in it');
@@ -69,7 +70,7 @@ const pickCard = o => {
 };
 async function step(o) {
   const r = R();
-  if (o.boost && !r.over) { const sh = r.ship; sh.hull = sh.hullMax; sh.lumite = Math.max(sh.lumite, 8); sh.torpedoes = Math.max(sh.torpedoes, 4); if (r.fight && !r.fight.sk) { r.fight.sk = 1; if (r.fight.enemyId !== 'kael' && !o.slow) r.fight.enemy.hull = Math.ceil(r.fight.enemy.hull * .5); Object.keys(r.ship.offline).forEach(k => /^sec\.w/.test(k) && delete r.ship.offline[k]); r.fight.ship.drill = Object.assign({}, r.fight.ship.drill, { accuracy: 40 }); } }
+  if (o.boost && !r.over) { const sh = r.ship; sh.hull = sh.hullMax; sh.lumite = Math.max(sh.lumite, 8); if (r.fight && !r.fight.sk) { r.fight.sk = 1; if (r.fight.enemyId !== 'kael' && !o.slow) r.fight.enemy.hull = Math.ceil(r.fight.enemy.hull * .5); Object.keys(r.ship.offline).forEach(k => /^sec\.w/.test(k) && delete r.ship.offline[k]); r.fight.ship.drill = Object.assign({}, r.fight.ship.drill, { accuracy: 40 }); } }
   if (o.reckless && r.fight && !r.fight.sk) { r.fight.sk = 1; r.fight.ship.hull = Math.min(r.fight.ship.hull, 30); }
   const hl = vis($('#enc')) ? $('#enc .hail-ask') : $('.hail-ask') || $('.hail-card.live .mini'); if (hl && vis(hl) && !hl.disabled && !$('.hail-ov') && (K.n % 3 || r.phase === 'choose')) { if (tap(hl, 'hail')) { saw('hail answered'); K.look('hail'); if (o.tabs) { tab('comms'); await nap(200); K.look('hail on comms'); saw('tab switched during a hail'); } await nap(120); for (let i = 0; i < 12 && $('.hail-ov') && $('.hail-ov').isConnected; i++) { key(' '); await nap(30); } if (r.phase === 'fight') tab('tactical'); else tab('home'); return 60; } }
   if (r.phase === 'choose') {
@@ -143,7 +144,7 @@ async function step(o) {
       const m = btn(/^MANAGE$/, enc); if (m && P.mg !== id) { P.mg = id; tap(m); await nap(30); K.look('manage hold'); saw(r.ship.hold.length >= RM.stat(r, 'holdSlots', 0) ? 'hold full' : 'managed the hold'); return 30; }
       const b = btn(/^(LEAVE|CONTINUE)/, enc); if (b) tap(b); else bug('offers with no way out'); return 80;
     }
-    saw('gate'); const id = 'g' + r.sector; if (P.gate !== id) { P.gate = id; r.ship.salvage += o.rich === false ? 0 : 30; __R2.render(); await nap(30); for (const re of [/^REPAIR HULL/, /TORPEDOES/, /LUMITE/, /^RAISE /, /^RAISE /]) { const b = btn(re, enc); if (b) { tap(b); await nap(30); if (/^\/\^RAISE/.test(String(re))) saw('refit'); } } K.look('gate'); return 30; }
+    saw('gate'); const id = 'g' + r.sector; if (P.gate !== id) { P.gate = id; r.ship.salvage += o.rich === false ? 0 : 30; __R2.render(); await nap(30); for (const re of [/^REPAIR HULL/, /LUMITE/, /^RAISE /, /^RAISE /]) { const b = btn(re, enc); if (b) { tap(b); await nap(30); if (/^\/\^RAISE/.test(String(re))) saw('refit'); } } K.look('gate'); return 30; }
     const b = btn(/^LEAVE THE GATE/, enc); if (b) tap(b); else bug('no way to leave the gate'); return 100;
   }
   return 100;

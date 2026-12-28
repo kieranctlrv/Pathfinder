@@ -125,3 +125,5 @@
 .hd-c>.pi{width:64px;height:64px;padding:4px;background:#0d1122;image-rendering:pixelated}.hd-c .rowbtn{grid-column:1/-1}.hd-c .rowbtn .btn{flex:1;justify-content:center;text-align:center;min-height:34px}
 .hd-c h5{display:flex;justify-content:space-between;gap:8px;font-family:var(--fonth);font-weight:400;font-size:calc(14px*var(--ts,1));color:var(--chalk);margin:0 0 2px}.hd-c h5 span{color:var(--e);font-size:calc(12px*var(--ts,1))}
 .hd-c p{font-size:calc(18px*var(--ts,1));line-height:1.04;color:var(--chalk);margin:0 0 2px}.hd-c p.dim{color:#9fb3cc}.hd-c p.up{color:var(--orange)}.hd-c p.lk b{font-weight:400;color:var(--e)}.hd-c p.lk.lose b{color:#ff9a8a}
+/* short windows: all four teams, bonus text on one clipped line until the team has a part aboard */
+@media (max-height:840px) and (min-width:900px){.yd-tm{padding:3px 0 4px}.yd-tm p{font-size:calc(16px*var(--ts,1));line-height:1}}

@@ -25,7 +25,7 @@ const yx={
   off:sl=>RM.takeOff?RM.takeOff(R2.R,sl):{ok:false,why:'not possible'},
   up:(sl,n)=>RM.upgradePart?RM.upgradePart(R2.R,sl,n):{ok:false,why:'not possible'},
   repair:sl=>RM.repairPart(R2.R,sl),
-  cost:()=>r2Stat('freeRepairPerSector',0)&&!R2.R.flags['freeRepair'+R2.R.sector]?0:RM.repairCost(R2.R),
+  cost:()=>RM.freeRepairs(R2.R)>0?0:RM.repairCost(R2.R),
   sell:(R,ix)=>(RM.sellHold||RM.sellFromHold)(R,ix),
   /* what a spare would fetch: sell it on a copy of the Run, so the screen can never disagree with the rules */
   worth:ix=>{try{const r=yx.sell(JSON.parse(JSON.stringify(R2.R)),ix);return r&&r.ok?r.value:null;}catch(e){return null;}},

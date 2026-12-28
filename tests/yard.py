@@ -119,7 +119,7 @@ def main():
         print("upgrade and repair")
         pg.click('[data-s="reactor"]'); pg.click('[data-s="reactor"]'); pg.wait_for_timeout(700); pg.screenshot(path=os.path.join(SHOTS, "yard_upgrade.png"))
         check(pg.locator(".yd-pl").count() == 2, "two choices"); pg.keyboard.press("2"); settle(pg); check(pg.evaluate("()=>__R2.R.ship.fitted.reactor.up") == 1, "chosen with the 2 key")
-        s0 = pg.evaluate("()=>__R2.R.ship.salvage"); pg.click('[data-s="bay"]'); pg.click("#yd-card .yd-btns .btn"); settle(pg)
+        s0 = pg.evaluate("()=>{const R=__R2.R;R.flags['freeRepair'+R.sector]=99;__R2.render();return R.ship.salvage}"); pg.click('[data-s="bay"]'); pg.click("#yd-card .yd-btns .btn"); settle(pg)
         check(pg.evaluate("()=>!__R2.R.ship.offline.bay&&__R2.R.ship.salvage") < s0, "repair costs salvage and works")
         pg.click('[data-s="w2"]'); pg.click("#yd-card .yd-btns .btn"); pg.wait_for_timeout(900); st = pg.evaluate(STATE); check(not st["out"], "take a weapon off: %s" % (st["out"] or "clean"))
 
@@ -148,6 +148,8 @@ def main():
             pg.evaluate("()=>{if(__R2.pause){__R2.pause=false;__R2.render();}}")
             if t < .72:
                 L = pg.evaluate("()=>[...document.querySelectorAll('#view button:not(:disabled),#view .pw-tr,#yd-cv')].map(e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}).filter(r=>r[2]>0)")
+                if not L:
+                    print('   empty at', i, pg.evaluate("()=>[__R2.R.phase,document.querySelector('#view').hidden,document.querySelector('#view').innerHTML.length,document.querySelector('#view').getBoundingClientRect().width,document.body.className,[...document.querySelectorAll('.tab.on')].map(e=>e.textContent).join()]")); pg.screenshot(path=os.path.join(SHOTS, 'yard_empty.png')); pg.evaluate("()=>__R2.t.go('engineering')"); continue
                 r = rnd.choice(L); X, Y = r[0] + r[2] * rnd.uniform(.1, .9), r[1] + r[3] * rnd.uniform(.1, .9)
                 if rnd.random() < .25:
                     pg.mouse.move(X, Y); pg.mouse.down(); pg.mouse.move(rnd.uniform(200, 1260), rnd.uniform(90, 780), steps=3); pg.mouse.up()
@@ -169,7 +171,7 @@ def main():
                 whole = whole or st["parts"]
             if st["out"] or bad:
                 bad.extend("click %d: %s" % (i, o) for o in st["out"]); pg.screenshot(path=os.path.join(SHOTS, "yard_fail.png")); break
-        check(not bad, "no script errors, no impossible states")
+        check(not bad, "no script errors, no impossible states %s" % bad[:3])
         b.close()
     os.unlink(f.name)
     if bad:

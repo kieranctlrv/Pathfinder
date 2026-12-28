@@ -266,3 +266,12 @@ Where older notes above disagree with this part (threat per hour, passages 6 and
 - A guardian, a gate and Kael can no longer be skipped by doubling back.
 - `python3 tests/soak.py` plays whole Runs through the real buttons (wins, losses, stranding, every enemy, reloads in every phase). It serves the game over http on purpose: Chromium sometimes hands a reloaded `file://` page empty storage, so play from a web address if you want saves you can trust.
 - **Unfinished:** the balance pass stopped before tuning the crew economy, event values and dead choices; the polish pass had more on its list.
+
+## The shipyard build (28 December 2026)
+This section wins where older sections disagree (slots, Mk tiers, part levels, torpedo counts, the Campaign).
+- **Parts:** 12 slots, 35 parts, four teams. Words in `src/run/run-parts.js`, numbers in `RunData` (`fx`, `RULES`, `SHIPS`). A fitted part is `{part, xp, up}`; it earns one upgrade, chosen from two. Links pay at 2 and 3 working parts.
+- **Tubes:** 2 per torpedo weapon, full at the start of every fight, one reload every 4 turns. Fires: `enemy.burn`.
+- **Screens:** `ui-yard.js` + `yard.css` (Engineering, power blocks), `ui-particons.js`, `ui-cfkit.js` (fight drawing), `ui-cfcut.js` (caught on the way), `launch.js` (menu, ship choice), `ui-endrun.js`, `src/station/shared.js`. `ui-ship3d.js`, `src/campaign` and `src/legacy` are gone.
+- **Saved Runs** older than `RunMap.VERSION` 3 are refused with a sentence; crew, record and Library carry over.
+- **Tests:** `node tests/engine.js`, `python3 tests/smoke.py | shell.py quick | yard.py | fights.py | soak.py`. `node tests/balance-report.js teams|ships|worth`.
+- **Untuned:** the Torch and Wall ships win less than Standard for a near-perfect bot; the gap between weak and strong play is wider than before; upgrades have not been compared since the last rule changes.

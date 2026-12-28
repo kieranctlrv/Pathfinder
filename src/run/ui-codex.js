@@ -150,7 +150,7 @@ function cdxPic(k,o,big){
   else if(k==='place'){if(o.node&&artFind('nodetype',o.node)){model('cx-art',{node:o.node,id:o.id});const c=w.firstChild;c.width=c.height=11;saIcon(c.getContext('2d'),SCA_ICON[o.id]||SCA_ICON.wreck,5,5,'#566c86','#94b0c2');}   /* the map icon until the model is ready */
     else w.appendChild(cdxIconCv(SCA_ICON[o.id]||SCA_ICON.wreck));}
   else if(k==='part'){w.style.setProperty('--tc',TEAM_COL[o.p.team]||'var(--frame)');w.appendChild(partPic(o.id,big?120:60));}
-  else if(k==='team'){const P=window.RunParts;P.PARTS.filter(p=>p.team===o.id).slice(0,big?6:3).forEach(p=>w.appendChild(partPic(p.id,big?60:42)));}
+  else if(k==='team'){const P=window.RunParts;P.PARTS.filter(p=>p.team===o.id).slice(0,big?6:3).forEach(p=>w.appendChild(partPic(p.id,big?46:42)));}
   else if(k==='how')w.appendChild(cdxIconCv(CDX_ICON[o.icon],'#ffcd75'));
   else if(k==='ship'){const c=shipCv(shipFit(o.ship),150,54);w.appendChild(c);if(R2.live)shipDraw(c,shipFit(o.ship),0);}
   else if(k==='haz')w.appendChild(cdxIconCv(CDX_ICON.haze,'#ffcd75'));

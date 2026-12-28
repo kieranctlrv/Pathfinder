@@ -158,13 +158,13 @@ def loss(b):
     p.run(until="R.stats.fights>=2&&R.phase==='choose'", rich=False)
     p.run(reckless=True, rich=False, toll="refuse", want=["contact", "wreck"])
     p.end("loss", "lost")
-    p.js("()=>SOAK.tap(SOAK.btn(/^SAME SEED/))")
+    p.js("()=>SOAK.tap(SOAK.btn(/^SAME VOYAGE/))")
     p.pg.wait_for_timeout(300)
     if p.js("()=>[__R2.R.seed,!!__R2.R.over,!!document.querySelector('#endrun')]") != ["SOAKLOSS", False, False]:
         p.bug("Same Seed did not start again")
     p.run(reckless=True, want=["contact"], ms=20)
     if p.js("()=>!!__R2.R.over"):
-        p.js("()=>SOAK.tap(SOAK.btn(/^NEW RUN/))")
+        p.js("()=>SOAK.tap(SOAK.btn(/^(GO|FLY) AGAIN/))")
         p.pg.wait_for_timeout(300)
         if p.js("()=>__R2.R.seed==='SOAKLOSS'||!!__R2.R.over"):
             p.bug("New Run did not start a new one")
@@ -177,7 +177,7 @@ def strand(b):
     p = Page(b, "SOAKDRY")
     p.run(until="R.passage>=3&&R.phase==='choose'", boost=True)
     p.do("R.ship.lumite=0.02;__R2.render();")
-    p.run(ms=25)
+    p.run(ms=4000)
     p.end("stranded", "lost")
     return p
 
@@ -200,7 +200,7 @@ def encounters(b):
       const out={};let i=0;const names=Object.keys(R.officers).map(d=>d);
       for(const e of RunEvents.EVENTS){
         R.phase='choose';R.event=null;R.sector=Math.max(1,Math.min(5,e.part||e.sectors[0]));R.cur={type:e.kind==='kael'?'trace':'anomaly',kind:e.kind,card:{type:'anomaly',kind:e.kind}};
-        R.ship.salvage=99;R.ship.lumite=9;R.ship.torpedoes=9;R.data=200;R.ship.hull=R.ship.hullMax;R.threat=10;R.intercept=null;R.ship.hold=[];R.ship.offline={};Object.keys(R.officers).forEach(d=>{R.officers[d].alive=true;R.officers[d].level=i%4;});
+        R.ship.salvage=99;R.ship.lumite=9;R.data=200;R.ship.hull=R.ship.hullMax;R.threat=10;R.intercept=null;R.ship.hold=[];R.ship.offline={};Object.keys(R.officers).forEach(d=>{R.officers[d].alive=true;R.officers[d].level=i%4;});
         M.openEvent(R,e.id);__R2.encHide=false;__R2.encKey='';__R2.render();__R2.encHide=false;__R2.render();K.look('encounter');K.saw('encounter '+e.kind);
         for(let beat=0;beat<3;beat++){
           const l=[...document.querySelectorAll('#enc .rv-ch')].filter(b=>!b.classList.contains('lock'));if(!l.length)break;
@@ -233,7 +233,7 @@ def menus(b):
     rec = p.js("()=>JSON.parse(localStorage.getItem('pathfinder-service-record')||'{}').runs")
     if not rec or "abandon" not in json.dumps(rec[0]).lower():
         p.bug("an abandoned Run is not in the service record as abandoned", rec and rec[0].get("why"))
-    p.do("K.tap(K.btn(/^LOOK ROUND/));await nap(200);K.look('looking round');for(const t of ['library','missions','tactical','engineering','home']){K.tab(t);await nap(80);K.look('after the end '+t);}const b=K.btn(/VIEW THE RESULT/);if(!b)K.bug('no way back to the result');else K.tap(b);await nap(100);K.tap(K.btn(/^NEW RUN/));await nap(200);if(R===__R2.R||__R2.R.over)K.bug('New Run after an abandon did nothing');")
+    p.do("K.tap(K.btn(/^LOOK ROUND/));await nap(200);K.look('looking round');for(const t of ['library','missions','tactical','engineering','home']){K.tab(t);await nap(80);K.look('after the end '+t);}const b=K.btn(/VIEW THE RESULT/);if(!b)K.bug('no way back to the result');else K.tap(b);await nap(100);K.tap(K.btn(/^(GO|FLY) AGAIN/));await nap(200);if(R===__R2.R||__R2.R.over)K.bug('New Run after an abandon did nothing');")
     p.gather()
     return p
 

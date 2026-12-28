@@ -38,7 +38,7 @@ function r2SciView(root){
     $('#sc-title',root).textContent='SCAN RECORD · PASSAGE '+r2PassN(R);
     $('#sc-kv',root).innerHTML=[['SCAN REACH',fmt(RM.scanReach(R,SP.mode))+' LY'],['NAMES HOSTILES AHEAD',r2Stat('huntIntelType',0)>0?'YES':'NOT WHILE THE SENSORS ARE OUT']].map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('');
     const list=choose?R.cards.map((c,i)=>({c,i})).filter(o=>!o.c.p||o.c.found):[];
-    const key=R.phase+'|'+list.map(o=>o.i+':'+(o.c.id?1:0)+':'+Math.round(distTo('c'+o.i)*10)).join(',')+'|'+r2Stat('huntIntelSide',0);
+    const key=R.phase+'|'+list.map(o=>o.i+':'+(o.c.id?1:0)+':'+Math.round(distTo('c'+o.i)*10)).join(',');
     $('#sc-h',root).textContent=choose?'CONTACTS THIS PASSAGE ('+list.length+')':'AT THIS SITE';
     if(key===lk)return;lk=key;
     const host=$('#sc-list',root);host.innerHTML='';
