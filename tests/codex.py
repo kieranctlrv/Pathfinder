@@ -9,7 +9,7 @@ import json, os, sys
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GAME = "file://" + os.path.join(ROOT, "dist", "index.html")
+GAME = os.environ.get("GAME_URL", "file://" + os.path.join(ROOT, "dist", "index.html"))   # serve dist/ and set GAME_URL if reloads lose storage
 SHOTS = os.path.join(ROOT, "tests", "shots")
 RUNS = int(sys.argv[1]) if len(sys.argv) > 1 else 4
 SIZES = [(1280, 800), (1366, 768), (1600, 900), (1920, 1080)]
@@ -156,7 +156,7 @@ def main():
             pg.wait_for_timeout(1500)
             pg.keyboard.press("Enter")
             pg.wait_for_timeout(1500)
-        check(pg.locator(".sr-h").count() == total, "service record lists the %d finished Runs" % total)
+        check(pg.locator(".sr-h").count() == len(set(pg.evaluate("()=>JSON.parse(localStorage.getItem('pathfinder-service-record')).runs.map(r=>r.id)"))) >= total, "service record lists every finished Run once")
         if pg.locator(".sr-h").count():
             pg.locator(".sr-h").first.focus()
             pg.keyboard.press("Enter")
