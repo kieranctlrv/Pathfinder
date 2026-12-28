@@ -68,7 +68,7 @@ function mkBus(c){
   const conv=c.createConvolver();conv.buffer=makeIR(c,1.5,2.4);
   const send=c.createGain(),ret=c.createGain();ret.gain.value=.5;
   send.connect(conv);conv.connect(ret);ret.connect(master);
-  return {c:c,master:master,send:send};
+  return {c:c,master:master,send:send,comp:comp};
 }
 function ac(){
   if(!AC){
@@ -225,7 +225,7 @@ const AMB={n:null,ct:null,
   }
 };
 function applyAudio(){
-  if(BUS&&AC)BUS.master.gain.setTargetAtTime(.9*VOL(),AC.currentTime,.05);
+  if(BUS&&AC)BUS.master.gain.setTargetAtTime(.9*VOL()*auFxMul(),AC.currentTime,.05);
   AMB.sync();
 }
 

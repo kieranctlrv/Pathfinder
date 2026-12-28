@@ -350,7 +350,7 @@ function loadSettings(){
 }
 function setMute(m,silent){
   S.mute=m;const b=$('#p-snd');b.textContent=m?'SOUND OFF':'SOUND ON';b.classList.toggle('on',m);
-  if(m)klaxon(false);else{if(!silent)SND.ok();if(S.alert==='red')klaxon(true);}
+  if(m)klaxon(false);else{if(!silent)SND.ok();if(S.alert==='red'&&!R2.live)klaxon(true);}
   applyAudio();saveSettings();if(curView==='settings'&&viewUpd)viewUpd();
 }
 let evTimer=null;
