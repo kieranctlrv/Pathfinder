@@ -12,7 +12,7 @@ function r2TypeName(c){const k=c&&(c.kind||(c.card&&c.card.kind));return k&&c.ty
 
 const EV_VERB={anomaly:'TAKE A CLOSER LOOK',distress:'ANSWER THE CALL',colony:'GO AND MEET THEM',signal:'INVESTIGATE',person:'TAKE THE CALL',kael:'SEE WHAT HE LEFT'};
 const EV_WAITS={anomaly:'SOMETHING STRANGE IS OFF THE BOW.',distress:'THEY ARE WAITING FOR AN ANSWER.',colony:'THE SETTLEMENT IS WAITING FOR YOU.',signal:'THE SIGNAL IS STILL REPEATING.',person:'SOMEBODY YOU KNOW IS ON THE LINE.',kael:'KAEL LEFT SOMETHING HERE.'};
-const evVerb=R=>R.event&&R.event.kind==='kael'?(R.event.before?'OPEN THE CHANNEL':bossNow().traceLook):EV_VERB[R.event&&R.event.kind]||'TAKE A LOOK',evWaits=R=>R.event&&R.event.kind==='kael'?(R.event.before?r2U(bossNow().name)+' IS ON THE CHANNEL.':bossNow().traceWait||bossU()+' HAS BEEN HERE.'):EV_WAITS[R.event&&R.event.kind]||'A DECISION IS WAITING.';
+const evVerb=R=>R.event&&R.event.kind==='kael'?(R.event.before?'OPEN THE CHANNEL':bossNow().traceLook):EV_VERB[R.event&&R.event.kind]||'TAKE A LOOK',evWaits=R=>R.event&&R.event.kind==='kael'?(R.event.before?'A CALL IS WAITING.':bossNow().traceWait||bossU()+' HAS BEEN HERE.'):EV_WAITS[R.event&&R.event.kind]||'A DECISION IS WAITING.';
 
 /* ---- carried between Runs, in the profile: who knows you, and which encounters you have seen lately ---- */
 function evCarry(){const c=PROFILE.ev&&typeof PROFILE.ev==='object'?PROFILE.ev:{};return {people:c.people||{},recent:Array.isArray(c.recent)?c.recent:[]};}

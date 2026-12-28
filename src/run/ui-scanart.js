@@ -183,6 +183,6 @@ function r2Space(c){
   const vg=X.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.45)');X.fillStyle=vg;X.fillRect(0,0,W,H);
   X.font=cfont(12*d);X.fillStyle='rgba(200,206,230,.75)';X.textBaseline='alphabetic';
   {const hz=RM.hazard(R);X.fillText('SECTOR '+R.sector+' OF 5'+(hz?' · HAZARD: '+r2U(hz.name):''),12*d,H-12*d);}
-  if(!choose){X.textAlign='right';X.fillText(r2PhaseText(),W-12*d,H-12*d);X.textAlign='left';}
+  if(!choose){const hz=RM.hazard(R),l=X.measureText('SECTOR 5 OF 5'+(hz?' · HAZARD: '+r2U(hz.name):'')).width,t=r2PhaseText();X.textAlign='right';X.fillText(t,W-12*d,H-(l+X.measureText(t).width+40*d>W?30:12)*d);X.textAlign='left';}
   if(SCA.fadeT&&now-SCA.fadeT<650){const u=(now-SCA.fadeT)/650;X.fillStyle='rgba(8,10,22,'+(1-u).toFixed(3)+')';X.fillRect(0,0,W,H);}
 }

@@ -35,7 +35,7 @@ SPEED = 10
 CLOCK = """(()=>{const k=%d;window.__SPD=k;const p=performance.now.bind(performance),d=Date.now,t0=d(),st=window.setTimeout,si=window.setInterval;
 performance.now=()=>p()*k;Date.now=()=>t0+(d()-t0)*k;window.setTimeout=(f,t,...a)=>st(f,(t||0)/k,...a);window.setInterval=(f,t,...a)=>si(f,Math.max(20,(t||0)/k),...a);
 const r=window.requestAnimationFrame;window.requestAnimationFrame=f=>r(()=>f(performance.now()));})();""" % SPEED
-BOOT = "if(!localStorage.getItem('lcars-slot-run'))window.__FRESH__=1;window.__NOLAUNCH__=1;window.__MODE__='run';window.__RUNOPT__={seed:'%s'};window.__CAPERR__=1;window.__R2K=30;"
+BOOT = "if(!localStorage.getItem('lcars-slot-run'))window.__FRESH__=1;window.__NOLAUNCH__=1;window.__MODE__='run';window.__RUNOPT__={seed:'%s',boss:'"+os.environ.get('SOAK_BOSS','kael')+"'};window.__CAPERR__=1;window.__R2K=30;"
 
 
 PAGES = {}   # the page each thread has open, so a broken scenario still shows its errors

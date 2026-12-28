@@ -53,7 +53,7 @@ function ofWindow(pn,tr,ch,h3){
   OFW.n=0;pn.classList.add('rv','of','of-'+kind);
   pn.style.setProperty('--pc','var(--'+({gate:'yellow',drop:'orange',shop:'blue',trader:'blue',trace:'salmon',wreck:'lav'})[kind]+')');
   const LF=R.lastFight||{},foe=LF.name||'the enemy';
-  h3.textContent=gate?'THE REFIT GATE':drop?(LF.guardian?'THE GATE IS CLEAR':LF.hunt!=null&&LF.hunt>=0?'INTERCEPT BEATEN':'VICTORY'):kind==='shop'?'THE SHOP':kind==='trader'?'THE TRADER':kind==='trace'?'WHAT KAEL LEFT':'THE WRECK';
+  h3.textContent=gate?'THE REFIT GATE':drop?(LF.guardian?'THE GATE IS CLEAR':LF.hunt!=null&&LF.hunt>=0?'INTERCEPT BEATEN':'VICTORY'):kind==='shop'?'THE SHOP':kind==='trader'?'THE TRADER':kind==='trace'?'WHAT '+bossU()+' LEFT':'THE WRECK';
   h3.parentElement.appendChild(evTag('SECTOR '+R.sector+' · '+r2U(r2Sec().name),'kind'));
   const top=el('div','rv-top'),pic=el('div','rv-pic'),cv=el('canvas','of-cv'),say=el('div','rv-say'),p=el('p','rv-text');
   pic.appendChild(cv);pic.setAttribute('aria-hidden','true');top.appendChild(pic);top.appendChild(say);tr.appendChild(top);say.appendChild(p);
@@ -69,7 +69,7 @@ function ofWindow(pn,tr,ch,h3){
     if(pt&&!d.converted&&ofHeld(d.part)&&ydFacts(d.part)&&ydFacts(d.part).slot){const go=ofGo(f,'FIT IT NOW',()=>ofFit(d.part));go.classList.add('of-fit');}
     ofGo(f,'CONTINUE',()=>r2Do(RM.leave(R)));
   }else{
-    p.textContent=ofSay(kind);
+    p.textContent=evFill(ofSay(kind));
     const g=el('div','rv-tags'),sl=el('span','rv-tag info of-purse');sl.appendChild(el('i','pxi i-sal'));sl.appendChild(document.createTextNode((R.ship.salvage)+' SALVAGE'));if(kind!=='wreck'&&kind!=='trace')g.appendChild(sl);
     if(gate)g.appendChild(evTag('HULL '+Math.round(R.ship.hull)+' OF '+R.ship.hullMax,R.ship.hull<R.ship.hullMax*.6?'cost':'info'));
     if(!gate){g.appendChild(evTag('HOLD '+R.ship.hold.length+' OF '+r2Stat('holdSlots',0),R.ship.hold.length>=r2Stat('holdSlots',0)?'cost':'info'));if(O.taken)g.appendChild(evTag('ONE TAKEN. THE REST STAYS','info'));else if(kind==='wreck'||kind==='trace')g.appendChild(evTag('TAKE ONE','risk'));}

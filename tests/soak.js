@@ -45,6 +45,7 @@ K.look = (tag) => {
     if (r.phase === 'choose' && !r.cards.length) bug('stuck: nowhere to go');
   }
   const t = document.body.innerText, m = BAD.exec(t); if (m) bug('bad text: ' + m[0], t.slice(Math.max(0, m.index - 60), m.index + 60).replace(/\n/g, ' | '));
+  if (r && r.boss !== 'kael' && !/library|missions/.test(on() || '')) { const q = /KAEL|REARGUARD|UNMOVED|THE WARDEN\b/i.exec(t); if (q) bug('another boss is named: ' + q[0], t.slice(Math.max(0, q.index - 80), q.index + 60).replace(/\n/g, ' | ')); }
   $$('[title],[aria-label]').forEach(e => { const s = (e.title || '') + ' ' + (e.getAttribute('aria-label') || ''), q = BAD.exec(s); if (q && vis(e)) bug('bad text in a label: ' + q[0], s); });
   if (document.documentElement.scrollWidth > innerWidth + 1 || document.documentElement.scrollHeight > innerHeight + 1) bug('the page scrolls (' + (tag || on()) + ')', document.documentElement.scrollWidth + 'x' + document.documentElement.scrollHeight);
   /* boxes that leave the window, and words cut off inside their own box */
@@ -129,7 +130,7 @@ async function step(o) {
   }
   if (r.phase === 'offers' || r.phase === 'event' || r.phase === 'refit') {
     const enc = $('#enc');
-    if (!vis(enc)) { if (o.tabs && P.tabEnc !== r.sector * 10 + r.passage + r.phase) { P.tabEnc = r.sector * 10 + r.passage + r.phase; tab('cargo'); await nap(60); K.look('cargo at ' + r.phase); tab('home'); await nap(60); } const to = $('#toast'), b = (vis(to) && $$('button', to)[0]) || btn(/OPEN THE OFFERS|OPEN REQUISITION|TAKE|ANSWER|GO AND|INVESTIGATE|SEE WHAT|OPEN THE GATE|LOOK/, $('#fd-dock')); if (b) tap(b); else if (on() !== 'home') tab('home'); await nap(60); if (r.phase === 'refit' && !vis(enc) && on() === 'cargo') { K.look('gate requisition'); const lg = btn(/^LEAVE THE GATE/); if (lg) { tap(lg); saw('left a gate from cargo'); } } return 40; }
+    if (!vis(enc)) { if (o.tabs && P.tabEnc !== r.sector * 10 + r.passage + r.phase) { P.tabEnc = r.sector * 10 + r.passage + r.phase; tab('cargo'); await nap(60); K.look('cargo at ' + r.phase); tab('home'); await nap(60); } const to = $('#toast'), b = (vis(to) && $$('button', to)[0]) || btn(/OPEN THE OFFERS|OPEN REQUISITION|OPEN THE CHANNEL|TAKE|ANSWER|GO AND|INVESTIGATE|SEE WHAT|OPEN THE GATE|LOOK/, $('#fd-dock')); if (b) tap(b); else if (on() !== 'home') tab('home'); await nap(60); if (r.phase === 'refit' && !vis(enc) && on() === 'cargo') { K.look('gate requisition'); const lg = btn(/^LEAVE THE GATE/); if (lg) { tap(lg); saw('left a gate from cargo'); } } return 40; }
     K.look(r.phase + (r.event ? (r.event.done ? ' done' : '') : ''));
     if (r.phase === 'event') {
       const E = r.event; saw('event ' + (E.toll ? 'toll' : E.kind)); if (E.stage) saw('second beat');
