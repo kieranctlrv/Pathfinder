@@ -50,7 +50,7 @@ def open_page(b, size=(1280, 800), seed="FIGHTS", parts=False, first=False, stil
     pg = ctx.new_page()
     pg.on("pageerror", lambda e: bad("page error", (e.stack or str(e))[:300]))
     pg.on("console", lambda m: bad("console", m.text[:300]) if m.type == "error" or "combat fx" in m.text else None)
-    pg.add_init_script("window.__NOLAUNCH__=1;window.__MODE__='run';if(!localStorage.getItem('lcars-slot-run'))window.__FRESH__=1;"
+    pg.add_init_script("window.__NOSAY__=1;window.__NOLAUNCH__=1;window.__MODE__='run';if(!localStorage.getItem('lcars-slot-run'))window.__FRESH__=1;"
                        "window.__RUNOPT__={seed:'%s'};window.__R2K=8;%s" % (seed, "" if first else "try{localStorage.setItem('pf-cut-seen','9')}catch(e){}"))
     if parts:
         pg.add_init_script("window.__SHIMPARTS=1")
@@ -109,11 +109,11 @@ def routes(b):
             pg.evaluate("t=>{FT.fresh();__R2.t.go(t);__R2.render();}", tab)
             pg.wait_for_timeout(120)
             pg.evaluate("async()=>{await %s}" % code)
-            pg.wait_for_function("()=>__R2.R.phase==='fight'&&!document.querySelector('#cf-cut')", timeout=30000)
+            pg.wait_for_function("()=>__R2.R.phase==='fight'&&(!document.querySelector('#cf-cut')||(dispatchEvent(new KeyboardEvent('keydown',{key:' ',bubbles:true})),false))", timeout=30000)
             seen(pg, "%s from %s" % (name, tab))
     # there and back again: Home draws its own stage, and Tactical must get its own back
     pg.evaluate("()=>{FT.fresh();__R2.t.go('home');FT.icept('fold');}")
-    pg.wait_for_function("()=>__R2.R.phase==='fight'&&!document.querySelector('#cf-cut')", timeout=30000)
+    pg.wait_for_function("()=>__R2.R.phase==='fight'&&(!document.querySelector('#cf-cut')||(dispatchEvent(new KeyboardEvent('keydown',{key:' ',bubbles:true})),false))", timeout=30000)
     for tab in ["home", "tactical", "cargo", "home", "library", "tactical"]:
         pg.evaluate("t=>{__R2.t.go(t);__R2.render();}", tab)
         if tab in ("home", "tactical"):
@@ -206,7 +206,12 @@ def cut(b):
     pg.wait_for_function("()=>document.querySelector('#cf-cut')", timeout=30000)
     if not pg.evaluate("()=>/STILL AHEAD/.test(document.querySelector('#cf-cut').textContent)&&__R2.R.phase==='fight'"):
         bad("cut", "the moment does not say the destination is still ahead")
-    pg.wait_for_timeout(500)
+    pg.wait_for_timeout(7000)
+    if not pg.evaluate("()=>!!document.querySelector('#cf-cut')"):
+        bad("cut", "it closed by itself")
+    pg.mouse.click(500, 300); pg.keyboard.press("x"); pg.wait_for_timeout(100)
+    if not pg.evaluate("()=>!!document.querySelector('#cf-cut')"):
+        bad("cut", "a stray click or key closed it")
     pg.keyboard.press(" ")
     pg.wait_for_timeout(400)
     if pg.evaluate("()=>!!document.querySelector('#cf-cut')||__R2.busy"):

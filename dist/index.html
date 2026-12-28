@@ -1332,6 +1332,25 @@ body.r2feed .ambient{height:calc(138px*var(--ts,1))}
 .rv .choices .btn.rv-ch.lock{opacity:1;background:#20243a;color:#8b93ad;box-shadow:inset 6px 0 0 #4a5170}
 .rv .rv-ch.lock .rv-n{color:#8b93ad}.rv .rv-ch.lock .rv-tag:not(.lock){opacity:.55}
 @media (max-width:760px){.rv-top{grid-template-columns:1fr}.rv-pic{min-height:140px}}
+
+/* ==== the dialogue box (ui-say.js) ==== */
+.say{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;padding:0 16px clamp(14px,4vh,44px);background:rgba(8,10,20,.58);cursor:default}
+.say[hidden]{display:none}
+.say-box{position:relative;box-sizing:border-box;width:min(1040px,100%);display:grid;grid-template-columns:clamp(150px,20vw,232px) minmax(0,1fr);background:#141a33;box-shadow:0 0 0 4px #0b0d18,0 0 0 8px var(--sc),0 0 0 12px #0b0d18,0 14px 0 8px rgba(0,0,0,.45);cursor:pointer;animation:sayIn .22s steps(4)}
+.say-pic{position:relative;min-height:clamp(140px,22vh,176px);background:#07080f;border-right:4px solid var(--sc)}.say-pic canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.say-tx{display:flex;flex-direction:column;padding:14px 22px 10px;min-width:0}
+.say-tx b{font-family:var(--fonth);font-weight:400;font-size:calc(15px*var(--ts,1));color:var(--sc);letter-spacing:.02em;margin-bottom:8px}.say.plain .say-tx b{display:none}
+.say-tx p{flex:1;margin:0;font-size:calc(clamp(25px,2.1vw,31px)*var(--ts,1));line-height:1.18;color:var(--chalk);text-transform:none}.say.plain .say-tx p{color:#c9d6e8}.say-tx p .off{visibility:hidden}
+.say-tx small{display:flex;justify-content:flex-end;align-items:center;gap:12px;min-height:22px;font-size:calc(16px*var(--ts,1));color:#7f93b2;visibility:hidden}.say.full .say-tx small{visibility:visible}
+.say-tx small i{width:0;height:0;border:9px solid transparent;border-top-color:var(--sc);border-bottom:0;animation:sayNext .7s steps(2) infinite}
+.say-skip{position:absolute;right:0;top:-46px;border:0;background:#0b0d18;color:#94b0c2;font:inherit;font-size:calc(16px*var(--ts,1));padding:3px 12px 5px;cursor:pointer}.say-skip:hover{color:#fff}
+.say-box.nudge{animation:sayNudge .22s steps(4)}
+.rv.reading .rv-ch,.rv.reading .rv-go{opacity:.32;cursor:default}
+.cf-commit{display:flex!important;align-items:center;justify-content:center;gap:12px}.cf-commit small{font-family:var(--font);font-size:calc(15px*var(--ts,1));opacity:.7}.cf-commit.ready{animation:sayReady 1.1s steps(2) infinite}
+#home .fd-fight .btn.on{outline:3px solid var(--chalk);outline-offset:-3px}
+@keyframes sayIn{from{transform:translateY(26px);opacity:0}}@keyframes sayNext{50%{transform:translateY(5px)}}@keyframes sayNudge{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}@keyframes sayReady{50%{box-shadow:inset 0 0 0 4px var(--chalk),inset -4px -8px 0 rgba(0,0,0,.25)}}
+@media (max-width:700px){.say-box{grid-template-columns:96px minmax(0,1fr)}.say-tx{padding:10px 12px 8px}}
+@media (prefers-reduced-motion:reduce){.say-box,.say-tx small i,.cf-commit.ready{animation:none}}
 /* 16x16 pixel sprites (Sweetie-16), drawn by scratchpad mkicons.py */
 .pxi{display:inline-block;width:32px;height:32px;flex:none;background:center/100% 100% no-repeat;image-rendering:pixelated;vertical-align:middle}
 .pxi.i-hull{background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAuklEQVR4XmNkgAIpGZ3/MDYx4NmTK4wgdWACpPnWjRMMC/acI0YvGLTlZIENYYLpAGlOcDHCawBM/tCeI3B1cANAgJALsMmzYLMS2QZkYOdig6EcwwCQZmwKcRmK4gVyAIYLQLbjsg0bwBoG2LyAC4C9AIpPULwSA0CuO7JhGTwhYYQBobSADsApEQZAKbJqyjScDkG3HQRQDAABbIbAAhXZ6TCAYQCyIcixgU0zVhcgewfZL7DcR3UAABiOUlkdipXhAAAAAElFTkSuQmCC)}
@@ -6434,7 +6453,7 @@ function r2Start(o){
   clearInterval(R2.travelT);R2.lastT=performance.now();R2.travelT=setInterval(()=>{const n=performance.now(),dt=Math.min(.5,(n-R2.lastT)/1000);R2.lastT=n;try{r2Travel(dt);}catch(e){}},100);
   clearInterval(R2.clock);
   R2.clock=setInterval(()=>{
-    if(!R2.live||R2.pause||document.hidden||!R2.R||R2.R.over||SEC.el)return;
+    if(!R2.live||R2.pause||document.hidden||!R2.R||R2.R.over||SEC.el||sayOn())return;
     R2.R.secs++;
     if(R2.R.phase==='choose'&&!S.engaged)RM.passTime(R2.R,.25,true);
     r2Watch();
@@ -6748,6 +6767,7 @@ function r2PlanExtras(c,ix,w){
 }
 /* the arrival card: the whole screen dims and a big word blinks twice, then the next screen is already there */
 function r2ArriveCard(word,sub,tone){
+  if(!sayQuiet())return;   /* the dialogue box announces an arrival now, and waits to be read (ui-say.js) */
   /* playtest: not full screen; a green flash with the words inside the map and viewer square (Home, or Helm's map), else in the top strip */
   /* on the viewer, let the drop out of the fold play first */
   if(!r2ArriveCard.now&&!REDUCED&&tone!=='red'){const hs=['#hstars','#view #stars'].map(q=>$(q)).find(c=>c&&!c.hidden&&c.offsetParent);if(hs){setTimeout(()=>{r2ArriveCard.now=1;try{r2ArriveCard(word,sub,tone);}finally{r2ArriveCard.now=0;}},350);return;}}
@@ -6897,7 +6917,7 @@ function r2Travel(dt){
   try{auTick();}catch(e){}   /* music, the drive, and sounds for what changed (ui-audio.js) */
   try{AMB.sync();}catch(e){} /* the drive hum follows fold speed (the Campaign does this in its sim tick, which is off in a Run) */
   if(R.phase!=='choose'||R.over){S.engaged=false;if(S.warpEff>0){S.warpEff=Math.max(0,S.warpEff-dt*4);refreshHome();}return;}   /* the drive spins down instead of cutting out */
-  if(R2.pause||document.hidden)return;
+  if(R2.pause||document.hidden||sayOn())return;
   if(R2.ff&&S.engaged)dt*=4;   /* hold F (or the button) to fast-forward a transit */
   { const mw=Math.floor(maxWarp()*10)/10; if(S.warpSet>mw+.05){S.warpSet=mw;r2Say('FOLD LIMITED TO '+fmt(mw)+' BY PROPULSION POWER');} } /* fold follows propulsion power at once */
   const act=true;
@@ -7020,17 +7040,18 @@ function r2HomeStage(){
   st.innerHTML='';r2Stage(st,f,v,{home:true});
   return true;
 }
-/* the dock in a fight: weapons fire on one tap, brace, scan, and the full screen */
+/* the dock in a fight: pick a weapon, brace, scan, and the full screen */
 function r2FightDock(host){
   const f=R2.R.fight,v=RC.view(f),dis=R2.busy||!!f.over,E=v.enemy,arc=(E.intent&&E.intent.arc)||'fore';
-  const key=['F',f.turn,R2.busy,f.over,v.weapons.map(w=>w.slot+w.ready).join(','),arc].join('|');if(host.dataset.k===key)return;host.dataset.k=key;
+  const key=['F',f.turn,R2.busy,f.over,v.weapons.map(w=>w.slot+w.ready).join(','),arc,JSON.stringify(R2.sel||0)].join('|');if(host.dataset.k===key)return;host.dataset.k=key;
   host.innerHTML='';
-  const go1=s=>{if(R2.busy||f.over)return;R2.sel=s;SND.tap();r2Commit();};
-  if(f.over){const b=el('button','btn');b.textContent=f.over==='lost'?'CONTINUE':'CLAIM THE FIELD';b.style.setProperty('--bc','var(--orange)');b.addEventListener('click',()=>{if(!R2.busy)r2Finish();});host.appendChild(b);return;}
+  const go1=s=>{if(R2.busy||f.over)return;SND.tap();r2Pick(s);},isOn=s=>JSON.stringify(R2.sel)===JSON.stringify(s);
+  if(f.over){const b=el('button','btn');b.textContent=f.over==='lost'?'CONTINUE':'CLAIM THE FIELD';b.style.setProperty('--bc','var(--orange)');b.addEventListener('click',()=>{if(!R2.busy&&performance.now()-(CFK.end||0)>700)r2Finish();});host.appendChild(b);return;}
   const g=el('div','fd-fight');
-  v.weapons.forEach((w,i)=>{const b=el('button','btn sm');b.textContent=(i+1)+' · FIRE '+r2WShort(f,w.slot);b.style.setProperty('--bc','var(--'+(RC.wstat(f,w.slot,'w.kinetic',0)?'salmon':'orange')+')');b.disabled=dis||!w.ready;b.addEventListener('click',()=>go1({type:'fire',slot:w.slot}));g.appendChild(b);});
-  [['BRACE '+r2U(arc),{type:'brace',arc},'lav'],['SCAN THEM',{type:'scan'},'blue']].forEach(([t,s2,c])=>{const b=el('button','btn sm');b.textContent=t;b.style.setProperty('--bc','var(--'+c+')');b.disabled=dis;b.addEventListener('click',()=>go1(s2));g.appendChild(b);});
+  v.weapons.forEach((w,i)=>{const b=el('button','btn sm');b.textContent=(i+1)+' · FIRE '+r2WShort(f,w.slot);b.style.setProperty('--bc','var(--'+(RC.wstat(f,w.slot,'w.kinetic',0)?'salmon':'orange')+')');b.disabled=dis||!w.ready;b.classList.toggle('on',isOn({type:'fire',slot:w.slot}));b.addEventListener('click',()=>go1({type:'fire',slot:w.slot}));g.appendChild(b);});
+  [['BRACE '+r2U(arc),{type:'brace',arc},'lav'],['SCAN THEM',{type:'scan'},'blue']].forEach(([t,s2,c])=>{const b=el('button','btn sm');b.textContent=t;b.style.setProperty('--bc','var(--'+c+')');b.disabled=dis;b.classList.toggle('on',isOn(s2));b.addEventListener('click',()=>go1(s2));g.appendChild(b);});
   host.appendChild(g);
+  {const b=el('button','btn');b.textContent=R2.sel?'COMMIT':'PICK A MOVE';b.style.setProperty('--bc','var(--orange)');b.disabled=dis||!R2.sel;b.addEventListener('click',()=>r2CommitKey());host.appendChild(b);}
   const t=el('button','btn');t.textContent='OPEN TACTICAL';t.style.setProperty('--bc','var(--salmon)');t.addEventListener('click',()=>{SND.tap();go('tactical');});host.appendChild(t);
 }
 
@@ -7963,12 +7984,12 @@ function r2TacDraw(dt){
 /* ==== COMMS in a Run: hails, the channel and quiet chatter ====
    A hail is a short transmission when something worth a voice happens: a shopkeeper or outpost on arrival, a wreck's
    beacon, an enemy before a fight, the Rearguard at an intercept, Kael in sector 5, an anomaly's signal, gate control.
-   Nothing takes over the screen: an INCOMING HAIL prompt appears in the ship's feed (and in the trade or event window);
-   answering plays it in place (the Bridge viewer square, the combat stage, the open window) or on Comms.
+   It is read in the dialogue box (ui-say.js) as soon as you arrive, and stays in the ship's feed and on Comms to REPLAY.
+   The words come from ui-lines.js.
    What is said is the subtitle and it matches the game (real prices, the real ship, the real threat); the audio is
    babble: one synth blip per character with a voice per speaker. Silhouettes are built from parts, lit from behind.
    Flavour only: no rule changes. */
-const HP={el:null,h:null,line:0,ch:0,next:0,done:0,host:null};
+const HP={h:null};   /* who is speaking now; set by the dialogue box, read by the keys, the tips and the music */
 const CM={buf:null,chat:[],nextChat:0};
 
 /* ---- voices ---- */
@@ -7983,6 +8004,7 @@ const HB={
   kael:{type:'triangle',base:98,sc:[0,3,5,7],cps:13,vol:.07,lp:900},
   anomaly:{type:'sine',base:440,sc:[0,1,6,11],cps:12,vol:.04,lp:5000,glide:.7}
 };
+HB.crew={type:'triangle',base:392,sc:[0,2,4,7,9],cps:24,vol:.045,lp:2600};
 const HB_SP={ashkar:{mul:.8,sc:[0,3,6,9]},thessine:{mul:1.25,sc:[0,4,7,11]}};
 function hbVoice(h){const v=Object.assign({},HB[h.kind]||HB.trader),s=HB_SP[h.species];if(s){v.base*=s.mul;v.sc=s.sc;}return v;}
 function hbBlip(h,c,i,len,quiet){
@@ -7997,81 +8019,46 @@ function hbChirp(){if(S.mute)return;const A=ac();if(!A||!BUS)return;const t=A.cu
 const hPick=(a,s)=>a[Math.abs(s)%a.length];
 function hailMake(R){
   const c=R.cur;if(!c)return null;const seed=(R.sector*131+R.passage*17+(R.stats.folds||0)*7)>>>0,t=c.type;
-  const sp=['human','human','ashkar','thessine'][seed%4];
-  if(t==='shop'){const O=R.offers||{},it=(O.paid||[]),lum=it.find(o=>o.kind==='lumite'),pt=it.find(o=>o.kind==='part');
-    return {kind:'trader',species:sp,seed,who:'TRADER · '+sp.toUpperCase(),lines:[hPick(['Pathfinder, welcome aboard. Mind the step.','Ah, a buyer. Come in, come in.','Docking clamps are yours, captain. Wipe your boots.'],seed),
-      lum?'Lumite at '+lum.price+' salvage a load. Cheaper than the Cordon sells it.':'Torpedoes, lumite, hull plate. Fair prices.',
-      pt?'And a '+r2PName(pt).toLowerCase().replace(/ · lv.*/,'')+' if you\'ve the salvage for it.':'Stock turns over if you pay to see more.']};}
-  if(t==='outpost'){const mach=seed%3===0,O=R.offers||{},risky=(O.free||[]).filter(o=>o.risk).length,safe=(O.free||[]).length-risky;
-    return {kind:mach?'machine':'outpost',species:mach?'machine':sp,seed,who:mach?'DEPOT AI':'OUTPOST · '+sp.toUpperCase(),lines:mach?['Automated depot. Identify. Identity accepted.',safe+' crates released. '+risky+' sealed crates, contents not guaranteed.','Take one. Thank you for your custody.']:
-      [hPick(['You\'re not Cordon. Good. Come alongside.','Pathfinder? Heard of you. Come in quiet.'],seed),safe+' crates on the pad are clean. The '+risky+' sealed ones might bite.','Take one and go before the pickets swing by.']};}
-  if(t==='wreck'){const nm=hPick(['Sallow Reach','Kettle Nine','Long Patience','Dorrin\'s Lamp','Ninefold'],seed);
-    return {kind:'beacon',species:'beacon',seed,who:'DISTRESS BEACON',lines:['This is the '+nm+'. Hull breach, all decks.','Repeating. Anyone receiving, the cargo is yours.','Tell the Cordon we never paid their toll.']};}
+  const sp=['human','human','ashkar','thessine'][Math.floor(Math.random()*4)],x=lnCtx(R),O=R.offers||{},sci=r2Officer('science');x.science_or=sci&&sci.alive?sci.tag:'The computer';
+  if(t==='shop'){const it=(O.paid||[]),lum=it.find(o=>o.kind==='lumite'),pt=it.find(o=>o.kind==='part');x.lum=lum&&lum.price;x.part=pt?r2PName(pt):'';
+    const L=[lnSay('shop',LN_SHOP,x)],a=lum?lnSay('shoplum',LN_LUM,x):'',b=pt?lnSay('shoppart',LN_PART,x):'';L.push(a&&b?(Math.random()<.5?a:b):a||b||lnSay('shopx',LN_SHOPX,x));if(Math.random()<.3)L.push(lnSay('shopx',LN_SHOPX,x));
+    return {kind:'trader',species:sp,seed:lnSeed(),who:'TRADER · '+sp.toUpperCase(),lines:L};}
+  if(t==='outpost'){const mach=Math.random()<.3;x.risky=(O.free||[]).filter(o=>o.risk).length;x.safe=(O.free||[]).length-x.risky;
+    if(mach)return {kind:'machine',species:'machine',seed:lnSeed(),who:'DEPOT AI',lines:lnPick('depot',LN_DEPOT,x).map(q=>lnFill(q,x))};
+    return {kind:'outpost',species:sp,seed:lnSeed(),who:'OUTPOST · '+sp.toUpperCase(),lines:[lnSay('post',LN_POST,x),lnSay('crate',LN_CRATE,x),lnSay('postx',LN_POSTX,x)]};}
+  if(t==='wreck'){const w=lnPick('wreck',LN_WRECK,x);return {kind:w.k,species:w.sp,seed:hashStr(w.n),who:w.who,art:w.a,lines:w.l.map(q=>lnFill(q,x))};}
   if((t==='trace'||t==='anomaly')&&R.phase!=='fight')return null;   /* the event window does the talking (ui-events.js) */
-  if(t==='gate')return {kind:'machine',species:'machine',seed,who:'GATE CONTROL',lines:['Refit gate, sector '+R.sector+'. Repairs, supplies, upgrades. Salvage only.',R.sector<5?'Sector '+(R.sector+1)+' lies beyond. Clearance granted.':'No sector lies beyond. Clearance granted.']};
+  if(t==='gate'){x.next=R.sector+1;x.beyond=R.sector<5?lnSay('beyond',LN_BEYOND,x):'No sector lies beyond. Clearance granted.';const hurt=x.hull<.4;return {kind:'machine',species:'human',seed:lnSeed(),who:'GATE CONTROL',lines:lnPick(hurt?'gateh':'gate',hurt?LN_GATE_HURT:LN_GATE,x).map(q=>lnFill(q,x))};}
   if(t==='contact'||t==='guardian'||t==='intercept'||t==='anomaly'){
-    const f=R.fight;if(!f)return null;const def=RD.ENEMIES[f.enemyId]||{},nm=f.enemy.name||def.name||'Contact',wreck=def.faction==='Wreckers';
+    const f=R.fight;if(!f)return null;const def=RD.ENEMIES[f.enemyId]||{},nm=x.foe=RC.view(f).enemy.name||def.name||'Contact',mk=(kind,species,who,lines)=>({kind,species,seed:lnSeed(),who,lines}),m=f.meta||{};
     if(f.enemyId==='kael')return {kind:'kael',species:'human',seed,who:'WARDEN IDRIS KAEL',lines:REV.kaelHail(R,hashStr(R.seed+':kael'))};
-    if(t==='intercept'){const n=(R.marks||1);return {kind:'rear',species:'human',seed,who:'REARGUARD · '+r2U(nm),lines:[['Rearguard to Pathfinder. You were warned.','Second time, Pathfinder. There won\'t be many more.','Last warning. After this, the Warden comes himself.'][clamp(n-1,0,2)],'Cut your drive and stand by.']};}
-    if(t==='guardian')return {kind:'cordon',species:'human',seed,who:'GATE WARDEN · '+r2U(nm),lines:['This gate is closed to you, Pathfinder.','Sector '+R.sector+' ends here. So do you.']};
-    if(f.enemyId==='corsair')return {kind:'trader',species:sp,seed,who:r2U(nm),lines:['No hard feelings, Pathfinder.','I have crew to feed, and you had the option.']};
-    if(def.faction==='Quiet Houses')return {kind:'anomaly',species:'none',seed,who:'NO CALLSIGN',lines:[hPick(['The channel opens. Nobody speaks. You can hear them breathing.','A carrier tone, held for nine seconds, then cut.'],seed),'They never do say what they want.']};
-    if(def.faction==='Lathe')return {kind:'machine',species:'machine',seed,who:'LATHE SWARM',lines:['MATERIAL IDENTIFIED. HULL GRADE: GOOD.','HOLD STILL. CUTTING BEGINS SHORTLY.']};
-    return wreck?{kind:'wrecker',species:'human',seed,who:r2U(nm),lines:[hPick(['Nice ship. We\'ll take it in pieces.','Look what drifted in.','That hull\'s worth more than your crew.'],seed),'Cut your drive and maybe we leave you the hull.']}
-      :{kind:'cordon',species:'human',seed,who:r2U(nm),lines:['Pathfinder, this is the '+nm+'. You\'ve been flagged.','Ninth Cordon authority. Cut your drive and stand by for boarding.']};
+    if(t==='intercept'||(m.hunt!=null&&m.hunt>=0)){const n=clamp((R.marks||1)-1,0,2);return mk('rear','human','REARGUARD · '+r2U(nm),[lnSay('rear'+n,LN_REAR[n],x),lnSay('rearx',LN_REARX,x)]);}
+    if(t==='guardian')return mk(def.faction==='Wreckers'?'wrecker':'cordon','human','GATE WARDEN · '+r2U(nm),[lnSay('ward',LN_WARD,x),lnSay('wardx',LN_WARDX,x)]);
+    if(f.enemyId==='corsair')return mk('trader',sp,r2U(nm),lnPick('cors',LN_SAIR,x).slice());
+    if(def.faction==='Quiet Houses')return mk('anomaly','none','NO CALLSIGN',lnPick('house',LN_HOUSE,x).map(q=>lnFill(q,x)));
+    if(def.faction==='Lathe')return mk('machine','machine','LATHE SWARM',lnPick('lathe',LN_LATHE,x).slice());
+    return def.faction==='Wreckers'?mk('wrecker','human',r2U(nm),[lnSay('wrk',LN_WRK,x),lnSay('wrkx',LN_WRKX,x)]):mk('cordon','human',r2U(nm),[lnSay('cor',LN_COR,x),lnSay('corx',LN_CORX,x)]);
   }
   return null;
 }
+const lnSeed=()=>Math.floor(Math.random()*1e6);
 /* one hail per place: made when you arrive (called from r2Render) */
 function r2HailCheck(){
   const R=R2.R;if(!R||R.over||!R.cur)return;
   evKaelPhase(R);
   const ok=R.phase==='offers'||R.phase==='event'||R.phase==='refit'||(R.phase==='fight'&&R.fight&&R.fight.turn<=1);if(!ok)return;
   const key=R.sector+'|'+R.passage+'|'+R.cur.type+'|'+(R.stats.fights||0);if(R.hailKey===key)return;R.hailKey=key;
-  const h=hailMake(R);if(!h)return;
-  h.lines=h.lines.filter(Boolean);h.ask=false;h.id=(R.hailN=(R.hailN||0)+1);h.key=key;h.sector=R.sector;h.passage=R.passage;h.m=R.shipMin||0;h.ans=false;
+  const h=hailMake(R);sayArrive(R,h);if(!h)return;
+  h.lines=h.lines.filter(Boolean);h.ask=false;h.id=(R.hailN=(R.hailN||0)+1);h.key=key;h.sector=R.sector;h.passage=R.passage;h.m=R.shipMin||0;h.ans=!sayQuiet();
   R.hails=(R.hails||[]).concat([h]).slice(-40);
-  r2Vox({k:'hail',hid:h.id,t:'INCOMING HAIL',who:h.who});hbChirp();
+  r2Vox({k:'hail',hid:h.id,t:'INCOMING HAIL',who:h.who});if(!sayQuiet())hbChirp();
 }
 const hailById=id=>(R2.R&&R2.R.hails||[]).find(h=>h.id===id);
 const hailLive=h=>h&&!h.ans&&R2.R&&(h.tx||h.key===R2.R.hailKey&&R2.R.phase!=='choose');
 
-/* ---- where a hail plays: the open window, the Bridge viewer square, the combat stage, Helm's view, or Comms ---- */
-function hpHost(){
-  const enc=$('#enc');
-  if(enc&&!enc.hidden&&enc.dataset.r2==='1'){let s=$('.hail-strip',enc);if(!s){const pb=enc.querySelector('.pb');if(!pb)return null;s=el('div','hail-strip');pb.insertBefore(s,pb.firstChild);}return s;}
-  if(curView==='home'){const cv=['#hmap','#hstars'].map(q=>$(q)).find(c=>c&&!c.hidden&&c.offsetParent);return cv?cv.parentElement:null;}
-  if(curView==='tactical'){const b=$('#view .r2-box');if(b)return b;const t=$('#tr-cv');return t?t.parentElement:null;}
-  if(curView==='helm'){const cv=['#smap','#stars'].map(q=>$('#view '+q)).find(c=>c&&!c.hidden);return cv?cv.parentElement:null;}
-  if(curView==='comms')return $('#cm-ch');
-  return null;
-}
-function r2HailAnswer(id){
-  const h=hailById(id);if(!h)return;SND.tap();
-  if(!hpHost()){go('comms');}
-  if(!HP.el){HP.el=el('div','hail-ov');HP.el.innerHTML='<canvas class="hail-cv"></canvas><div class="hail-sub"><b></b><p></p><small>CLICK OR SPACE: NEXT · ESC: CLOSE</small></div>';
-    HP.el.addEventListener('click',e=>{e.stopPropagation();hpNext();});}
-  h.ans=true;R2.fdKey='';if(curView==='home')r2ShipFeed();   /* the card in the feed stops ringing at once */
-  HP.h=h;HP.line=0;HP.ch=0;HP.next=performance.now()+350;HP.done=0;HP.glitch=1;
-  $('b',HP.el).textContent=h.who;$('p',HP.el).textContent='';
-  hpAttach();
-}
-function hpAttach(){const host=hpHost();if(!host){hpClose();return;}if(HP.el.parentElement!==host){host.appendChild(HP.el);}HP.host=host;}
-function hpClose(){if(HP.el&&HP.el.parentElement)HP.el.remove();HP.h=null;const s=$('.hail-strip');if(s&&!s.childElementCount)s.remove();}
-function hpNext(){const h=HP.h;if(!h)return;const L=h.lines[HP.line]||'';if(HP.ch<L.length){HP.ch=L.length;$('p',HP.el).textContent=L;HP.done=performance.now();return;}
-  HP.line++;HP.ch=0;HP.done=0;HP.next=performance.now()+120;if(HP.line>=h.lines.length)hpClose();}
-window.addEventListener('keydown',e=>{if(!HP.h)return;if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();hpNext();}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();hpClose();}},true);
-
-/* every frame: type the subtitle, blip, draw the silhouette; follow the player to whatever screen can show it */
-function r2HailTick(dt){
-  const h=HP.h;if(!h)return;
-  if(!HP.el.isConnected||HP.host!==hpHost()){const host=hpHost();if(!host){hpClose();return;}host.appendChild(HP.el);HP.host=host;}
-  const now=performance.now(),L=h.lines[HP.line]||'',v=hbVoice(h);
-  while(HP.ch<L.length&&now>=HP.next){const c=L[HP.ch];HP.ch++;hbBlip(Object.assign({ask:/\?\s*$/.test(L)},h),c,HP.ch,L.length);HP.next+=/[,;:]/.test(c)?180:/[.!?]/.test(c)?320:1000/v.cps;$('p',HP.el).textContent=L.slice(0,HP.ch);}
-  if(HP.ch>=L.length){if(!HP.done)HP.done=now;if(now-HP.done>(HP.line>=h.lines.length-1?2200:1600))hpNext();}
-  HP.glitch=Math.max(0,(HP.glitch||0)-dt*2.5);
-  const c=$('.hail-cv',HP.el);if(c&&c.offsetParent!==null)hsDraw(c,h,now,HP.ch<L.length);
-}
+/* ---- a hail is read in the dialogue box (ui-say.js); REPLAY opens it again ---- */
+function r2HailAnswer(id){const h=hailById(id);if(!h||sayOn())return;SND.tap();h.ans=true;R2.fdKey='';sayPages(h.lines.map(t=>({who:h.who,text:t,h})));}
+function r2HailTick(dt){sayTick(dt);}
 
 /* ---- the silhouette, from parts, lit from behind ---- */
 const HS_COL={trader:'255,205,117',outpost:'167,240,112',machine:'115,239,247',beacon:'239,125,87',wrecker:'239,125,87',cordon:'65,166,246',rear:'59,93,201',kael:'177,62,83',anomaly:'148,150,255'};
@@ -8120,7 +8107,7 @@ function hsDraw(c,h,now,talk){
   {const gr=X.createLinearGradient(0,0,W,0),cc='rgba('+col+',.10)';gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.5,cc);gr.addColorStop(1,'rgba(0,0,0,0)');X.fillStyle=gr;X.fillRect(0,0,dx,H);X.fillRect(dx+dw,0,W-dx-dw,H);}
   if(Math.random()<.05+g*.4){const ty=Math.floor(Math.random()*H),th=Math.max(2*d,Math.random()*H*.06);X.drawImage(c,0,ty,W,th,Math.round((Math.random()-.5)*14*d),ty,W,th);}
   X.fillStyle='rgba(0,0,0,.18)';for(let yy=0;yy<H;yy+=3*d)X.fillRect(0,yy,W,1*d);
-  X.font=cfont(12*d);X.textBaseline='top';X.fillStyle='rgba('+col+',.9)';X.fillText((Math.floor(now/500)%2?'● ':'  ')+'INCOMING · '+h.who,10*d,8*d);X.textBaseline='alphabetic';
+  X.font=cfont(12*d);X.textBaseline='top';X.fillStyle='rgba('+col+',.9)';if(!SAY.el)X.fillText((Math.floor(now/500)%2?'● ':'  ')+'INCOMING · '+h.who,10*d,8*d);X.textBaseline='alphabetic';
 }
 
 /* ---- the feed card ---- */
@@ -8170,6 +8157,187 @@ function r2CommsView(root){
   root.appendChild(lg);
   if(HP.h)setTimeout(hpAttach,0);
 }
+/* ==== WHAT PEOPLE SAY WHEN WE ARRIVE ====
+   Words only, for hails (ui-comms.js) and arrivals (ui-say.js). Every pool is dealt like a deck: lnPick remembers what was used,
+   across Runs, and will not repeat a line until most of its pool has gone by. An entry is a string, or {t, if} where `if` reads
+   the real state of the Run (LX), so callers remark on our hull, our guns or the threat. {name} slots are filled from LX. */
+const LN={m:null,KEY:'pf-lines'};
+function lnMem(){if(!LN.m){LN.m={};try{const j=JSON.parse(localStorage.getItem(LN.KEY)||'null');if(j&&typeof j==='object')LN.m=j;}catch(e){}}return LN.m;}
+function lnPick(id,pool,x){
+  const m=lnMem(),used=Array.isArray(m[id])?m[id]:[];let ok=pool.map((_,i)=>i).filter(i=>!pool[i].if||!x||pool[i].if(x));if(!ok.length)ok=[0];
+  let L=ok.filter(i=>used.indexOf(i)<0);if(!L.length){const old=used.filter(i=>ok.indexOf(i)>=0);L=old.length?old.slice(0,Math.max(1,Math.floor(old.length/3))):ok;}
+  const cond=L.filter(i=>pool[i].if);if(cond.length&&Math.random()<.45)L=cond;   /* a remark about the state we are in beats a general one, about half the time */
+  const i=L[Math.floor(Math.random()*L.length)];m[id]=used.filter(k=>k!==i).concat([i]).slice(-Math.max(1,Math.ceil(pool.length*.75)));
+  try{localStorage.setItem(LN.KEY,JSON.stringify(m));}catch(e){}
+  return pool[i];
+}
+const lnFill=(t,x)=>String(t).replace(/\{(\w+)\}/g,(q,k)=>x&&x[k]!=null?x[k]:'');
+const lnSay=(id,pool,x)=>{const p=lnPick(id,pool,x);return lnFill(typeof p==='string'?p:p.t,x);};
+/* the state of the Run, as someone looking at the ship would see it */
+function lnCtx(R){
+  const s=R.ship,g=Object.keys(s.fitted).filter(k=>/^w\d$/.test(k)&&s.fitted[k]).map(k=>RunParts.byId[s.fitted[k].part]).filter(Boolean),gun=g.filter(p=>p.team),t=RunParts.teams(s.fitted,s.offline),top=Object.keys(t).sort((a,b)=>t[b].length-t[a].length)[0];
+  return {R,hull:s.hull/s.hullMax,off:Object.keys(s.offline).length,thr:R.threat,sec:R.sector,sal:s.salvage,gun:gun.length?gun[gun.length-1].name:'',team:top&&t[top].length>=2?RunParts.TEAMS[top].name:'',teamId:top&&t[top].length>=2?top:'',won:R.stats&&R.stats.won||0};
+}
+
+/* ---- wrecks: every one is a different ship, a different way to end, and a different voice on the recorder ---- */
+const LN_WRECK=[
+  {n:'Sallow Reach',k:'beacon',sp:'beacon',who:'DISTRESS BEACON',l:['This is the Sallow Reach. Hull breach, all decks.','Repeating. Anyone receiving, the cargo is yours.','Tell the Cordon we never paid their toll.'],a:['hull',{arch:'freight',tear:.6},'slag']},
+  {n:'Kettle Nine',k:'outpost',sp:'human',who:'KETTLE NINE · RECORDING',l:['If you are hearing this, the boats got away. All nine of us.','I left the galley light on. Silly, really.','Take what you like. Somebody water the plant.'],a:['hull',{arch:'freight',engines:1,boxes:[7,8],tear:.3},'civil']},
+  {n:'Long Patience',k:'machine',sp:'machine',who:'LONG PATIENCE · SHIP\'S COMPUTER',l:['Welcome aboard. Current crew: zero. Current captain: me, I suppose.','I have kept the cargo dry for six years. Nobody asked me to.','You may have it. Please close the door after.'],a:['hull',{arch:'freight',engines:2,boxes:[8,8]},'guild']},
+  {n:'Dorrin\'s Lamp',k:'trader',sp:'human',who:'DORRIN\'S LAMP · LAST ENTRY',l:['Day forty. The drive is not coming back.','Day forty-one. A tug! An actual tug.','They have no room for the crates. Finders keepers, then.'],a:['hull',{arch:'patch',len:2.1,seed:11},'civil']},
+  {n:'Ninefold',k:'beacon',sp:'beacon',who:'NO VOICE, ONLY A COUNT',l:['Nine. Eight. Seven. Nine. Eight. Seven.','{science_or} thinks it is counting containers. Somebody taught it the wrong end.'],a:['hull',{arch:'freight',tear:.8,seed:4},'slag']},
+  {n:'Second Helping',k:'trader',sp:'ashkar',who:'SECOND HELPING · SHIP\'S COOK',l:['I am the last off, so I get to make the speech.','She carried soup to eleven stations and never spilled a drop.','Mind the port side. There is still some soup.'],a:['hull',{arch:'freight',engines:1,boxes:[9]},'resort']},
+  {n:'Honest Mistake',k:'wrecker',sp:'human',who:'HONEST MISTAKE · OPEN CHANNEL',l:['Right. So. The reactor was not, in fact, empty.','Nobody died. Everybody is cross with me.','Loot her with my blessing. I am walking.'],a:['hull',{arch:'patch',len:2.1,seed:3},'wrecker']},
+  {n:'CNS Ferrier',k:'cordon',sp:'human',who:'CNS FERRIER · BLACK BOX',l:['Ferrier to any Concord ship. We held the lane for nine hours.','The convoy is through. All of it.','Stores are aft. Use them. That is an order, if I still give those.'],a:['hull',{arch:'dart',tear:.5},'concord']},
+  {n:'Tolliver',k:'cordon',sp:'human',who:'CORDON PICKET TOLLIVER',l:['Picket Tolliver to the Warden. We are out of air, sir.','No reply again. Third day.','Crew has voted. We are taking the boats to the Concord side.'],a:['hull',{arch:'dart',tear:.4},'cordon']},
+  {n:'Small Hours',k:'outpost',sp:'thessine',who:'SMALL HOURS · A LULLABY, LOOPING',l:['It is a lullaby. Someone left it playing on the bridge.','The cots are empty and the boats are gone. They got out.','Nobody here wants to be the one to switch it off.'],a:['hull',{arch:'freight',engines:1,boxes:[7,7,7]},'thessine']},
+  {n:'Unit 40',k:'machine',sp:'machine',who:'SALVAGE DRONE, UNIT 40',l:['THIS WRECK IS CLAIMED BY UNIT 40.','UNIT 40 HAS NO ARMS. UNIT 40 HAS BEEN HERE SOME TIME.','UNIT 40 WILL ACCEPT HALF. UNIT 40 WILL ACCEPT A WAVE.'],a:['array',{tiers:3,crown:5},'jammer']},
+  {n:'Fair Copy',k:'trader',sp:'thessine',who:'FAIR COPY · INSURANCE MESSAGE',l:['This vessel was lost with a cargo of great value. Very great.','We ask passing ships to confirm that it was very great.','Please do not look too closely at the cargo.'],a:['hull',{arch:'freight',engines:2,boxes:[7,9,8],tear:.2},'guild']},
+  {n:'Old Bargain',k:'wrecker',sp:'human',who:'WRECKER MARKER',l:['Wrecker mark. This one is ours, so hands off.','Written under it, newer: No it is not, Dray.','Under that, newer still: Help yourself, we fell out.'],a:['hull',{arch:'freight',tear:.7,seed:8},'wrecker']},
+  {n:'Quiet Water',k:'anomaly',sp:'none',who:'NO CALLSIGN',l:['No beacon. No bodies. The table is laid for six.','The log stops in the middle of an ordinary sentence.','The hold is full and nothing in it is touching the floor.'],a:['hull',{arch:'wing'},'shroud']},
+  {n:'Merry Widow',k:'outpost',sp:'human',who:'MERRY WIDOW · THE OWNER',l:['That is my husband\'s ship. He is fine. He is asleep.','I told him the rocks were there. I pointed.','Take something heavy. It will teach him.'],a:['hull',{arch:'patch',len:2.1,seed:17},'civil']},
+  {n:'Number Six',k:'beacon',sp:'human',who:'ESCAPE POD, EMPTY',l:['The pod is open and the chair is still warm.','Someone was picked up within the hour. There are two mugs.','They left the ship behind. It must have been a good offer.'],a:['hull',{arch:'dart',tear:.2},'civil']}
+];
+
+/* ---- shops ---- */
+const LN_SHOP=['Pathfinder, welcome aboard. Mind the step.','Ah, a buyer. Come in, come in.','Docking clamps are yours, captain. Wipe your boots.','We do not do refunds. We do do tea.','You are the fourth ship today. The other three were lost.','Everything on the shelf works. Everything on the floor used to.',
+  'If the price has a line through it, that is my brother\'s handwriting. Ignore it.','No haggling before noon. It is always before noon.','Come in! You are letting the air out.','Look with your eyes, please. The last fellow looked with his elbow.','I had a sign made. It says OPEN. I am very proud of it.','You found us. Our own supplier cannot find us.',
+  {t:'Goodness. Did you fly here or fall here? Hull plate is on the left.',if:x=>x.hull<.5},{t:'You have parts hanging off, captain. I charge extra if they land on my floor.',if:x=>x.off>0},{t:'The Rearguard were asking about a ship like yours. I said I never look out of the window.',if:x=>x.thr>=55},{t:'I can hear your purse from here, and I like what it is saying.',if:x=>x.sal>=45},{t:'You are a bit light, captain. Browsing is free.',if:x=>x.sal<8},{t:'Is that a {gun}? I sold one of those once. I have regretted it since.',if:x=>!!x.gun},{t:'{team} fittings, all matching. Somebody aboard has taste.',if:x=>!!x.team}];
+const LN_LUM=['Lumite at {lum} a load. Cheaper than the Cordon sells it.','Lumite, {lum} salvage. It glows, so you know it is fresh.','{lum} for lumite. I would do it for less, but then I would have less.','Fuel is {lum}. I carried it here myself. Mostly uphill.','Lumite is {lum} today. Tomorrow I will be somewhere else.'];
+const LN_PART=['And a {part}, if you have the salvage for it.','There is a {part} in the back. One careful owner. Several careless ones.','The {part} is real. I had it looked at by someone who knows.','I will be sorry to see the {part} go. Go on, make me sorry.','Do not tap the {part}. It taps back.','That {part} came off a ship that did not need it any more.'];
+const LN_SHOPX=['Stock turns over if you pay to see more.','The good things are under the counter. There is a fee for looking under the counter.','Take your time. I have nowhere to be until they find me.'];
+
+/* ---- outposts and machine depots ---- */
+const LN_POST=['You are not Cordon. Good. Come alongside.','Pathfinder? Heard of you. Come in quiet.','We saw your running lights and argued about who you were. I won.','Welcome to the end of the pipe. It is all ends out here.','Six of us live here and none of us picked it. Come in.','You are the first new face since the calendar ran out.','If anybody asks, you were never here and neither were we.','Clamps are stiff. Give her a nudge. Harder. There.','The kettle is on. The kettle is always on. It is load-bearing.','We have rules here, but nobody can find them.',
+  {t:'You are trailing smoke, Pathfinder. Come in before you set fire to the lawn. We have a lawn.',if:x=>x.hull<.5},{t:'There are ships looking for you. They were rude, so we sent them the long way.',if:x=>x.thr>=55},{t:'A crew that has won {won} fights and still knocks. Come in.',if:x=>x.won>=6}];
+const LN_CRATE=['{safe} crates on the pad are clean. The {risky} sealed ones might bite.','{safe} of them we have opened. The other {risky} we have only shaken.','{safe} good crates, {risky} strange ones. One of the strange ones hums.','Those {safe} are fine. Those {risky} were here when we moved in.'];
+const LN_POSTX=['Take one and go before the pickets swing by.','One each. That is the only rule we did find.','Pick one. If it is alive, it is yours.','Take one, and tell them Station Hollis says hello. There is no Station Hollis.'];
+const LN_DEPOT=[['Automated depot. Identify. Identity accepted.','{safe} crates released. {risky} sealed crates, contents not guaranteed.','Take one. Thank you for your custody.'],['You are customer number four. Customer number three was in the year the ring failed.','{safe} crates are in date. {risky} have opinions.','Please rate your visit. Please. Nobody has rated a visit.'],['Depot closed. Depot closed. Depot is delighted to be wrong about that.','{safe} known crates. {risky} unknown crates. One choice.'],['Pathfinder, your account is overdue by two hundred and six years.','Fee waived. {safe} crates are listed, {risky} are not.','Select one. The depot will pretend to check.'],['This depot has been asked to stop talking to ships.','This depot has decided that was not an order.','{safe} safe, {risky} not. Take one. Stay a minute, if you like.']];
+
+/* ---- gates ---- */
+const LN_GATE=[['Refit gate, sector {sec}. Repairs, supplies, upgrades. Salvage only.','{beyond}'],['Gate control. We have a berth, a crane, and a man who knows about cranes.','{beyond}'],['Come in slowly, Pathfinder. Slower. We only painted it last week.','{beyond}'],['Sector {sec} gate. The welders have been told you are coming. They are thrilled.','{beyond}'],['Pathfinder, gate control. You are late, and we had money on it.','{beyond}'],['Welcome to the sector {sec} gate. Hot water is on the left. Actual hot water.','{beyond}']];
+const LN_GATE_HURT=[['Pathfinder, gate control. Is that ship supposed to be that shape?','Berth one is yours. We have moved everybody else.','{beyond}'],['We can see daylight through you, Pathfinder. Berth one, and breathe in.','{beyond}']];
+const LN_BEYOND=['Sector {next} lies beyond. Clearance granted.','You are cleared for sector {next}. Mind how you go. We mean that.','Sector {next} is through there. The last ship back said "do not", and nothing else.','The way to sector {next} is open whenever you are.'];
+
+/* ---- people who mean us harm ---- */
+const LN_WRK=['Nice ship. We will take it in pieces.','Look what drifted in.','That hull is worth more than your crew.','Morning! This is a robbery. Nothing personal, it is a Tuesday.','I will give you a head start. There. That was it.','My mother flew this ship. She also robbed people in it.','We drew straws for who gets your reactor. I won, so do be careful with it.','Do not scratch the paint. It is nearly ours.','You have lovely engines. Turn them off so I can hear myself.','We are a family business. Say hello to the family.','Dray says you will run. I have six salvage says you will not.',
+  {t:'Oh, somebody has been at you already. Do hold still.',if:x=>x.hull<.45},{t:'Is that a {gun}? Aim for around it, everyone. AROUND it.',if:x=>!!x.gun},{t:'You are the one who has been winning. We talked about it. We are doing this anyway.',if:x=>x.won>=5},{t:'The Cordon will pay for you, too. That is twice for one job.',if:x=>x.thr>=55}];
+const LN_WRKX=['Cut your drive and maybe we leave you the hull.','Last chance to throw something valuable out of the window.','Boys, mind the windows. Windows sell.','Right. Shall we?','Say goodbye to the left side. We are starting on the left side.','No? They never say yes. One day someone will say yes.'];
+const LN_COR=['Pathfinder, this is the {foe}. You have been flagged.','Ninth Cordon. Your registry is not one we recognise. We recognise very few.','{foe} to unknown vessel. We know who you are. The form says "unknown".','This lane is closed. So is the next one. So is the one you came by.','Pathfinder, you have eleven violations outstanding. This is about the first.','I am required to read you the whole notice. I have decided not to.','You are a long way from the Concord, Pathfinder.','We have orders about you. They are short.','My gunners have been waiting for this. I have been trying to talk them down.',
+  {t:'You are venting, Pathfinder. Stand down and we will tow you. That is a kind offer.',if:x=>x.hull<.45},{t:'You have been careful up to now. The Rearguard is one fold behind you.',if:x=>x.thr>=55},{t:'Reports said one lance and an old torpedo rack. That is a {gun}. Somebody will hear about this.',if:x=>!!x.gun},{t:'{won} ships have stopped you before us. We have read the reports.',if:x=>x.won>=5}];
+const LN_CORX=['Cut your drive and stand by for boarding.','Ninth Cordon authority. Stand by.','Power down, please. I did say please.','You have ten seconds. I am not going to count them for you.','Comply, or do not. There is a form for both.','Gunners, when ready.'];
+const LN_SAIR=[['No hard feelings, Pathfinder.','I have crew to feed, and you had the option.'],['I did offer you a price.','It was a good price. I want you to think about that price.'],['We could have been friends. Poorer friends, in your case.','Guns, please.'],['You know, most people just pay.','I respect it. I am still going to shoot at it.']];
+const LN_HOUSE=[['The channel opens. Nobody speaks. You can hear them breathing.','They never do say what they want.'],['A carrier tone, held for nine seconds, then cut.','{science_or} says it was not a tone. It was a word, very slowly.'],['They send back our own hail, in our own voice.','They have corrected the grammar.'],['The channel opens on a room with the lights off.','Someone in it is writing something down.'],['Four knocks on the hull. We are nowhere near anything.','The fifth one comes from inside the channel.'],['"You were expected", says the channel, and closes.','Nobody aboard told anyone we were coming.']];
+const LN_LATHE=[['MATERIAL IDENTIFIED. HULL GRADE: GOOD.','HOLD STILL. CUTTING BEGINS SHORTLY.'],['QUERY: ARE YOU USING THAT HULL.','ANSWER NOT REQUIRED.'],['STOCK ARRIVING. STOCK IS MOVING. STOCK SHOULD NOT MOVE.','ADJUSTING.'],['WORK ORDER 9,114,206. ITEM: ONE SHIP. FINISH: SMOOTH.','CUSTOMER: NOT FOUND. PROCEEDING.'],['PATHFINDER. RING COLLAR. TWO PODS. WE HAVE THE DRAWINGS.','WE WOULD LIKE TO SEE HOW IT COMES APART.']];
+const LN_WARD=['This gate is closed to you, Pathfinder.','I hold the gate for sector {sec}. I have held it for four years.','They told me you would come this way. I had the deck cleaned.','Nobody has gone through since the order. You will not be the first.','You have done well to get here. I mean that. Turn round.','There is a queue for this gate, Pathfinder. It is you, and it stops there.','I have a daughter on the other side of this gate. Do not make me late.',{t:'You are barely flying. Go home, captain. I will say I did not see you.',if:x=>x.hull<.45}];
+const LN_WARDX=['Sector {sec} ends here. So do you.','Guns are warm. Last word is yours.','You may turn round. I will count that as a win.','Whatever happens, it will be done properly.','I am sorry about this. It will not change my aim.'];
+const LN_REAR=[['Rearguard to Pathfinder. You were warned.','There you are. We have been one fold behind you since breakfast.','Pathfinder. You leave a very clear trail. I would like you to know that.','This is the first time we have caught you. We will be civil about it.'],['Second time, Pathfinder. There will not be many more.','You again. My crew have started to look forward to it.','I told the Warden you would be harder to stop than he thought. Twice, now.','We patched the holes you made. We have brought some for you.'],['Last warning. After this, the Warden comes himself.','Third time. I have stopped sending him reports. He knows.','No speech today, Pathfinder. We are all tired.','However this goes, you have been the most interesting thing out here.']];
+const LN_REARX=['Cut your drive and stand by.','You can still turn round. I would, in your place.','All ships, close in.','Let us get this done.','Aim for the engines. I want to stop chasing.'];
+
+/* ---- the ship's own word on arriving: one line before anybody speaks ---- */
+const LN_ARR={
+  contact:['{foe}, close, and turning towards us.','We drop out of the fold almost on top of the {foe}.','A shadow crosses the stars. It is the {foe}, and it has seen us.','The board lights up red. {foe}, guns already open.','{foe}. It was drifting. It is not drifting now.','Something pings the hull, then pings it again. {foe}.'],
+  guardian:['The gate, and the {foe} parked squarely in front of it.','{foe}. It has been waiting here for somebody. It is us.','There is one way on, and the {foe} is in it.'],
+  wreck:['A dead ship, turning slowly. Her recorder is still running.','Debris on every side. In the middle of it, a hull.','She must have been pretty once. Most of her is still here.','No lights. No drive. One small signal, very faint.','A wreck, with frost on the inside of the windows.','Something drifts past the bow. It is a boot. Then we see the ship.'],
+  shop:['Bright lights, loud music, terrible parking. A trader.','A trading post, held together by its own adverts.','Somebody has strung lanterns along a cargo dock.','We can smell the frying through two airlocks.','A sign the size of a frigate says OPEN.'],
+  outpost:['A small outpost, tucked in behind a rock.','Lights low, one docking arm out. An outpost that would rather not be noticed.','Old Navy station. Somebody has hung washing on the antenna.','A tin box in the dark with a dock on it.','The outpost checks us twice, then lights the dock.'],
+  gate:['The refit gate. Cranes, welders, and hot food.','The gate turns slowly ahead, every dock lit.','We made it to the gate. You can hear the crew breathe out.'],
+  distress:['A call for help, and we are the only ones near enough.','Somebody is in trouble, and transmitting on every band they have.','An open channel. A lot of people are trying to sound calm.','A distress call. We come out of the fold and look for the ship.','We follow the call in. It gets louder, and then it gets words.'],
+  colony:['A settlement. Smoke, gardens, somebody waving a sheet.','Lights on the ground below, in rows. People live here.','A small town, a long way from any other town.','They have painted a landing circle for us. It is not very round.'],
+  signal:['The signal is still repeating. There is no name on it.','Whatever is sending, it knows we are here now.','The signal stops as we arrive. Then it starts again, closer.','Nobody out here should have a transmitter this good.'],
+  anomaly:['Something ahead of us is not behaving.','The stars on the port side are slightly the wrong stars.','The instruments agree about nothing except that we should look.','It has no edges we can find. It does have a middle.'],
+  person:['A hail, from somebody who knows the ship.','A familiar set of running lights swings in beside us.','Someone is calling us by name.'],
+  trace:['Kael has been here. The trail is hours old.','A camp, cleared and swept. He always sweeps.','He stopped here, and he wanted us to know it.']
+};
+/* ==== THE DIALOGUE BOX ====
+   Arrivals, hails and Kael's calls are read here, one page at a time, and nothing moves on until the player does.
+   Rules (playtest 2026-12-28): a page types itself out; the first press finishes it, the next one turns it. Presses in the first
+   beat are ignored, clicks outside the box do nothing but nudge it, and nothing ever closes by itself. The game behind waits:
+   ship time, the encounter's own text and the fight all hold while the box is up.
+   A page is {who, text, h (who is drawn and heard; see hsDraw), art (what is drawn when nobody is: {foe}|{ev}|{node}|{md}), tone}. */
+const SAY={el:null,q:[],ch:0,next:0,t0:0,done:0,turn:0,n:0,buf:null,cv:null};
+const SAY_ARM=600,SAY_TURN=260;           /* ms before the first press counts, and before each later page can be turned */
+const SAY_CPS={slow:26,normal:46,fast:95};
+let SAY_SPD='normal';try{const s=localStorage.getItem('pf-text');if(SAY_CPS[s])SAY_SPD=s;}catch(e){}
+const saySpdTxt=()=>'TEXT SPEED: '+SAY_SPD.toUpperCase();
+function saySpdNext(){const L=Object.keys(SAY_CPS);SAY_SPD=L[(L.indexOf(SAY_SPD)+1)%3];try{localStorage.setItem('pf-text',SAY_SPD);}catch(e){}}
+const sayOn=()=>SAY.q.length>0;
+const sayQuiet=()=>!!(window.__FASTFEED__||window.__NOSAY__);
+/* wait for the caught-on-the-way moment, a round that is playing, the sector card and the menus */
+const sayFree=()=>!(CUT.el||R2.busy||SEC.el||R2.pause||S.engaged||!R2.R||R2.R.over||!$('#launch').hidden);
+
+function sayPages(L){L=(L||[]).filter(p=>p&&p.text);if(!L.length||sayQuiet())return;SAY.q.push(...L);}
+function sayOpen(){
+  const e=SAY.el=el('div','say');e.id='say';e.setAttribute('role','dialog');e.setAttribute('aria-live','polite');e.setAttribute('aria-label','Someone is speaking');
+  e.innerHTML='<div class="say-box"><div class="say-pic"><canvas></canvas></div><div class="say-tx"><b></b><p></p><small><span>SPACE, OR CLICK HERE</span><i></i></small></div><button type="button" class="say-skip">SKIP ALL · ESC</button></div>';
+  const box=$('.say-box',e);
+  e.addEventListener('pointerdown',ev=>{ev.stopPropagation();});
+  e.addEventListener('click',ev=>{ev.stopPropagation();if(ev.target.closest('.say-skip')){sayAll();return;}if(ev.target.closest('.say-box')){sayNext();return;}
+    box.classList.remove('nudge');void box.offsetWidth;box.classList.add('nudge');});
+  document.body.appendChild(e);SAY.t0=performance.now();SAY.n=0;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();sayPage();
+}
+function sayPage(){
+  const p=SAY.q[0],e=SAY.el;SAY.ch=0;SAY.done=0;SAY.turn=performance.now();SAY.next=SAY.turn+(SAY.n?90:300);
+  HP.h=p.h||{kind:'none',seed:1,who:p.who||''};HP.glitch=SAY.n&&SAY.lastWho===p.who?0:.8;SAY.lastWho=p.who;
+  const col=p.h?(p.h.col||HS_COL[p.h.kind]):null;e.className='say'+(p.tone?' '+p.tone:'')+(p.who?'':' plain');e.style.setProperty('--sc',col?'rgb('+col+')':p.tone==='red'?'#f0506e':'#94b0c2');
+  $('b',e).textContent=p.who||'';const t=$('p',e);t.innerHTML='<span></span><span class="off" aria-hidden="true"></span>';t.lastChild.textContent=p.text;
+  $('.say-skip',e).hidden=SAY.q.length<2;SAY.n++;
+}
+function sayShut(){if(SAY.el)SAY.el.remove();SAY.el=null;SAY.q=[];HP.h=null;R2.sayEnd=performance.now();}
+function sayAll(){if(performance.now()-SAY.t0<SAY_ARM)return;r2Snd('tap');sayShut();}
+function sayNext(){
+  const now=performance.now(),p=SAY.q[0];if(!p||!SAY.el)return;if(now-SAY.t0<SAY_ARM||now-SAY.turn<SAY_TURN)return;
+  if(SAY.ch<p.text.length){SAY.ch=p.text.length;sayShow(p);SAY.done=SAY.turn=now;return;}
+  r2Snd('tap');SAY.q.shift();if(SAY.q.length)sayPage();else sayShut();
+}
+function sayShow(p){const t=$('p',SAY.el);t.firstChild.textContent=p.text.slice(0,SAY.ch);t.lastChild.textContent=p.text.slice(SAY.ch);SAY.el.classList.toggle('full',SAY.ch>=p.text.length);}
+window.addEventListener('keydown',e=>{
+  if(!SAY.el||R2.pause||e.ctrlKey||e.metaKey||e.altKey)return;if(/^(Tab|Shift)$/.test(e.key)){if(e.key==='Tab')e.preventDefault();return;}
+  e.preventDefault();e.stopPropagation();if(e.repeat)return;
+  if(e.key==='Escape')sayAll();else if(e.key===' '||e.key==='Enter')sayNext();
+},true);
+
+/* every frame (from r2HailTick) */
+function sayTick(dt){
+  if(!SAY.q.length)return;
+  if(!SAY.el){if(sayFree())sayOpen();return;}
+  if(!R2.live||!R2.R||R2.R.over||!$('#launch').hidden){sayShut();return;}
+  const now=performance.now();SAY.el.hidden=!!R2.pause;if(R2.pause){SAY.next=now;return;}
+  const p=SAY.q[0],T=p.text,cps=SAY_CPS[SAY_SPD]*(p.h&&p.h.kind==='kael'?.7:1);let moved=0;
+  while(SAY.ch<T.length&&now>=SAY.next){const c=T[SAY.ch++];moved=1;if(p.h&&SAY.ch%2)hbBlip(Object.assign({ask:/\?\s*$/.test(T)},p.h),c,SAY.ch,T.length);SAY.next+=/[,;:]/.test(c)?1000/cps*4:/[.!?]/.test(c)?1000/cps*8:1000/cps;}
+  if(moved)sayShow(p);if(SAY.ch>=T.length&&!SAY.done)SAY.done=now;
+  HP.glitch=Math.max(0,(HP.glitch||0)-dt*2.5);
+  const c=$('canvas',SAY.el);if(c&&c.offsetParent!==null)try{if(p.h)hsDraw(c,p.h,now,SAY.ch<T.length);else sayArt(c,p.art,now);}catch(_){}
+}
+function sayArt(c,a,now){
+  fit(c);const W=c.width,H=c.height,LH=72,LW=Math.max(60,Math.round(LH*W/Math.max(1,H)));if(!SAY.buf)SAY.buf=document.createElement('canvas');if(SAY.buf.width!==LW||SAY.buf.height!==LH){SAY.buf.width=LW;SAY.buf.height=LH;}
+  const x=SAY.buf.getContext('2d');x.imageSmoothingEnabled=false;evSky(x,LW,LH,R2.R.sector,'say'+R2.R.passage);
+  let cv=null;mdPump(8);const t=REDUCED?0:now;
+  if(a&&a.foe)cv=mdCanvas(r2ArtDef(a.foe),t);else if(a&&a.ev){const w=evArt(a.ev);cv=w&&mdCanvas(Object.assign({},entryDef(w.art,a.ev),{res:[128,96]}),t);}
+  else if(a&&a.md)cv=mdCanvas(a.def||(a.def=Object.assign(MD(a.md[0],a.md[1],a.md[2],{pitch:-.3,sweep:70,frames:8}),{res:[128,96]})),t);else if(a&&a.node)cv=ofPlace(a.node,t);
+  if(cv){const h=Math.min(LH*.9,LW*.94*cv.height/cv.width),w=h*cv.width/cv.height,b=REDUCED?0:Math.round(Math.sin(now/1300)*1.5);x.drawImage(cv,Math.round(LW/2-w/2),Math.round((LH-h)/2)+b,Math.round(w),Math.round(h));}
+  const X=c.getContext('2d'),d=c.dpr||1;X.imageSmoothingEnabled=false;X.drawImage(SAY.buf,0,0,W,H);X.fillStyle='rgba(0,0,0,.14)';for(let y=0;y<H;y+=3*d)X.fillRect(0,y,W,d);
+}
+
+/* ---- what is read on arriving: the place in a line (or an officer's word on it), then whoever is calling ---- */
+function sayArrive(R,h){
+  const c=R.cur;if(!c||sayQuiet())return;const f=R.phase==='fight'?R.fight:null,m=f&&f.meta||{},hunt=m.hunt!=null&&m.hunt>=0,k=f?(m.guardian?'guardian':'contact'):R.phase==='refit'?'gate':c.type==='anomaly'?(c.kind||'anomaly'):c.type;
+  const L=[],x=lnCtx(R);if(f)x.foe=RC.view(f).enemy.name;
+  const art=f?{foe:f.enemyId}:h&&h.art?{md:h.art}:c.ev&&R.phase==='event'?{ev:c.ev}:{node:c.type==='anomaly'?'wreck':c.type};
+  if(!hunt&&!(f&&f.enemyId==='kael')&&LN_ARR[k]){
+    const of=Math.random()<.4?r2VLine('arrive_'+(f?k:c.kind||c.type),{foe:x.foe||'a warship'}):null,o=of&&r2Officer(of.d);
+    if(o&&o.alive)L.push(sayOfficer(of.d,o,of.t));else L.push({text:lnSay('arr_'+k,LN_ARR[k],x),art,tone:f?'red':''});
+  }
+  if(h)h.lines.forEach(t=>L.push({who:h.who,text:t,h,tone:f?'red':''}));
+  sayPages(L);
+}
+const sayOfficer=(d,o,t)=>({who:o.tag+' · '+(R2_DEPT[d]||''),text:t,h:{kind:'crew',species:'human',seed:hashStr(o.nm||o.tag),who:o.tag,col:SAY_DC[d]}});
+const SAY_DC={engineering:'255,205,117',operations:'239,125,87',science:'115,239,247',security:'240,80,110',medical:'148,176,194'};
+/* test hooks (tests/say.py) */
+window.__SAYT={queue:()=>SAY.q.map(p=>(p.who||'')+' '+p.text),wreck:()=>lnPick('wreck',LN_WRECK,null),audit:()=>{
+  const x={lum:9,part:'Arc Lance',gun:'Arc Lance',team:'Storm',foe:'Wrecker Raider',safe:2,risky:2,sec:2,next:3,beyond:'B',won:5,science_or:'The computer'},bad=[],w=t=>{const s=lnFill(t,x);if(/[{}]|undefined|\u2014/.test(s)||s.length>150)bad.push(s);};
+  const go1=v=>{if(typeof v==='string')w(v);else if(Array.isArray(v))v.forEach(go1);else if(v&&v.t)w(v.t);else if(v&&v.l)v.l.forEach(w);};
+  [LN_WRECK,LN_SHOP,LN_LUM,LN_PART,LN_SHOPX,LN_POST,LN_CRATE,LN_POSTX,LN_DEPOT,LN_GATE,LN_GATE_HURT,LN_BEYOND,LN_WRK,LN_WRKX,LN_COR,LN_CORX,LN_SAIR,LN_HOUSE,LN_LATHE,LN_WARD,LN_WARDX,LN_REAR,LN_REARX,Object.values(LN_ARR)].forEach(go1);return bad;}};
 /* ==== THE EVENT WINDOW (Run): encounters, the six people, Kael's traces ====
    Content and picking live in run-events.js, prices and results in run-map.js (eventPreview, eventChoice, eventNext).
    One window, two beats: what is happening with the choices under it, then what came of it. The picture on the left is the
@@ -8198,6 +8366,7 @@ const EV_ART={distress:['hull',{arch:'freight',beacon:1,engines:1,boxes:[7,9,8]}
   night_shift:['rock',{seed:3,gantry:1,drill:1,domes:1,lights:1},'industrial'],cordon_town:['rock',{gantry:1,drill:0,domes:3,lights:1},'cordon'],caretaker:['station',{rings:1,spokes:6,mods:'dome',arms:0},'civil'],last_house:['rock',{seed:2,gantry:0,drill:0,domes:1,lights:1},'rock'],
   free_coffee:['station',{rings:1,spokes:4,mods:'hab',arms:2},'resort'],kiosk:['station',{rings:1,spokes:4,mods:'tank',arms:0},'industrial'],choir:['hull',{arch:'freight',engines:1,boxes:[9,9]},'thessine',1],worried_light:['array',{tiers:4,crown:8},'resort'],
   halloran:['hull',{arch:'freight',engines:2,boxes:[7,8,9,10]},'guild',1],brava:['station',{rings:1,spokes:6,mods:'hab',arms:4},'guild'],marit:['rock',{seed:7,gantry:0,drill:0,domes:3,lights:1},'agri'],vael:['station',{rings:2,spokes:6,mods:'dome',arms:2},'concord'],sorel:['array',{tiers:4,crown:7},'thessine'],torg:['hull',{arch:'wing'},'ashkar',1]};
+Object.assign(EV_ART,{patient_kettle:['hull',{arch:'freight',engines:1,boxes:[7,8,7]},'guild',1],two_calls:['hull',{arch:'patch',len:2.1,seed:12},'industrial',1],fever_ship:['hull',{arch:'ring',len:1.8,pods:2},'resort',1],who_won:['hull',{arch:'dart',len:1.2},'concord',1],livestock:['hull',{arch:'freight',engines:2,boxes:[9,9,9,9]},'agri',1]});
 const EV_WART={};
 /* worldAsset for an encounter's card (hooked from r2WorldArt), so the viewer and this window show one picture */
 function evArt(id){
@@ -8224,16 +8393,17 @@ function evDrawPlace(c,E,now){
 
 /* ---- typing: the full text is laid out from the start (hidden), so nothing moves while it types ---- */
 function evType(p,key,t){
-  if(EVW.key!==key){EVW.key=key;EVW.ch=0;EVW.t0=performance.now();EVW.done=REDUCED;}
+  if(EVW.key!==key){EVW.key=key;EVW.ch=0;EVW.t0=performance.now();EVW.done=REDUCED||sayQuiet();EVW.end=EVW.done?-1e4:performance.now();}
   const n=EVW.done?t.length:EVW.ch,a=el('span','rv-on'),b=el('span','rv-off');a.textContent=t.slice(0,n);b.textContent=t.slice(n);b.setAttribute('aria-hidden','true');p.textContent='';p.appendChild(a);p.appendChild(b);p._t=t;
 }
-function evFinish(){if(EVW.done)return false;EVW.done=true;const p=$('#enc .rv-text');if(p)evType(p,EVW.key,p._t);return true;}
+function evFinish(){if(EVW.done)return false;EVW.done=true;EVW.end=performance.now();const p=$('#enc .rv-text');if(p)evType(p,EVW.key,p._t);return true;}
 function evFrame(){
   const win=$('#enc .rv'),R=R2.R;if(!win||!R||!R.event){EVW.raf=0;return;}
-  EVW.raf=requestAnimationFrame(evFrame);const now=performance.now(),E=R.event,p=$('.rv-text',win);
-  if(p&&!EVW.done&&!HP.h){const n=Math.min(p._t.length,Math.floor((now-EVW.t0)*.075));
+  EVW.raf=requestAnimationFrame(evFrame);const now=performance.now(),E=R.event,p=$('.rv-text',win),held=sayOn()||R2.pause;if(held&&!EVW.done)EVW.t0=now-EVW.ch/.055;
+  {const w=held||!EVW.done||now-(EVW.end||0)<350;if(win.classList.contains('reading')!==w)win.classList.toggle('reading',w);}
+  if(p&&!EVW.done&&!held){const n=Math.min(p._t.length,Math.floor((now-EVW.t0)*.055*SAY_CPS[SAY_SPD]/46));
     if(n>EVW.ch){const h=evHail(E);if(h&&!E.done&&Math.floor(n/4)>Math.floor(EVW.ch/4))hbBlip(h,p._t[n-1],n,p._t.length,true);EVW.ch=n;p.firstChild.textContent=p._t.slice(0,n);p.lastChild.textContent=p._t.slice(n);}
-    if(n>=p._t.length)EVW.done=true;}
+    if(n>=p._t.length){EVW.done=true;EVW.end=now;}}
   const c=$('.rv-cv',win);if(c&&c.offsetParent!==null){const h=evHail(E);try{if(h)hsDraw(c,h,now,!EVW.done&&!E.done);else evDrawPlace(c,E,now);}catch(_){}}
 }
 
@@ -8271,8 +8441,9 @@ function evWindow(pn,tr,ch,h3){
   say.addEventListener('click',()=>evFinish());
   if(!EVW.raf)EVW.raf=requestAnimationFrame(evFrame);
 }
+const evReading=()=>!EVW.done||performance.now()-(EVW.end||0)<350;
 function evPick(ix){
-  const R=R2.R,E=R.event;if(!E||E.done)return;const was=R.fight,r=RM.eventChoice(R,ix);
+  const R=R2.R,E=R.event;if(!E||E.done||sayOn())return;if(evReading()){evFinish();return;}const was=R.fight,r=RM.eventChoice(R,ix);
   if(!r.ok){r2Do(r);return;}
   if(E.toll){r2Snd(E.choices[ix].fight?'err':'tap');evKeep(R);R2.encHide=false;r2Do(r);return;}   /* a corsair's toll settles at once: paid and past, or a fight */
   r2Snd('tap');
@@ -8285,7 +8456,7 @@ function evPick(ix){
   }
   evKeep(R);r2Save();r2Render();
 }
-function evNext(){const R=R2.R,r=RM.eventNext(R);R2.encHide=false;r2Do(r);}
+function evNext(){if(sayOn())return;if(evReading()){evFinish();return;}const R=R2.R,r=RM.eventNext(R);R2.encHide=false;r2Do(r);}
 /* an officer's word on what you chose: the line written for it, or one from the bank for that kind of choice; not every time */
 function evReact(E,D){
   const mk=(d,t)=>{const o=r2Officer(d);return o&&o.alive&&t?{d,nm:o.tag,t:evFill(t)}:null;};
@@ -8299,13 +8470,13 @@ function evReact(E,D){
 window.addEventListener('keydown',e=>{
   const R=R2.R,enc=$('#enc');if(!R||!R2.live||R2.pause||HP.h||R.phase!=='event'||!R.event||!enc||enc.hidden||!$('.rv',enc)||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
   if(/^[1-4]$/.test(e.key)&&!R.event.done){const b=$$('.rv-ch',enc)[+e.key-1];if(b){e.preventDefault();e.stopPropagation();b.click();}}
-  else if((e.key==='Enter'||e.key===' ')&&!(e.target&&e.target.classList&&e.target.classList.contains('btn'))){e.preventDefault();e.stopPropagation();if(evFinish())return;const g=$('.rv-go',enc);if(g)g.click();}
+  else if((e.key==='Enter'||e.key===' ')&&!(e.target&&e.target.classList&&e.target.classList.contains('btn'))){e.preventDefault();e.stopPropagation();if(evFinish()||evReading())return;const g=$('.rv-go',enc);if(g)g.click();}
 },true);
 
 /* ---- Kael on the open channel: once as you enter a sector, and at each phase of the last fight ---- */
 function evKaelHail(R,lines,key){
-  const h={kind:'kael',species:'human',seed:3,who:'WARDEN IDRIS KAEL',lines,ask:false,id:(R.hailN=(R.hailN||0)+1),key,sector:R.sector,passage:R.passage,m:R.shipMin||0,ans:false,tx:true};
-  R.hails=(R.hails||[]).concat([h]).slice(-40);r2Vox({k:'hail',hid:h.id,t:'INCOMING HAIL',who:h.who});hbChirp();
+  const h={kind:'kael',species:'human',seed:3,who:'WARDEN IDRIS KAEL',lines,ask:false,id:(R.hailN=(R.hailN||0)+1),key,sector:R.sector,passage:R.passage,m:R.shipMin||0,ans:!sayQuiet(),tx:true};
+  R.hails=(R.hails||[]).concat([h]).slice(-40);r2Vox({k:'hail',hid:h.id,t:'INCOMING HAIL',who:h.who});hbChirp();sayPages(h.lines.map(t=>({who:h.who,text:t,h})));
 }
 function evKaelEnter(R){const L=REV.KAEL_TX[R.sector];if(!L||R.flags['kaelTx'+R.sector])return;R.flags['kaelTx'+R.sector]=1;evKaelHail(R,L[hashStr(R.seed+':tx'+R.sector)%L.length].slice(),'tx'+R.sector);}
 function evKaelPhase(R){const f=R.fight,p=f&&f.enemyId==='kael'&&f.enemy&&f.enemy.phase;if(!(p>1)||R.flags['kaelPh'+p]||!REV.KAEL_PHASE[p])return;R.flags['kaelPh'+p]=1;const L=REV.KAEL_PHASE[p];evKaelHail(R,[L[hashStr(R.seed+':ph'+p)%L.length]],'ph'+p);}
@@ -9247,8 +9418,8 @@ window.__YD=YD;YD.t={yx,PW,pwPlan,ydFit,ydFacts,ydTheatre,V:YDV,pos:ydPos,slots:
 
    Two part lists. The old one has slots 'sec.w1' and Mk tiers; the new one (run-parts.js) has 'w1' and none. Every lookup goes
    through the helpers below, so the screen works with either. */
-const CFK={spd:'auto',ch:null,tube:{},f:null,drag:null};
-try{const s=localStorage.getItem('pf-fight-speed');if(/^(auto|1|2|4)$/.test(s||''))CFK.spd=s;}catch(e){}
+const CFK={spd:'calm',ch:null,tube:{},f:null,drag:null};
+try{const s=localStorage.getItem('pf-fight-pace');if(/^(calm|normal|fast)$/.test(s||''))CFK.spd=s;}catch(e){}
 
 /* ---- slots and parts, old list or new ---- */
 const CF_NEW=(RD.SLOTS||[]).some(s=>s.id==='w1');
@@ -9355,11 +9526,12 @@ function cfKoRow(host,f,v){
   if(row.childNodes.length)host.appendChild(row);
 }
 
-/* ---- the pace of a round. AUTO starts unhurried and quickens as the fight goes on; holding F is still ×4 ---- */
-function cfRate(){if(R2.cff)return 4;if(CFK.spd!=='auto')return +CFK.spd;const t=(R2.pre&&R2.pre.turn)||1;return t<=1?1:t<=3?1.25:t<=6?1.6:2;}
-function cfSpdNext(){const L=['auto','1','2','4'];CFK.spd=L[(L.indexOf(CFK.spd)+1)%4];try{localStorage.setItem('pf-fight-speed',CFK.spd);}catch(e){}r2Snd('tap');cfPaceCss();$$('.cf-spd').forEach(b=>{b.lastChild.textContent=cfSpdTxt();});}
-const cfSpdTxt=()=>CFK.spd==='auto'?'AUTO':'×'+CFK.spd;
-function cfSpdBtn(){const b=el('button','cf-spd');b.type='button';b.innerHTML='<i>E</i><span>SPEED</span><b></b>';b.lastChild.textContent=cfSpdTxt();b.title='How fast a round plays out. AUTO gets quicker as a fight goes on. Hold F for ×4';b.addEventListener('click',e=>{e.stopPropagation();cfSpdNext();});return b;}
+/* ---- the pace of a round. The same on turn 20 as on turn 1; holding F is x4 ---- */
+const CF_PACE={calm:.72,normal:1.05,fast:1.9};
+function cfRate(){return R2.cff?4:CF_PACE[CFK.spd]||.72;}
+function cfSpdNext(){const L=Object.keys(CF_PACE);CFK.spd=L[(L.indexOf(CFK.spd)+1)%3];try{localStorage.setItem('pf-fight-pace',CFK.spd);}catch(e){}r2Snd('tap');cfPaceCss();$$('.cf-spd').forEach(b=>{b.lastChild.textContent=cfSpdTxt();});}
+const cfSpdTxt=()=>CFK.spd.toUpperCase();
+function cfSpdBtn(){const b=el('button','cf-spd');b.type='button';b.innerHTML='<i>E</i><span>PACE</span><b></b>';b.lastChild.textContent=cfSpdTxt();b.title='How fast a round plays out. Hold F to hurry one along';b.addEventListener('click',e=>{e.stopPropagation();cfSpdNext();});return b;}
 const cfPaceCss=()=>document.body.style.setProperty('--cfr',String(1/cfRate()));
 
 /* ---- who hit for how much, per weapon, from a slice of the fight's log ---- */
@@ -9519,7 +9691,6 @@ function r2CombatFeed(host,big){
   if(!shown.length)fd.appendChild(Object.assign(el('p','cf'),{textContent:'PICK A MOVE. THE ROUND PLAYS OUT HERE.'}));
   shown.forEach((l,i)=>{const p=el('p','cf '+l.k+(i===shown.length-1&&R2.busy?' new':''));p.textContent=l.t;fd.appendChild(p);});
   if(!R2.busy&&shown.length&&CFK.sum&&CFK.sum.f===R2.R.fight){const p=el('p','cf cf-sum');p.innerHTML='<b></b><b></b>';p.children[0].textContent=CFK.sum.us;p.children[1].textContent=CFK.sum.them;fd.appendChild(p);}
-  if(R2.busy)fd.addEventListener('click',r2Skip);
   host.appendChild(fd);fd.scrollTop=fd.scrollHeight;requestAnimationFrame(()=>{fd.scrollTop=fd.scrollHeight;});
 }
 function r2CombatHome(){}   /* the Campaign's Home combat layout: a Run never opens it (layoutMode) */
@@ -9646,9 +9817,8 @@ function r2Stage(host,f,v,opt){
     if(fx.pips){const q=el('i','cf-pips');for(let i=0;i<3;i++)q.appendChild(el('u',i<fx.pips?'on':''));c.appendChild(q);}
     c.appendChild(Object.assign(el('b'),{textContent:fx.plate}));if(fx.sub)c.appendChild(Object.assign(el('span'),{textContent:fx.sub}));if(fx.text)c.appendChild(Object.assign(el('small'),{textContent:fx.text}));wrap.appendChild(c);}
   if(fx&&fx.ko){const c=el('div','cf-plate cf-kop');c.style.setProperty('--c','#f0506e');c.append(cfPartIcon(f,fx.ko,54));const t=el('span','cf-kot');t.append(Object.assign(el('b'),{textContent:r2U(cfSlotName(fx.ko))}),Object.assign(el('span'),{textContent:'KNOCKED OUT'}));c.appendChild(t);wrap.appendChild(c);}
-  // clicks: weapon nodes pick a weapon, arcs pick a brace, the stage skips a playing round
+  // clicks: weapon nodes pick a weapon, arcs pick a brace. A click on the stage never skips a round: only SKIP and Space do
   if(!R2.busy&&!v.over)wrap.querySelectorAll('.r2-ah').forEach(a=>a.addEventListener('click',e=>{e.stopPropagation();r2Snd('tap');r2Pick({type:'brace',arc:a.dataset.arc});}));
-  if(R2.busy)wrap.addEventListener('click',r2Skip);
   /* the ships, rings and overlays live in a 16:9 box centred in the stage, so they stay in proportion however wide or short the stage is */
   {const box=el('div','r2-box');[...wrap.childNodes].forEach(n=>{if(!(n.classList&&n.classList.contains('cf-bg')))box.appendChild(n);});wrap.appendChild(box);}
   host.appendChild(wrap);
@@ -9756,11 +9926,11 @@ function r2TacPanel(host,f,v){
   const fire=el('div','r2-fire');
   if(over&&!R2.busy){
     fire.innerHTML='<b class="r2-res"></b>';fire.querySelector('b').textContent=f.over==='won'?'THE FIELD IS OURS':f.over==='fled'?'WE GOT AWAY':'THE SHIP IS LOST';
-    fire.appendChild(r2Btn(f.over==='lost'?'CONTINUE':'CLAIM THE FIELD','orange',()=>r2Finish(),false,'big'));
+    fire.appendChild(r2Btn(f.over==='lost'?'CONTINUE':'CLAIM THE FIELD','orange',()=>{if(performance.now()-(CFK.end||0)>700)r2Finish();},false,'big'));
   }else if(R2.busy){
     fire.innerHTML='<b class="r2-res">THE ROUND PLAYS OUT</b>';fire.appendChild(r2Btn('SKIP · SPACE','peri',()=>r2Skip(),false,'big'));
   }else{
-    fire.appendChild(r2Btn(sel?r2Estimate(f,sel).head:'PICK A MOVE','orange',()=>r2Commit(),dis||!sel,'big'));
+    const cb=r2Btn(sel?'COMMIT':'PICK A MOVE','orange',()=>r2CommitKey(),dis||!sel,'big cf-commit'+(sel?' ready':''));if(sel){const k=el('small');k.textContent='SPACE';cb.appendChild(k);}fire.appendChild(cb);
     const e=el('div','r2-est');e.innerHTML='<small></small><b></b><em></em>';fire.appendChild(e);
   }
   host.appendChild(fire);if(!dis)cfPeek(host,f,sel);
@@ -9768,7 +9938,7 @@ function r2TacPanel(host,f,v){
 /* the words beside the fire button: the move that is picked, or the one the mouse is over */
 function cfPeek(host,f,s2){
   const e=$('.r2-est',host);if(!e)return;const est=s2?r2Estimate(f,s2):null,same=s2&&R2.sel&&JSON.stringify(s2)===JSON.stringify(R2.sel);
-  e.children[0].textContent=!s2?'BOTH SIDES PICK. THE FASTER SHIP GOES FIRST':same?'SPACE, OR PRESS IT AGAIN':est.head;
+  e.children[0].textContent=!s2?'BOTH SIDES PICK. THE FASTER SHIP GOES FIRST':est.head;
   e.children[1].textContent=s2?est.sub:'ONE MOVE EACH A TURN';e.children[2].textContent=s2?est.order:'';e.children[2].className=!s2||est.first?'you':'enemy';
 }
 function r2Estimate(f,s){
@@ -9797,10 +9967,9 @@ function r2Order(name){
   if(name==='reroute'||name==='weakpoint'){R2.pop=(R2.pop&&R2.pop.o===name)?null:{o:name};r2Snd('tap');return r2Render();}
   const r=RC.order(f,name,{});r2Snd(r.ok?'ok':'err');if(!r.ok)r2Say(r.why,true);R2.pop=null;r2Save();r2Render();
 }
-function r2Pick(sel,noCommit){
-  if(!noCommit&&!R2.busy&&R2.sel&&JSON.stringify(R2.sel)===JSON.stringify(sel))return r2Commit();
-  R2.sel=sel;r2Render();
-}
+/* picking only ever picks. The turn goes when COMMIT is pressed, or Space or Enter (playtest 2026-12-28) */
+function r2Pick(sel){R2.sel=sel;r2Render();}
+function r2CommitKey(){if(R2.busy||!R2.sel||performance.now()-(CFK.end||0)<450)return;r2Commit();}
 function r2Commit(){
   const R=R2.R,f=R.fight,s=R2.sel;if(!f||!s||R2.busy||f.over)return;
   const n0=f.log.length,v0=RC.view(f);
@@ -9822,6 +9991,9 @@ function r2Commit(){
   evs.forEach((e,i)=>{if(e===fe)return;const l=r2Line(e,f);if(l){l.ev=e;l.fx=X[i];if(e.t==='range'&&!l.fx)l.fx={banner:'RANGE: '+r2U(e.range),ms:650};if(e.t==='enemy'&&!e.atk&&(e.intent==='close'||e.intent==='open'))l.fx={banner:l.t,who:'enemy',ms:700};l.ms=(l.fx&&l.fx.ms)||420;lines.push(l);}});
   {const d=cfDealt(f,evs.map(e=>e.t==='back'?Object.assign({},e,{t:'hit',slot:'back'}):e)),tk=evs.reduce((a,e)=>{if(e.t==='hitTaken'){a.h+=e.hull||0;a.s+=e.screen||0;}return a;},{h:0,s:0}),w=(h,sc)=>h>0?Math.round(h)+' HULL'+(sc>0?', '+Math.round(sc)+' SCREEN':''):sc>0?Math.round(sc)+' SCREEN':'NOTHING';
     CFK.sum={f,us:'WE TOOK OFF '+w(d.hull,d.screen),them:'WE LOST '+w(tk.h,tk.s).replace('SCREEN','SHIELD')};}
+  /* room to breathe: a beat before they answer, longer on a heavy hit or a break, and a pause before the board comes back */
+  lines.forEach((l,i)=>{const e=l.ev,nx=lines[i+1];if(!e)return;const h=(e.hull||0)+(e.screen||0)*.5;if(h>=40)l.ms+=260;if(/^(screenBreak|arcBreak|offline|weakPoint|phase)$/.test(e.t))l.ms+=220;if(nx&&nx.ev&&(nx.ev.t==='enemy')!==(e.t==='enemy')&&nx.ev.t==='enemy')l.ms+=340;});
+  if(lines.length)lines[lines.length-1].ms+=420;CFK.go=performance.now();
   R2.sel=null;R2.pop=null;R2.feed=lines;R2.feedN=0;R2.busy=lines.length>0;cfPaceCss();
   R2.roundLog={turn:v0.turn,lines:lines.slice(r.free?0:1).map(l=>l.t)};
   r2Save();
@@ -9838,7 +10010,8 @@ function r2Feed(){
 function r2StepSnd(l){
   if(typeof auStep==='function'&&auStep(l))return;   /* ui-audio.js: a sound per weapon and per kind of hit */
   const x=l&&l.fx;if(!x)return;try{if(x.beam==='you')r2Snd(x.kin?'torp':'phaser');else if(x.beam==='foe')r2Snd(x.kin?'torp':'phaser');else if(x.hitYou)r2Snd('hullHit');}catch(e){}}
-function r2Skip(){if(!R2.busy)return;clearTimeout(R2.feedT);R2.feedN=R2.feed.length;R2.busy=false;CFK.end=performance.now();r2RoundCard();r2Render();}
+function r2Skip(e){if(!R2.busy||(e!==true&&performance.now()-(CFK.go||0)<900))return;   /* the press that committed the turn can't also skip it */
+  clearTimeout(R2.feedT);R2.feedN=R2.feed.length;R2.busy=false;CFK.end=performance.now();r2RoundCard();r2Render();}
 /* one card per round in the ship's feed, written when the round finishes playing */
 function r2RoundCard(){
   const L=R2.roundLog;if(!L)return;R2.roundLog=null;
@@ -9887,10 +10060,10 @@ function r2Key(e){
   if(!$('#launch').hidden)return;
   if(R2.pause){if(e.key==='Escape'||e.key==='p'||e.key==='P'){R2.pause=false;r2Render();}return;}
   if(e.key==='Escape'||e.key==='p'||e.key==='P'){if(!R2.R.over){R2.pause=true;r2Save();r2Render();}return;}
-  const R=R2.R;if(R.phase!=='fight'||!R.fight||curView!=='tactical')return;
+  const R=R2.R;if(R.phase!=='fight'||!R.fight||curView!=='tactical'||sayOn())return;
   const k=e.key.toLowerCase();if(k==='tab'||k==='shift')return;
   if(k==='e'){if(!e.repeat)cfSpdNext();return;}
-  if(R2.busy){if(k==='f'||e.repeat)return;e.preventDefault();r2Skip();if(!/^[1-4srghtyzxcvb]$/.test(k)||R.fight.over)return;}   /* a move key skips what is left of the round and picks the next move. F held plays it faster (ui-tells.js) */
+  if(R2.busy){if(k==='f'||e.repeat)return;e.preventDefault();if(k===' '||k==='enter')r2Skip();return;}   /* only Space and Enter skip. F held plays it faster (ui-tells.js) */
   const f=R.fight;if(f.over){if((k===' '||k==='enter')&&!e.repeat){e.preventDefault();if(performance.now()-(CFK.end||0)>500)r2Finish();}return;}
   if(cfPowerKey(k)){e.preventDefault();return;}
   const v=RC.view(f);
@@ -9901,14 +10074,15 @@ function r2Key(e){
   else if(k==='y')pick({type:'repair'});else if(k==='h')pick({type:'pass'});else if(k==='f'&&!e.repeat)pick({type:'flee'});
   else if(k==='z')r2Order('reroute');else if(k==='x')r2Order('dodge');else if(k==='c')r2Order('weakpoint');else if(k==='b')r2Order('triage');
   else if(k==='v'){const o=v.orders.find(x=>x.name==='alpha');if(o&&o.ready)r2Order('alpha');}
-  else if(k===' '||k==='enter'){if(R2.sel){e.preventDefault();r2Commit();}else if(k===' ')e.preventDefault();}
+  else if(k===' '||k==='enter'){if(R2.sel){e.preventDefault();if(!e.repeat)r2CommitKey();}else if(k===' ')e.preventDefault();}
 }
+R2.foldCard=ix=>r2FoldCard(ix);
 R2.t=Object.assign(R2.t||{},{step:n=>{clearTimeout(R2.feedT);R2.feedN=n;R2.stepT=performance.now();r2Render();},commit:()=>r2Commit(),scan:()=>r2DoScan(),finish:()=>r2Finish()});   /* test hooks (tests/fights.py) */
 /* ==== MOMENTS AROUND A FIGHT ====
    An intercept used to look like the wrong fight loading (playtest 2026-12-27, 1b). Now the fold really starts, and a fifth of the way
    along the Rearguard pulls the ship out of it: the fold is cut off, who caught us, that the place we were going is still ahead, then
    the fight. When it is over, a card on Bridge shows the same line mended, and one press carries the trip on from where it was cut.
-   Kael and the guardians get an entrance through the same window. Any key, click or tap skips; after the first time it is short.
+   Kael and the guardians get an entrance through the same window. It waits for Space, Enter or its button; after the first time it plays quicker.
    Nothing here changes a rule: the engine's fold still costs and takes exactly what it did. */
 const CUT={el:null,raf:0,t0:0,o:null,cv:null};
 const CUT_AT=.2;   /* how far along the fold they catch us */
@@ -9925,17 +10099,23 @@ function cutRoute(d,done,mended){
 }
 function cutHost(){const p=$('#view .r2-stage');return p?p.closest('.panel'):null;}
 
-/* o: {kind:'cut'|'kael'|'guardian', foe, name, lines, dest, done, ms} */
+/* o: {kind:'cut'|'kael'|'guardian', foe, name, lines, dest, done} */
 function cutPlay(o){
-  cutEnd(true);const n=cutSeen(o.kind),short=n>0;o.short=short;o.ms=o.kind==='cut'?(short?2100:6400):o.kind==='kael'?(short?2300:5200):(short?1300:2600);if(window.__FASTFEED__)return;
+  cutEnd(true);const n=cutSeen(o.kind),short=n>0;o.short=short;if(window.__FASTFEED__)return;
   const e=el('div','cf-cut '+o.kind+(short?' short':''));e.id='cf-cut';e.setAttribute('role','status');
   e.innerHTML='<canvas width="320" height="150" aria-hidden="true"></canvas><div class="cf-cw"><small></small><h2></h2><p></p></div>';
   $('.cf-cw small',e).textContent=o.over||'';$('.cf-cw h2',e).textContent=o.title;$('.cf-cw p',e).textContent=o.text||'';
   if(o.dest)e.appendChild(cutRoute(o.dest,o.done||0,false));
-  const b=el('button','cf-skip');b.type='button';b.textContent='SPACE: TO BATTLE';e.appendChild(b);
-  e.addEventListener('click',ev=>{ev.stopPropagation();cutEnd();});
+  const b=el('button','cf-skip');b.type='button';b.textContent='TO BATTLE · SPACE';e.appendChild(b);
+  e.addEventListener('click',ev=>{ev.stopPropagation();if(ev.target.closest('.cf-skip'))cutPress();});
   document.body.appendChild(e);document.body.classList.add('cf-cutting');Object.assign(CUT,{el:e,t0:performance.now(),o,cv:$('canvas',e),stars:null,hit:0});
   if(o.kind==='cut')r2Snd('foldOut');cutFrame();
+}
+/* the first press shows all of it, the next goes on. It never closes by itself, and only the button or Space and Enter count */
+function cutPress(){
+  const o=CUT.o,t=performance.now()-CUT.t0,all=o.short?700:3100;if(!CUT.el||t<600)return;
+  if(t<all&&o.kind==='cut'&&!o.pressed){o.pressed=1;CUT.t0=performance.now()-all;o.at=performance.now();return;}
+  if(o.at&&performance.now()-o.at<300)return;r2Snd('tap');cutEnd();
 }
 function cutEnd(now){
   const e=CUT.el;if(!e)return;CUT.el=null;cancelAnimationFrame(CUT.raf);document.body.classList.remove('cf-cutting');
@@ -9945,7 +10125,7 @@ function cutFrame(){
   const e=CUT.el;if(!e)return;const host=cutHost();if(!host||curView!=='tactical'||!R2.R||R2.R.phase!=='fight'){cutEnd(true);return;}
   CUT.raf=requestAnimationFrame(cutFrame);
   const b=host.getBoundingClientRect(),k=[b.left,b.top,b.width,b.height].map(Math.round).join();if(CUT.k!==k||!e.style.width){CUT.k=k;Object.assign(e.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px'});}
-  const t=(performance.now()-CUT.t0)/1000;if(R2.pause)CUT.t0+=16;else if(t*1000>CUT.o.ms){cutEnd();return;}
+  const t=(performance.now()-CUT.t0)/1000;if(R2.pause)CUT.t0+=16;
   e.classList.toggle('s1',t>(CUT.o.short?.25:1.25));e.classList.toggle('s2',t>(CUT.o.short?.5:2.9));
   try{mdPump(10);cutDraw(CUT.cv.getContext('2d'),t);}catch(err){}
 }
@@ -9970,8 +10150,8 @@ function cutDraw(x,t){
     const c=o.kind==='kael'?'#ffcd75':'#f0506e';x.fillStyle='#05060c';x.fillRect(0,0,W,9);x.fillRect(0,H-9,W,9);x.fillStyle=c;x.fillRect(0,9,Math.round(W*q),2);x.fillRect(W-Math.round(W*q),H-11,Math.round(W*q),2);
   }
 }
-/* any key goes on: but not the key that brought us here, and never by accident in the first quarter second */
-window.addEventListener('keydown',e=>{if(!CUT.el||e.ctrlKey||e.metaKey||e.altKey||/^(Tab|Shift|Escape|p|P)$/.test(e.key))return;e.preventDefault();e.stopPropagation();if(!e.repeat&&performance.now()-CUT.t0>250){r2Snd('tap');cutEnd();}},true);
+/* Space and Enter go on; no other key does anything */
+window.addEventListener('keydown',e=>{if(!CUT.el||e.ctrlKey||e.metaKey||e.altKey||/^(Tab|Shift|Escape|p|P)$/.test(e.key))return;e.preventDefault();e.stopPropagation();if(!e.repeat&&(e.key===' '||e.key==='Enter'))cutPress();},true);
 
 /* an intercept: called by r2MeetIntercept once the fight is on Tactical */
 function cutIntercept(idx,foe,name,resume){
@@ -11880,9 +12060,7 @@ const TIPS=[
   {id:'event',who:null,t:'Ship time is stopped. Each answer shows what it costs, what it pays and what could go wrong. Take as long as you want.',
     at:()=>$('#enc .choices'),when:R=>R.phase==='event'&&!$('#enc').hidden,done:R=>R.phase!=='event'},
   {id:'dock',who:'engineering',t:'A proper dock at last. Hull first, then lumite, then have them teach a part a thing or two. Past the gate the threat starts low again.',
-    at:()=>$('#enc .choices'),when:R=>R.phase==='refit'&&!$('#enc').hidden,done:R=>R.phase!=='refit'},
-  {id:'hail',side:'right',who:null,t:'Someone is calling. Answering is free, and you can let it ring if you would rather.',
-    at:()=>{const b=$$('.hail-ask').find(x=>x.offsetParent);return b||$('.hail-card.live .mini');},when:R=>!!(R.hails&&R.hails.length&&hailLive(R.hails[R.hails.length-1]))&&!HP.h&&R.phase!=='fight',done:()=>!!HP.h}
+    at:()=>$('#enc .choices'),when:R=>R.phase==='refit'&&!$('#enc').hidden,done:R=>R.phase!=='refit'}
 ];
 /* each sector's hazard is explained once, in the engine's own words */
 Object.keys(RD.HAZARDS||{}).forEach(n=>{const h=RD.HAZARDS[n];TIPS.splice(TIPS.findIndex(d=>d.id==='lumite'),0,{id:'hz-'+h.id,who:'science',t:'Something to know about this sector. '+(h.text||h.name),at:()=>$('#fd-now'),when:R=>thMap(R)&&R.sector===+n});});
@@ -11971,7 +12149,7 @@ function r2SettingsView(root){
   [lp,rp].forEach(p=>root.appendChild(p));root.style.gridTemplateColumns='minmax(0,1fr) minmax(0,1fr)';l.classList.add('st-b');r.classList.add('st-b');
   head(l,'SOUND');const a=el('div','au-p');l.appendChild(a);auPanel(a);l.appendChild(r2Note('Ambience is the hum of the bridge. It rises as the ship folds.'));
   head(l,'READING AND COMFORT');const w=r2Row(),t=r2Btn('','blue',()=>{cycleTextSize();u();},false,'sm'),f=r2Btn('','blue',()=>{S.set.noflash=!noFlash();saveSettings();applyA11y();u();},false,'sm'),u=()=>{t.textContent='TEXT SIZE: '+tsName();f.textContent='REDUCE FLASHING: '+(noFlash()?'ON':'OFF');f.classList.toggle('on',noFlash());};
-  u();w.appendChild(t);w.appendChild(f);l.appendChild(w);l.appendChild(r2Note('Reduce flashing also stops the screen shaking.'));
+  u();w.appendChild(t);w.appendChild(f);const sp=r2Btn(saySpdTxt(),'blue',()=>{saySpdNext();sp.textContent=saySpdTxt();},false,'sm');w.appendChild(sp);l.appendChild(w);l.appendChild(r2Note('Reduce flashing also stops the screen shaking.'));
   head(l,'TIPS');thButtons(l);
   const go1=(x,c,fn)=>{const b=r2Btn(x,c,fn,!!R.over);r.appendChild(b);return b;},page=p=>()=>{R2.pause=true;PM.page=p;r2Save();r2Render();};
   const q=lcShip(R.shipId);
@@ -12001,6 +12179,7 @@ function pmEl(focus){
     const r=el('div','rowbtn'),t=el('button','btn sm'),f=el('button','btn sm'),u=()=>{t.textContent='TEXT SIZE: '+tsName();f.textContent='REDUCE FLASHING: '+(noFlash()?'ON':'OFF');f.classList.toggle('on',noFlash());};
     [t,f].forEach(x=>{x.type='button';x.style.setProperty('--bc','var(--lav)');r.appendChild(x);});u();
     t.addEventListener('click',()=>{cycleTextSize();SND.tap();u();});f.addEventListener('click',()=>{S.set.noflash=!noFlash();SND.tap();saveSettings();applyA11y();u();});
+    {const q=el('button','btn sm');q.type='button';q.style.setProperty('--bc','var(--lav)');q.textContent=saySpdTxt();q.addEventListener('click',()=>{saySpdNext();SND.tap();q.textContent=saySpdTxt();});r.appendChild(q);}
     b.appendChild(r);big('BACK','orange',()=>pmGo('main'));
   }else if(PM.page==='abandon'){
     head('ABANDON THIS RUN?');
@@ -12397,7 +12576,7 @@ function ttMusicStop(fade){const M=TT.mus;if(!M)return;TT.mus=null;clearInterval
    A Campaign save from an older build is never read, changed or removed. */
 const LC={back:false,view:(()=>{try{const v=sessionStorage.getItem('pf-lc-view');sessionStorage.removeItem('pf-lc-view');return v||'main';}catch(e){return 'main';}})(),ship:'',seed:'',ex:false,im:false,msg:'',bg:null};
 try{LC.back=sessionStorage.getItem('pf-lc-back')==='1';sessionStorage.removeItem('pf-lc-back');}catch(e){}
-const LAUNCH_BUILD='V0.3';
+const LAUNCH_BUILD='V0.4';
 const bakKey=m=>'lcars-backup-'+m;
 function backupSlot(m){try{const raw=localStorage.getItem(SLOT[m]);if(raw)localStorage.setItem(bakKey(m),raw);}catch(e){}}
 function hasBackup(m){try{return !!localStorage.getItem(bakKey(m));}catch(e){return false;}}
@@ -12571,7 +12750,7 @@ function lcSettings(main){
   let d=sec('SOUND');const a=el('div','au-p');d.appendChild(a);auPanel(a);
   d=sec('READING AND COMFORT');let r=el('div','rowbtn');
   const tog=(t,on,fn)=>{const b=plainBtn(t,'var(--blue)',()=>{fn();renderLaunch();},'sm'+(on?' on':''));r.appendChild(b);};
-  tog('TEXT SIZE: '+tsName(),false,cycleTextSize);tog('REDUCE FLASHING: '+(noFlash()?'ON':'OFF'),noFlash(),()=>{S.set.noflash=!noFlash();saveSettings();applyA11y();});d.appendChild(r);
+  tog('TEXT SIZE: '+tsName(),false,cycleTextSize);tog('REDUCE FLASHING: '+(noFlash()?'ON':'OFF'),noFlash(),()=>{S.set.noflash=!noFlash();saveSettings();applyA11y();});tog(saySpdTxt(),false,saySpdNext);d.appendChild(r);
   d=sec('TIPS');thButtons(d);
   d=sec('YOUR SAVED RUN');r=el('div','rowbtn');const S0=lcRun();
   if(S0.k==='live'||S0.k==='over')r.appendChild(plainBtn('COPY IT AS A CODE','var(--blue)',()=>{LC.ex=!LC.ex;LC.im=false;LC.msg='';renderLaunch();},'sm'));

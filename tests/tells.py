@@ -24,7 +24,7 @@ with sync_playwright() as p:
     pg = b.new_context(viewport={"width": 1280, "height": 800}, reduced_motion="reduce").new_page()
     err = []
     pg.on("pageerror", lambda e: err.append(str(e)))
-    pg.add_init_script("window.__NOLAUNCH__=1;window.__MODE__='run';window.__FRESH__=1;window.__RUNOPT__={seed:'SMOKE'};")
+    pg.add_init_script("window.__NOSAY__=1;window.__NOLAUNCH__=1;window.__MODE__='run';window.__FRESH__=1;window.__RUNOPT__={seed:'SMOKE'};")
     pg.goto("file://" + GAME)
     pg.wait_for_timeout(1500)
     for eid, iid, atk, arcs in pg.evaluate(MOVES):

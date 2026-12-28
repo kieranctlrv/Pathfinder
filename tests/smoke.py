@@ -23,7 +23,7 @@ def open_game(browser, vp, mode, errors):
     page = browser.new_page(viewport=vp)
     page.on("pageerror", lambda e: errors.append("%s: %s" % (mode, e)))
     page.add_init_script(
-        "window.__NOLAUNCH__=1;window.__MODE__=%r;window.__FRESH__=1;window.__RUNOPT__={seed:'SMOKE'};" % mode
+        "window.__NOSAY__=1;window.__NOLAUNCH__=1;window.__MODE__=%r;window.__FRESH__=1;window.__RUNOPT__={seed:'SMOKE'};" % mode
     )
     page.goto("file://" + GAME)
     page.wait_for_timeout(2000)

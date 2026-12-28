@@ -275,3 +275,10 @@ This section wins where older sections disagree (slots, Mk tiers, part levels, t
 - **Saved Runs** older than `RunMap.VERSION` 3 are refused with a sentence; crew, record and Library carry over.
 - **Tests:** `node tests/engine.js`, `python3 tests/smoke.py | shell.py quick | yard.py | fights.py | soak.py`. `node tests/balance-report.js teams|ships|worth`.
 - **Untuned:** the Torch and Wall ships win less than Standard for a near-perfect bot; the gap between weak and strong play is wider than before; upgrades have not been compared since the last rule changes.
+
+## The breathing-room build (28 December 2026, second)
+- **Dialogue box** (`src/run/ui-say.js`): arrivals, hails and Kael's calls. First press finishes the line, the next turns the page; nothing closes by itself; ship time and the fight wait. Pages are queued with `sayPages([{who,text,h,art,tone}])`. Speed: `pf-text`.
+- **Words** (`src/run/ui-lines.js`): dealt with `lnPick`, which remembers across Runs (`pf-lines`). Entries may carry `if` and read the Run through `lnCtx`.
+- **Encounters** hold their answers until the text has been read (`evReading`).
+- **Fights:** `r2Pick` only picks; `r2CommitKey` commits. Pace is `CF_PACE` calm, normal, fast (`pf-fight-pace`), and no longer speeds up with the turn count.
+- **Tests:** `python3 tests/say.py`. Other tests set `__NOSAY__` to skip reading.

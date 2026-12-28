@@ -4,8 +4,8 @@
 
    Two part lists. The old one has slots 'sec.w1' and Mk tiers; the new one (run-parts.js) has 'w1' and none. Every lookup goes
    through the helpers below, so the screen works with either. */
-const CFK={spd:'auto',ch:null,tube:{},f:null,drag:null};
-try{const s=localStorage.getItem('pf-fight-speed');if(/^(auto|1|2|4)$/.test(s||''))CFK.spd=s;}catch(e){}
+const CFK={spd:'calm',ch:null,tube:{},f:null,drag:null};
+try{const s=localStorage.getItem('pf-fight-pace');if(/^(calm|normal|fast)$/.test(s||''))CFK.spd=s;}catch(e){}
 
 /* ---- slots and parts, old list or new ---- */
 const CF_NEW=(RD.SLOTS||[]).some(s=>s.id==='w1');
@@ -112,11 +112,12 @@ function cfKoRow(host,f,v){
   if(row.childNodes.length)host.appendChild(row);
 }
 
-/* ---- the pace of a round. AUTO starts unhurried and quickens as the fight goes on; holding F is still ×4 ---- */
-function cfRate(){if(R2.cff)return 4;if(CFK.spd!=='auto')return +CFK.spd;const t=(R2.pre&&R2.pre.turn)||1;return t<=1?1:t<=3?1.25:t<=6?1.6:2;}
-function cfSpdNext(){const L=['auto','1','2','4'];CFK.spd=L[(L.indexOf(CFK.spd)+1)%4];try{localStorage.setItem('pf-fight-speed',CFK.spd);}catch(e){}r2Snd('tap');cfPaceCss();$$('.cf-spd').forEach(b=>{b.lastChild.textContent=cfSpdTxt();});}
-const cfSpdTxt=()=>CFK.spd==='auto'?'AUTO':'×'+CFK.spd;
-function cfSpdBtn(){const b=el('button','cf-spd');b.type='button';b.innerHTML='<i>E</i><span>SPEED</span><b></b>';b.lastChild.textContent=cfSpdTxt();b.title='How fast a round plays out. AUTO gets quicker as a fight goes on. Hold F for ×4';b.addEventListener('click',e=>{e.stopPropagation();cfSpdNext();});return b;}
+/* ---- the pace of a round. The same on turn 20 as on turn 1; holding F is x4 ---- */
+const CF_PACE={calm:.72,normal:1.05,fast:1.9};
+function cfRate(){return R2.cff?4:CF_PACE[CFK.spd]||.72;}
+function cfSpdNext(){const L=Object.keys(CF_PACE);CFK.spd=L[(L.indexOf(CFK.spd)+1)%3];try{localStorage.setItem('pf-fight-pace',CFK.spd);}catch(e){}r2Snd('tap');cfPaceCss();$$('.cf-spd').forEach(b=>{b.lastChild.textContent=cfSpdTxt();});}
+const cfSpdTxt=()=>CFK.spd.toUpperCase();
+function cfSpdBtn(){const b=el('button','cf-spd');b.type='button';b.innerHTML='<i>E</i><span>PACE</span><b></b>';b.lastChild.textContent=cfSpdTxt();b.title='How fast a round plays out. Hold F to hurry one along';b.addEventListener('click',e=>{e.stopPropagation();cfSpdNext();});return b;}
 const cfPaceCss=()=>document.body.style.setProperty('--cfr',String(1/cfRate()));
 
 /* ---- who hit for how much, per weapon, from a slice of the fight's log ---- */

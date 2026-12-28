@@ -123,9 +123,9 @@ def scene(f):
 def win(b):
     """five sectors to Kael, every screen looked at, tabs switched all the time"""
     p = Page(b, "SOAKWIN")
-    p.run(boost=True, tabs=True, toll="pay", stopFold=True)
+    print("    run:", p.run(boost=True, tabs=True, toll="pay", stopFold=True))
     p.end("win", "won")
-    if len(p.js("()=>JSON.parse(localStorage.getItem('pathfinder-service-record')).runs")) != 1:
+    if p.js("()=>((JSON.parse(localStorage.getItem('pathfinder-service-record'))||{}).runs||[]).length") != 1:
         p.bug("a won Run is not in the service record")
     return p
 
@@ -197,6 +197,7 @@ def encounters(b):
     """every encounter opened in the window, a different choice each time, second beats and all"""
     p = Page(b, "SOAKEV")
     r = p.do("""
+      window.__NOSAY__=1;
       const out={};let i=0;const names=Object.keys(R.officers).map(d=>d);
       for(const e of RunEvents.EVENTS){
         R.phase='choose';R.event=null;R.sector=Math.max(1,Math.min(5,e.part||e.sectors[0]));R.cur={type:e.kind==='kael'?'trace':'anomaly',kind:e.kind,card:{type:'anomaly',kind:e.kind}};

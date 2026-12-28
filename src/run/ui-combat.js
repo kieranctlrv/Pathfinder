@@ -99,7 +99,6 @@ function r2CombatFeed(host,big){
   if(!shown.length)fd.appendChild(Object.assign(el('p','cf'),{textContent:'PICK A MOVE. THE ROUND PLAYS OUT HERE.'}));
   shown.forEach((l,i)=>{const p=el('p','cf '+l.k+(i===shown.length-1&&R2.busy?' new':''));p.textContent=l.t;fd.appendChild(p);});
   if(!R2.busy&&shown.length&&CFK.sum&&CFK.sum.f===R2.R.fight){const p=el('p','cf cf-sum');p.innerHTML='<b></b><b></b>';p.children[0].textContent=CFK.sum.us;p.children[1].textContent=CFK.sum.them;fd.appendChild(p);}
-  if(R2.busy)fd.addEventListener('click',r2Skip);
   host.appendChild(fd);fd.scrollTop=fd.scrollHeight;requestAnimationFrame(()=>{fd.scrollTop=fd.scrollHeight;});
 }
 function r2CombatHome(){}   /* the Campaign's Home combat layout: a Run never opens it (layoutMode) */
@@ -226,9 +225,8 @@ function r2Stage(host,f,v,opt){
     if(fx.pips){const q=el('i','cf-pips');for(let i=0;i<3;i++)q.appendChild(el('u',i<fx.pips?'on':''));c.appendChild(q);}
     c.appendChild(Object.assign(el('b'),{textContent:fx.plate}));if(fx.sub)c.appendChild(Object.assign(el('span'),{textContent:fx.sub}));if(fx.text)c.appendChild(Object.assign(el('small'),{textContent:fx.text}));wrap.appendChild(c);}
   if(fx&&fx.ko){const c=el('div','cf-plate cf-kop');c.style.setProperty('--c','#f0506e');c.append(cfPartIcon(f,fx.ko,54));const t=el('span','cf-kot');t.append(Object.assign(el('b'),{textContent:r2U(cfSlotName(fx.ko))}),Object.assign(el('span'),{textContent:'KNOCKED OUT'}));c.appendChild(t);wrap.appendChild(c);}
-  // clicks: weapon nodes pick a weapon, arcs pick a brace, the stage skips a playing round
+  // clicks: weapon nodes pick a weapon, arcs pick a brace. A click on the stage never skips a round: only SKIP and Space do
   if(!R2.busy&&!v.over)wrap.querySelectorAll('.r2-ah').forEach(a=>a.addEventListener('click',e=>{e.stopPropagation();r2Snd('tap');r2Pick({type:'brace',arc:a.dataset.arc});}));
-  if(R2.busy)wrap.addEventListener('click',r2Skip);
   /* the ships, rings and overlays live in a 16:9 box centred in the stage, so they stay in proportion however wide or short the stage is */
   {const box=el('div','r2-box');[...wrap.childNodes].forEach(n=>{if(!(n.classList&&n.classList.contains('cf-bg')))box.appendChild(n);});wrap.appendChild(box);}
   host.appendChild(wrap);
@@ -336,11 +334,11 @@ function r2TacPanel(host,f,v){
   const fire=el('div','r2-fire');
   if(over&&!R2.busy){
     fire.innerHTML='<b class="r2-res"></b>';fire.querySelector('b').textContent=f.over==='won'?'THE FIELD IS OURS':f.over==='fled'?'WE GOT AWAY':'THE SHIP IS LOST';
-    fire.appendChild(r2Btn(f.over==='lost'?'CONTINUE':'CLAIM THE FIELD','orange',()=>r2Finish(),false,'big'));
+    fire.appendChild(r2Btn(f.over==='lost'?'CONTINUE':'CLAIM THE FIELD','orange',()=>{if(performance.now()-(CFK.end||0)>700)r2Finish();},false,'big'));
   }else if(R2.busy){
     fire.innerHTML='<b class="r2-res">THE ROUND PLAYS OUT</b>';fire.appendChild(r2Btn('SKIP · SPACE','peri',()=>r2Skip(),false,'big'));
   }else{
-    fire.appendChild(r2Btn(sel?r2Estimate(f,sel).head:'PICK A MOVE','orange',()=>r2Commit(),dis||!sel,'big'));
+    const cb=r2Btn(sel?'COMMIT':'PICK A MOVE','orange',()=>r2CommitKey(),dis||!sel,'big cf-commit'+(sel?' ready':''));if(sel){const k=el('small');k.textContent='SPACE';cb.appendChild(k);}fire.appendChild(cb);
     const e=el('div','r2-est');e.innerHTML='<small></small><b></b><em></em>';fire.appendChild(e);
   }
   host.appendChild(fire);if(!dis)cfPeek(host,f,sel);
@@ -348,7 +346,7 @@ function r2TacPanel(host,f,v){
 /* the words beside the fire button: the move that is picked, or the one the mouse is over */
 function cfPeek(host,f,s2){
   const e=$('.r2-est',host);if(!e)return;const est=s2?r2Estimate(f,s2):null,same=s2&&R2.sel&&JSON.stringify(s2)===JSON.stringify(R2.sel);
-  e.children[0].textContent=!s2?'BOTH SIDES PICK. THE FASTER SHIP GOES FIRST':same?'SPACE, OR PRESS IT AGAIN':est.head;
+  e.children[0].textContent=!s2?'BOTH SIDES PICK. THE FASTER SHIP GOES FIRST':est.head;
   e.children[1].textContent=s2?est.sub:'ONE MOVE EACH A TURN';e.children[2].textContent=s2?est.order:'';e.children[2].className=!s2||est.first?'you':'enemy';
 }
 function r2Estimate(f,s){
@@ -377,10 +375,9 @@ function r2Order(name){
   if(name==='reroute'||name==='weakpoint'){R2.pop=(R2.pop&&R2.pop.o===name)?null:{o:name};r2Snd('tap');return r2Render();}
   const r=RC.order(f,name,{});r2Snd(r.ok?'ok':'err');if(!r.ok)r2Say(r.why,true);R2.pop=null;r2Save();r2Render();
 }
-function r2Pick(sel,noCommit){
-  if(!noCommit&&!R2.busy&&R2.sel&&JSON.stringify(R2.sel)===JSON.stringify(sel))return r2Commit();
-  R2.sel=sel;r2Render();
-}
+/* picking only ever picks. The turn goes when COMMIT is pressed, or Space or Enter (playtest 2026-12-28) */
+function r2Pick(sel){R2.sel=sel;r2Render();}
+function r2CommitKey(){if(R2.busy||!R2.sel||performance.now()-(CFK.end||0)<450)return;r2Commit();}
 function r2Commit(){
   const R=R2.R,f=R.fight,s=R2.sel;if(!f||!s||R2.busy||f.over)return;
   const n0=f.log.length,v0=RC.view(f);
@@ -402,6 +399,9 @@ function r2Commit(){
   evs.forEach((e,i)=>{if(e===fe)return;const l=r2Line(e,f);if(l){l.ev=e;l.fx=X[i];if(e.t==='range'&&!l.fx)l.fx={banner:'RANGE: '+r2U(e.range),ms:650};if(e.t==='enemy'&&!e.atk&&(e.intent==='close'||e.intent==='open'))l.fx={banner:l.t,who:'enemy',ms:700};l.ms=(l.fx&&l.fx.ms)||420;lines.push(l);}});
   {const d=cfDealt(f,evs.map(e=>e.t==='back'?Object.assign({},e,{t:'hit',slot:'back'}):e)),tk=evs.reduce((a,e)=>{if(e.t==='hitTaken'){a.h+=e.hull||0;a.s+=e.screen||0;}return a;},{h:0,s:0}),w=(h,sc)=>h>0?Math.round(h)+' HULL'+(sc>0?', '+Math.round(sc)+' SCREEN':''):sc>0?Math.round(sc)+' SCREEN':'NOTHING';
     CFK.sum={f,us:'WE TOOK OFF '+w(d.hull,d.screen),them:'WE LOST '+w(tk.h,tk.s).replace('SCREEN','SHIELD')};}
+  /* room to breathe: a beat before they answer, longer on a heavy hit or a break, and a pause before the board comes back */
+  lines.forEach((l,i)=>{const e=l.ev,nx=lines[i+1];if(!e)return;const h=(e.hull||0)+(e.screen||0)*.5;if(h>=40)l.ms+=260;if(/^(screenBreak|arcBreak|offline|weakPoint|phase)$/.test(e.t))l.ms+=220;if(nx&&nx.ev&&(nx.ev.t==='enemy')!==(e.t==='enemy')&&nx.ev.t==='enemy')l.ms+=340;});
+  if(lines.length)lines[lines.length-1].ms+=420;CFK.go=performance.now();
   R2.sel=null;R2.pop=null;R2.feed=lines;R2.feedN=0;R2.busy=lines.length>0;cfPaceCss();
   R2.roundLog={turn:v0.turn,lines:lines.slice(r.free?0:1).map(l=>l.t)};
   r2Save();
@@ -418,7 +418,8 @@ function r2Feed(){
 function r2StepSnd(l){
   if(typeof auStep==='function'&&auStep(l))return;   /* ui-audio.js: a sound per weapon and per kind of hit */
   const x=l&&l.fx;if(!x)return;try{if(x.beam==='you')r2Snd(x.kin?'torp':'phaser');else if(x.beam==='foe')r2Snd(x.kin?'torp':'phaser');else if(x.hitYou)r2Snd('hullHit');}catch(e){}}
-function r2Skip(){if(!R2.busy)return;clearTimeout(R2.feedT);R2.feedN=R2.feed.length;R2.busy=false;CFK.end=performance.now();r2RoundCard();r2Render();}
+function r2Skip(e){if(!R2.busy||(e!==true&&performance.now()-(CFK.go||0)<900))return;   /* the press that committed the turn can't also skip it */
+  clearTimeout(R2.feedT);R2.feedN=R2.feed.length;R2.busy=false;CFK.end=performance.now();r2RoundCard();r2Render();}
 /* one card per round in the ship's feed, written when the round finishes playing */
 function r2RoundCard(){
   const L=R2.roundLog;if(!L)return;R2.roundLog=null;
@@ -467,10 +468,10 @@ function r2Key(e){
   if(!$('#launch').hidden)return;
   if(R2.pause){if(e.key==='Escape'||e.key==='p'||e.key==='P'){R2.pause=false;r2Render();}return;}
   if(e.key==='Escape'||e.key==='p'||e.key==='P'){if(!R2.R.over){R2.pause=true;r2Save();r2Render();}return;}
-  const R=R2.R;if(R.phase!=='fight'||!R.fight||curView!=='tactical')return;
+  const R=R2.R;if(R.phase!=='fight'||!R.fight||curView!=='tactical'||sayOn())return;
   const k=e.key.toLowerCase();if(k==='tab'||k==='shift')return;
   if(k==='e'){if(!e.repeat)cfSpdNext();return;}
-  if(R2.busy){if(k==='f'||e.repeat)return;e.preventDefault();r2Skip();if(!/^[1-4srghtyzxcvb]$/.test(k)||R.fight.over)return;}   /* a move key skips what is left of the round and picks the next move. F held plays it faster (ui-tells.js) */
+  if(R2.busy){if(k==='f'||e.repeat)return;e.preventDefault();if(k===' '||k==='enter')r2Skip();return;}   /* only Space and Enter skip. F held plays it faster (ui-tells.js) */
   const f=R.fight;if(f.over){if((k===' '||k==='enter')&&!e.repeat){e.preventDefault();if(performance.now()-(CFK.end||0)>500)r2Finish();}return;}
   if(cfPowerKey(k)){e.preventDefault();return;}
   const v=RC.view(f);
@@ -481,6 +482,7 @@ function r2Key(e){
   else if(k==='y')pick({type:'repair'});else if(k==='h')pick({type:'pass'});else if(k==='f'&&!e.repeat)pick({type:'flee'});
   else if(k==='z')r2Order('reroute');else if(k==='x')r2Order('dodge');else if(k==='c')r2Order('weakpoint');else if(k==='b')r2Order('triage');
   else if(k==='v'){const o=v.orders.find(x=>x.name==='alpha');if(o&&o.ready)r2Order('alpha');}
-  else if(k===' '||k==='enter'){if(R2.sel){e.preventDefault();r2Commit();}else if(k===' ')e.preventDefault();}
+  else if(k===' '||k==='enter'){if(R2.sel){e.preventDefault();if(!e.repeat)r2CommitKey();}else if(k===' ')e.preventDefault();}
 }
+R2.foldCard=ix=>r2FoldCard(ix);
 R2.t=Object.assign(R2.t||{},{step:n=>{clearTimeout(R2.feedT);R2.feedN=n;R2.stepT=performance.now();r2Render();},commit:()=>r2Commit(),scan:()=>r2DoScan(),finish:()=>r2Finish()});   /* test hooks (tests/fights.py) */

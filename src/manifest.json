@@ -44,6 +44,8 @@
       "src/run/ui-hold.js",
       "src/run/ui-tactical.js",
       "src/run/ui-comms.js",
+      "src/run/ui-lines.js",
+      "src/run/ui-say.js",
       "src/run/ui-events.js",
       "src/run/ui-offers.js",
       "src/run/ui-sector.js",

@@ -39,7 +39,7 @@ def open_page(b, html, size, ship, reduced=False):
     pg = c.new_page()
     pg.on("pageerror", lambda e: bad.append("script error: %s" % (e.stack or e.message)[:400]))
     pg.on("console", lambda m: m.type == "error" and "ERR_" not in m.text and bad.append("console: " + m.text[:300]))
-    pg.add_init_script("window.__NOLAUNCH__=1;window.__MODE__='run';window.__FRESH__=1;window.__RUNOPT__={seed:'YARD'};")
+    pg.add_init_script("window.__NOSAY__=1;window.__NOLAUNCH__=1;window.__MODE__='run';window.__FRESH__=1;window.__RUNOPT__={seed:'YARD'};")
     pg.goto("file://" + html)
     pg.wait_for_timeout(1200)
     pg.evaluate("s=>{__newShip(__R2.R,s);__R2.render();__R2.t.go('engineering')}", ship)

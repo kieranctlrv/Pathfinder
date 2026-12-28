@@ -78,9 +78,7 @@ const TIPS=[
   {id:'event',who:null,t:'Ship time is stopped. Each answer shows what it costs, what it pays and what could go wrong. Take as long as you want.',
     at:()=>$('#enc .choices'),when:R=>R.phase==='event'&&!$('#enc').hidden,done:R=>R.phase!=='event'},
   {id:'dock',who:'engineering',t:'A proper dock at last. Hull first, then lumite, then have them teach a part a thing or two. Past the gate the threat starts low again.',
-    at:()=>$('#enc .choices'),when:R=>R.phase==='refit'&&!$('#enc').hidden,done:R=>R.phase!=='refit'},
-  {id:'hail',side:'right',who:null,t:'Someone is calling. Answering is free, and you can let it ring if you would rather.',
-    at:()=>{const b=$$('.hail-ask').find(x=>x.offsetParent);return b||$('.hail-card.live .mini');},when:R=>!!(R.hails&&R.hails.length&&hailLive(R.hails[R.hails.length-1]))&&!HP.h&&R.phase!=='fight',done:()=>!!HP.h}
+    at:()=>$('#enc .choices'),when:R=>R.phase==='refit'&&!$('#enc').hidden,done:R=>R.phase!=='refit'}
 ];
 /* each sector's hazard is explained once, in the engine's own words */
 Object.keys(RD.HAZARDS||{}).forEach(n=>{const h=RD.HAZARDS[n];TIPS.splice(TIPS.findIndex(d=>d.id==='lumite'),0,{id:'hz-'+h.id,who:'science',t:'Something to know about this sector. '+(h.text||h.name),at:()=>$('#fd-now'),when:R=>thMap(R)&&R.sector===+n});});
@@ -169,7 +167,7 @@ function r2SettingsView(root){
   [lp,rp].forEach(p=>root.appendChild(p));root.style.gridTemplateColumns='minmax(0,1fr) minmax(0,1fr)';l.classList.add('st-b');r.classList.add('st-b');
   head(l,'SOUND');const a=el('div','au-p');l.appendChild(a);auPanel(a);l.appendChild(r2Note('Ambience is the hum of the bridge. It rises as the ship folds.'));
   head(l,'READING AND COMFORT');const w=r2Row(),t=r2Btn('','blue',()=>{cycleTextSize();u();},false,'sm'),f=r2Btn('','blue',()=>{S.set.noflash=!noFlash();saveSettings();applyA11y();u();},false,'sm'),u=()=>{t.textContent='TEXT SIZE: '+tsName();f.textContent='REDUCE FLASHING: '+(noFlash()?'ON':'OFF');f.classList.toggle('on',noFlash());};
-  u();w.appendChild(t);w.appendChild(f);l.appendChild(w);l.appendChild(r2Note('Reduce flashing also stops the screen shaking.'));
+  u();w.appendChild(t);w.appendChild(f);const sp=r2Btn(saySpdTxt(),'blue',()=>{saySpdNext();sp.textContent=saySpdTxt();},false,'sm');w.appendChild(sp);l.appendChild(w);l.appendChild(r2Note('Reduce flashing also stops the screen shaking.'));
   head(l,'TIPS');thButtons(l);
   const go1=(x,c,fn)=>{const b=r2Btn(x,c,fn,!!R.over);r.appendChild(b);return b;},page=p=>()=>{R2.pause=true;PM.page=p;r2Save();r2Render();};
   const q=lcShip(R.shipId);
@@ -199,6 +197,7 @@ function pmEl(focus){
     const r=el('div','rowbtn'),t=el('button','btn sm'),f=el('button','btn sm'),u=()=>{t.textContent='TEXT SIZE: '+tsName();f.textContent='REDUCE FLASHING: '+(noFlash()?'ON':'OFF');f.classList.toggle('on',noFlash());};
     [t,f].forEach(x=>{x.type='button';x.style.setProperty('--bc','var(--lav)');r.appendChild(x);});u();
     t.addEventListener('click',()=>{cycleTextSize();SND.tap();u();});f.addEventListener('click',()=>{S.set.noflash=!noFlash();SND.tap();saveSettings();applyA11y();u();});
+    {const q=el('button','btn sm');q.type='button';q.style.setProperty('--bc','var(--lav)');q.textContent=saySpdTxt();q.addEventListener('click',()=>{saySpdNext();SND.tap();q.textContent=saySpdTxt();});r.appendChild(q);}
     b.appendChild(r);big('BACK','orange',()=>pmGo('main'));
   }else if(PM.page==='abandon'){
     head('ABANDON THIS RUN?');

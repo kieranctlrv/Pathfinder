@@ -53,7 +53,7 @@ def boot(ctx, seed=None, fresh=True, launch=False, size=(1280, 800)):
     pg.set_viewport_size({"width": size[0], "height": size[1]})
     pg.on("pageerror", lambda e: errors.append("script error: %s" % e))
     if not launch:
-        pg.add_init_script("window.__CAPERR__=1;window.__NOLAUNCH__=1;window.__MODE__='run';window.__FRESH__=%d;window.__RUNOPT__={seed:%s};" % (fresh, json.dumps(seed)))
+        pg.add_init_script("window.__CAPERR__=1;window.__NOSAY__=1;window.__NOLAUNCH__=1;window.__MODE__='run';window.__FRESH__=%d;window.__RUNOPT__={seed:%s};" % (fresh, json.dumps(seed)))
     pg.goto(GAME)
     pg.wait_for_timeout(900)
     return pg

@@ -26,6 +26,7 @@ const EV_ART={distress:['hull',{arch:'freight',beacon:1,engines:1,boxes:[7,9,8]}
   night_shift:['rock',{seed:3,gantry:1,drill:1,domes:1,lights:1},'industrial'],cordon_town:['rock',{gantry:1,drill:0,domes:3,lights:1},'cordon'],caretaker:['station',{rings:1,spokes:6,mods:'dome',arms:0},'civil'],last_house:['rock',{seed:2,gantry:0,drill:0,domes:1,lights:1},'rock'],
   free_coffee:['station',{rings:1,spokes:4,mods:'hab',arms:2},'resort'],kiosk:['station',{rings:1,spokes:4,mods:'tank',arms:0},'industrial'],choir:['hull',{arch:'freight',engines:1,boxes:[9,9]},'thessine',1],worried_light:['array',{tiers:4,crown:8},'resort'],
   halloran:['hull',{arch:'freight',engines:2,boxes:[7,8,9,10]},'guild',1],brava:['station',{rings:1,spokes:6,mods:'hab',arms:4},'guild'],marit:['rock',{seed:7,gantry:0,drill:0,domes:3,lights:1},'agri'],vael:['station',{rings:2,spokes:6,mods:'dome',arms:2},'concord'],sorel:['array',{tiers:4,crown:7},'thessine'],torg:['hull',{arch:'wing'},'ashkar',1]};
+Object.assign(EV_ART,{patient_kettle:['hull',{arch:'freight',engines:1,boxes:[7,8,7]},'guild',1],two_calls:['hull',{arch:'patch',len:2.1,seed:12},'industrial',1],fever_ship:['hull',{arch:'ring',len:1.8,pods:2},'resort',1],who_won:['hull',{arch:'dart',len:1.2},'concord',1],livestock:['hull',{arch:'freight',engines:2,boxes:[9,9,9,9]},'agri',1]});
 const EV_WART={};
 /* worldAsset for an encounter's card (hooked from r2WorldArt), so the viewer and this window show one picture */
 function evArt(id){
@@ -52,16 +53,17 @@ function evDrawPlace(c,E,now){
 
 /* ---- typing: the full text is laid out from the start (hidden), so nothing moves while it types ---- */
 function evType(p,key,t){
-  if(EVW.key!==key){EVW.key=key;EVW.ch=0;EVW.t0=performance.now();EVW.done=REDUCED;}
+  if(EVW.key!==key){EVW.key=key;EVW.ch=0;EVW.t0=performance.now();EVW.done=REDUCED||sayQuiet();EVW.end=EVW.done?-1e4:performance.now();}
   const n=EVW.done?t.length:EVW.ch,a=el('span','rv-on'),b=el('span','rv-off');a.textContent=t.slice(0,n);b.textContent=t.slice(n);b.setAttribute('aria-hidden','true');p.textContent='';p.appendChild(a);p.appendChild(b);p._t=t;
 }
-function evFinish(){if(EVW.done)return false;EVW.done=true;const p=$('#enc .rv-text');if(p)evType(p,EVW.key,p._t);return true;}
+function evFinish(){if(EVW.done)return false;EVW.done=true;EVW.end=performance.now();const p=$('#enc .rv-text');if(p)evType(p,EVW.key,p._t);return true;}
 function evFrame(){
   const win=$('#enc .rv'),R=R2.R;if(!win||!R||!R.event){EVW.raf=0;return;}
-  EVW.raf=requestAnimationFrame(evFrame);const now=performance.now(),E=R.event,p=$('.rv-text',win);
-  if(p&&!EVW.done&&!HP.h){const n=Math.min(p._t.length,Math.floor((now-EVW.t0)*.075));
+  EVW.raf=requestAnimationFrame(evFrame);const now=performance.now(),E=R.event,p=$('.rv-text',win),held=sayOn()||R2.pause;if(held&&!EVW.done)EVW.t0=now-EVW.ch/.055;
+  {const w=held||!EVW.done||now-(EVW.end||0)<350;if(win.classList.contains('reading')!==w)win.classList.toggle('reading',w);}
+  if(p&&!EVW.done&&!held){const n=Math.min(p._t.length,Math.floor((now-EVW.t0)*.055*SAY_CPS[SAY_SPD]/46));
     if(n>EVW.ch){const h=evHail(E);if(h&&!E.done&&Math.floor(n/4)>Math.floor(EVW.ch/4))hbBlip(h,p._t[n-1],n,p._t.length,true);EVW.ch=n;p.firstChild.textContent=p._t.slice(0,n);p.lastChild.textContent=p._t.slice(n);}
-    if(n>=p._t.length)EVW.done=true;}
+    if(n>=p._t.length){EVW.done=true;EVW.end=now;}}
   const c=$('.rv-cv',win);if(c&&c.offsetParent!==null){const h=evHail(E);try{if(h)hsDraw(c,h,now,!EVW.done&&!E.done);else evDrawPlace(c,E,now);}catch(_){}}
 }
 
@@ -99,8 +101,9 @@ function evWindow(pn,tr,ch,h3){
   say.addEventListener('click',()=>evFinish());
   if(!EVW.raf)EVW.raf=requestAnimationFrame(evFrame);
 }
+const evReading=()=>!EVW.done||performance.now()-(EVW.end||0)<350;
 function evPick(ix){
-  const R=R2.R,E=R.event;if(!E||E.done)return;const was=R.fight,r=RM.eventChoice(R,ix);
+  const R=R2.R,E=R.event;if(!E||E.done||sayOn())return;if(evReading()){evFinish();return;}const was=R.fight,r=RM.eventChoice(R,ix);
   if(!r.ok){r2Do(r);return;}
   if(E.toll){r2Snd(E.choices[ix].fight?'err':'tap');evKeep(R);R2.encHide=false;r2Do(r);return;}   /* a corsair's toll settles at once: paid and past, or a fight */
   r2Snd('tap');
@@ -113,7 +116,7 @@ function evPick(ix){
   }
   evKeep(R);r2Save();r2Render();
 }
-function evNext(){const R=R2.R,r=RM.eventNext(R);R2.encHide=false;r2Do(r);}
+function evNext(){if(sayOn())return;if(evReading()){evFinish();return;}const R=R2.R,r=RM.eventNext(R);R2.encHide=false;r2Do(r);}
 /* an officer's word on what you chose: the line written for it, or one from the bank for that kind of choice; not every time */
 function evReact(E,D){
   const mk=(d,t)=>{const o=r2Officer(d);return o&&o.alive&&t?{d,nm:o.tag,t:evFill(t)}:null;};
@@ -127,13 +130,13 @@ function evReact(E,D){
 window.addEventListener('keydown',e=>{
   const R=R2.R,enc=$('#enc');if(!R||!R2.live||R2.pause||HP.h||R.phase!=='event'||!R.event||!enc||enc.hidden||!$('.rv',enc)||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
   if(/^[1-4]$/.test(e.key)&&!R.event.done){const b=$$('.rv-ch',enc)[+e.key-1];if(b){e.preventDefault();e.stopPropagation();b.click();}}
-  else if((e.key==='Enter'||e.key===' ')&&!(e.target&&e.target.classList&&e.target.classList.contains('btn'))){e.preventDefault();e.stopPropagation();if(evFinish())return;const g=$('.rv-go',enc);if(g)g.click();}
+  else if((e.key==='Enter'||e.key===' ')&&!(e.target&&e.target.classList&&e.target.classList.contains('btn'))){e.preventDefault();e.stopPropagation();if(evFinish()||evReading())return;const g=$('.rv-go',enc);if(g)g.click();}
 },true);
 
 /* ---- Kael on the open channel: once as you enter a sector, and at each phase of the last fight ---- */
 function evKaelHail(R,lines,key){
-  const h={kind:'kael',species:'human',seed:3,who:'WARDEN IDRIS KAEL',lines,ask:false,id:(R.hailN=(R.hailN||0)+1),key,sector:R.sector,passage:R.passage,m:R.shipMin||0,ans:false,tx:true};
-  R.hails=(R.hails||[]).concat([h]).slice(-40);r2Vox({k:'hail',hid:h.id,t:'INCOMING HAIL',who:h.who});hbChirp();
+  const h={kind:'kael',species:'human',seed:3,who:'WARDEN IDRIS KAEL',lines,ask:false,id:(R.hailN=(R.hailN||0)+1),key,sector:R.sector,passage:R.passage,m:R.shipMin||0,ans:!sayQuiet(),tx:true};
+  R.hails=(R.hails||[]).concat([h]).slice(-40);r2Vox({k:'hail',hid:h.id,t:'INCOMING HAIL',who:h.who});hbChirp();sayPages(h.lines.map(t=>({who:h.who,text:t,h})));
 }
 function evKaelEnter(R){const L=REV.KAEL_TX[R.sector];if(!L||R.flags['kaelTx'+R.sector])return;R.flags['kaelTx'+R.sector]=1;evKaelHail(R,L[hashStr(R.seed+':tx'+R.sector)%L.length].slice(),'tx'+R.sector);}
 function evKaelPhase(R){const f=R.fight,p=f&&f.enemyId==='kael'&&f.enemy&&f.enemy.phase;if(!(p>1)||R.flags['kaelPh'+p]||!REV.KAEL_PHASE[p])return;R.flags['kaelPh'+p]=1;const L=REV.KAEL_PHASE[p];evKaelHail(R,[L[hashStr(R.seed+':ph'+p)%L.length]],'ph'+p);}

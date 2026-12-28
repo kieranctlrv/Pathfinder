@@ -4,7 +4,7 @@
    A Campaign save from an older build is never read, changed or removed. */
 const LC={back:false,view:(()=>{try{const v=sessionStorage.getItem('pf-lc-view');sessionStorage.removeItem('pf-lc-view');return v||'main';}catch(e){return 'main';}})(),ship:'',seed:'',ex:false,im:false,msg:'',bg:null};
 try{LC.back=sessionStorage.getItem('pf-lc-back')==='1';sessionStorage.removeItem('pf-lc-back');}catch(e){}
-const LAUNCH_BUILD='V0.3';
+const LAUNCH_BUILD='V0.4';
 const bakKey=m=>'lcars-backup-'+m;
 function backupSlot(m){try{const raw=localStorage.getItem(SLOT[m]);if(raw)localStorage.setItem(bakKey(m),raw);}catch(e){}}
 function hasBackup(m){try{return !!localStorage.getItem(bakKey(m));}catch(e){return false;}}
@@ -178,7 +178,7 @@ function lcSettings(main){
   let d=sec('SOUND');const a=el('div','au-p');d.appendChild(a);auPanel(a);
   d=sec('READING AND COMFORT');let r=el('div','rowbtn');
   const tog=(t,on,fn)=>{const b=plainBtn(t,'var(--blue)',()=>{fn();renderLaunch();},'sm'+(on?' on':''));r.appendChild(b);};
-  tog('TEXT SIZE: '+tsName(),false,cycleTextSize);tog('REDUCE FLASHING: '+(noFlash()?'ON':'OFF'),noFlash(),()=>{S.set.noflash=!noFlash();saveSettings();applyA11y();});d.appendChild(r);
+  tog('TEXT SIZE: '+tsName(),false,cycleTextSize);tog('REDUCE FLASHING: '+(noFlash()?'ON':'OFF'),noFlash(),()=>{S.set.noflash=!noFlash();saveSettings();applyA11y();});tog(saySpdTxt(),false,saySpdNext);d.appendChild(r);
   d=sec('TIPS');thButtons(d);
   d=sec('YOUR SAVED RUN');r=el('div','rowbtn');const S0=lcRun();
   if(S0.k==='live'||S0.k==='over')r.appendChild(plainBtn('COPY IT AS A CODE','var(--blue)',()=>{LC.ex=!LC.ex;LC.im=false;LC.msg='';renderLaunch();},'sm'));

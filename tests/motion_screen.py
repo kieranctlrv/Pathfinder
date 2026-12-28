@@ -9,7 +9,7 @@ frames=[];tagbox={'tag':''}
 with sync_playwright() as p:
   b=p.chromium.launch();pg=b.new_page(viewport={'width':1600,'height':900});err=[]
   pg.on('pageerror',lambda x:err.append(str(x)))
-  pg.add_init_script("window.__NOLAUNCH__=1;window.__MODE__='run';window.__FRESH__=1;window.__RUNOPT__={seed:'SMOKE'};window.__R2K=3;")
+  pg.add_init_script("window.__NOSAY__=1;window.__NOLAUNCH__=1;window.__MODE__='run';window.__FRESH__=1;window.__RUNOPT__={seed:'SMOKE'};window.__R2K=3;")
   pg.goto('file://'+os.path.abspath('dist/index.html'));pg.wait_for_timeout(1500)
   cdp=pg.context.new_cdp_session(pg)
   def on(f):

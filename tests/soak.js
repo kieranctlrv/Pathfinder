@@ -21,7 +21,7 @@ function tap(e, name) {
   if (!t) { bug('off screen: ' + (name || say(e)).slice(0, 40), Math.round(x) + ',' + Math.round(y)); return false; }
   if (t !== e && !e.contains(t)) {
     if (t.closest('.arrive')) { t.closest('.arrive').click(); }                                   /* the arrival card goes when clicked */
-    else if (t.closest('.cf-cut')) return false;                                                  /* the caught-on-the-way moment: any key or click skips it */
+    else if (t.closest('.cf-cut,.say')) return false;                                                  /* the caught-on-the-way moment: any key or click skips it */
     else if (t.closest('.th')) { $('.th-ok').click(); saw('tip over a button'); }
     else { bug('covered: ' + (name || say(e)).slice(0, 40), 'by ' + (t.id || t.className.baseVal || t.className || t.tagName)); return false; }
   }
@@ -70,6 +70,9 @@ const pickCard = o => {
 };
 async function step(o) {
   const r = R();
+  /* read what is said, the way a player does: Space finishes a line and turns the page */
+  if ($('#say') && !$('#say').hidden) { saw('hail answered'); if (K.n % 5 === 0) K.look('dialogue'); key(' '); await nap(300); return; }
+  if ($('#cf-cut')) { key(' '); await nap(350); return; }
   if (o.boost && !r.over) { const sh = r.ship; sh.hull = sh.hullMax; sh.lumite = Math.max(sh.lumite, 8); if (r.fight && !r.fight.sk) { r.fight.sk = 1; if (r.fight.enemyId !== 'kael' && !o.slow) r.fight.enemy.hull = Math.ceil(r.fight.enemy.hull * .5); Object.keys(r.ship.offline).forEach(k => /^sec\.w/.test(k) && delete r.ship.offline[k]); r.fight.ship.drill = Object.assign({}, r.fight.ship.drill, { accuracy: 40 }); } }
   if (o.reckless && r.fight && !r.fight.sk) { r.fight.sk = 1; r.fight.ship.hull = Math.min(r.fight.ship.hull, 30); }
   const hl = vis($('#enc')) ? $('#enc .hail-ask') : $('.hail-ask') || $('.hail-card.live .mini'); if (hl && vis(hl) && !hl.disabled && !$('.hail-ov') && (K.n % 3 || r.phase === 'choose')) { if (tap(hl, 'hail')) { saw('hail answered'); K.look('hail'); if (o.tabs) { tab('comms'); await nap(200); K.look('hail on comms'); saw('tab switched during a hail'); } await nap(120); for (let i = 0; i < 12 && $('.hail-ov') && $('.hail-ov').isConnected; i++) { key(' '); await nap(30); } if (r.phase === 'fight') tab('tactical'); else tab('home'); return 60; } }
@@ -121,7 +124,7 @@ async function step(o) {
     if (f.turn === 1 || v.enemy.cloaked && !v.enemy.scanned) { key('s'); key(' '); return 30; }
     if (it && it.heavy && it.arc) { key('g'); key(' '); saw('braced a blow'); return 30; }
     if (f.turn === 3) { key(v.range === 'close' ? 't' : 'r'); key(' '); return 30; }
-    if (w.length) { const q = w[f.turn % w.length], ix = v.weapons.indexOf(q.x); key(String(ix + 1)); if (!__R2.sel) bug('a ready weapon cannot be picked by its key', ix + 1); key(' '); return 30; }
+    if (w.length) { const q = w[f.turn % w.length], ix = v.weapons.indexOf(q.x); key(String(ix + 1)); if (!__R2.sel && !(window.__SAYT && __SAYT.queue().length)) bug('a ready weapon cannot be picked by its key', ix + 1); key(' '); return 30; }
     key('h'); key(' '); return 30;
   }
   if (r.phase === 'offers' || r.phase === 'event' || r.phase === 'refit') {
@@ -156,8 +159,8 @@ K.run = async (o) => {
   while (true) {
     const r = R(); if (r.over) return 'over'; if (until && until(r, P)) return 'until'; if (Date.now() - t0 > (o.ms || 1e9) * (window.__SPD || 1)) return 'time';
     let w = 50; try { w = await step(o); } catch (e) { bug('the player tripped: ' + e.message, e.stack); }
-    const s = [r.phase, r.sector, r.passage, r.stats.scans, r.fight && r.fight.log.length, r.event && (r.event.id + !!r.event.done + r.event.stage), S().engaged && S().distLeft, S().homeSel, r.offers && JSON.stringify(r.offers).length, S().warpEff, r.ship.salvage, r.ship.hold.length, !!$('.hail-ov'), r.over].join('|');
-    if (s === sig) { if (++same > 60) { bug('stuck', s + ' | on ' + on() + ' | buttons: ' + $$('button').filter(b => vis(b) && !b.disabled).map(say).join(' / ').slice(0, 200)); return 'stuck'; } } else { sig = s; same = 0; }
+    const s = [r.phase, r.sector, r.passage, r.stats.scans, r.fight && r.fight.log.length, r.event && (r.event.id + !!r.event.done + r.event.stage), S().engaged && S().distLeft, __R2.feedN, window.__SAYT && __SAYT.queue().length, S().homeSel, r.offers && JSON.stringify(r.offers).length, S().warpEff, r.ship.salvage, r.ship.hold.length, !!$('.hail-ov'), r.over].join('|');
+    if (s === sig) { if (++same > 240) { bug('stuck', s + ' | on ' + on() + ' | buttons: ' + $$('button').filter(b => vis(b) && !b.disabled).map(say).join(' / ').slice(-420) + ' | say ' + JSON.stringify([window.__SAYT && __SAYT.queue(), !!$('#say'), !!$('#cf-cut'), __R2.busy, __R2.sel, __R2.pause, S().engaged, __R2.feedN, (__R2.feed||[]).length])); return 'stuck'; } } else { sig = s; same = 0; }
     await nap(w);
   }
 };

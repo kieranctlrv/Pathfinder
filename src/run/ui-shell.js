@@ -201,7 +201,7 @@ function r2Start(o){
   clearInterval(R2.travelT);R2.lastT=performance.now();R2.travelT=setInterval(()=>{const n=performance.now(),dt=Math.min(.5,(n-R2.lastT)/1000);R2.lastT=n;try{r2Travel(dt);}catch(e){}},100);
   clearInterval(R2.clock);
   R2.clock=setInterval(()=>{
-    if(!R2.live||R2.pause||document.hidden||!R2.R||R2.R.over||SEC.el)return;
+    if(!R2.live||R2.pause||document.hidden||!R2.R||R2.R.over||SEC.el||sayOn())return;
     R2.R.secs++;
     if(R2.R.phase==='choose'&&!S.engaged)RM.passTime(R2.R,.25,true);
     r2Watch();
@@ -515,6 +515,7 @@ function r2PlanExtras(c,ix,w){
 }
 /* the arrival card: the whole screen dims and a big word blinks twice, then the next screen is already there */
 function r2ArriveCard(word,sub,tone){
+  if(!sayQuiet())return;   /* the dialogue box announces an arrival now, and waits to be read (ui-say.js) */
   /* playtest: not full screen; a green flash with the words inside the map and viewer square (Home, or Helm's map), else in the top strip */
   /* on the viewer, let the drop out of the fold play first */
   if(!r2ArriveCard.now&&!REDUCED&&tone!=='red'){const hs=['#hstars','#view #stars'].map(q=>$(q)).find(c=>c&&!c.hidden&&c.offsetParent);if(hs){setTimeout(()=>{r2ArriveCard.now=1;try{r2ArriveCard(word,sub,tone);}finally{r2ArriveCard.now=0;}},350);return;}}
@@ -664,7 +665,7 @@ function r2Travel(dt){
   try{auTick();}catch(e){}   /* music, the drive, and sounds for what changed (ui-audio.js) */
   try{AMB.sync();}catch(e){} /* the drive hum follows fold speed (the Campaign does this in its sim tick, which is off in a Run) */
   if(R.phase!=='choose'||R.over){S.engaged=false;if(S.warpEff>0){S.warpEff=Math.max(0,S.warpEff-dt*4);refreshHome();}return;}   /* the drive spins down instead of cutting out */
-  if(R2.pause||document.hidden)return;
+  if(R2.pause||document.hidden||sayOn())return;
   if(R2.ff&&S.engaged)dt*=4;   /* hold F (or the button) to fast-forward a transit */
   { const mw=Math.floor(maxWarp()*10)/10; if(S.warpSet>mw+.05){S.warpSet=mw;r2Say('FOLD LIMITED TO '+fmt(mw)+' BY PROPULSION POWER');} } /* fold follows propulsion power at once */
   const act=true;
@@ -787,17 +788,18 @@ function r2HomeStage(){
   st.innerHTML='';r2Stage(st,f,v,{home:true});
   return true;
 }
-/* the dock in a fight: weapons fire on one tap, brace, scan, and the full screen */
+/* the dock in a fight: pick a weapon, brace, scan, and the full screen */
 function r2FightDock(host){
   const f=R2.R.fight,v=RC.view(f),dis=R2.busy||!!f.over,E=v.enemy,arc=(E.intent&&E.intent.arc)||'fore';
-  const key=['F',f.turn,R2.busy,f.over,v.weapons.map(w=>w.slot+w.ready).join(','),arc].join('|');if(host.dataset.k===key)return;host.dataset.k=key;
+  const key=['F',f.turn,R2.busy,f.over,v.weapons.map(w=>w.slot+w.ready).join(','),arc,JSON.stringify(R2.sel||0)].join('|');if(host.dataset.k===key)return;host.dataset.k=key;
   host.innerHTML='';
-  const go1=s=>{if(R2.busy||f.over)return;R2.sel=s;SND.tap();r2Commit();};
-  if(f.over){const b=el('button','btn');b.textContent=f.over==='lost'?'CONTINUE':'CLAIM THE FIELD';b.style.setProperty('--bc','var(--orange)');b.addEventListener('click',()=>{if(!R2.busy)r2Finish();});host.appendChild(b);return;}
+  const go1=s=>{if(R2.busy||f.over)return;SND.tap();r2Pick(s);},isOn=s=>JSON.stringify(R2.sel)===JSON.stringify(s);
+  if(f.over){const b=el('button','btn');b.textContent=f.over==='lost'?'CONTINUE':'CLAIM THE FIELD';b.style.setProperty('--bc','var(--orange)');b.addEventListener('click',()=>{if(!R2.busy&&performance.now()-(CFK.end||0)>700)r2Finish();});host.appendChild(b);return;}
   const g=el('div','fd-fight');
-  v.weapons.forEach((w,i)=>{const b=el('button','btn sm');b.textContent=(i+1)+' · FIRE '+r2WShort(f,w.slot);b.style.setProperty('--bc','var(--'+(RC.wstat(f,w.slot,'w.kinetic',0)?'salmon':'orange')+')');b.disabled=dis||!w.ready;b.addEventListener('click',()=>go1({type:'fire',slot:w.slot}));g.appendChild(b);});
-  [['BRACE '+r2U(arc),{type:'brace',arc},'lav'],['SCAN THEM',{type:'scan'},'blue']].forEach(([t,s2,c])=>{const b=el('button','btn sm');b.textContent=t;b.style.setProperty('--bc','var(--'+c+')');b.disabled=dis;b.addEventListener('click',()=>go1(s2));g.appendChild(b);});
+  v.weapons.forEach((w,i)=>{const b=el('button','btn sm');b.textContent=(i+1)+' · FIRE '+r2WShort(f,w.slot);b.style.setProperty('--bc','var(--'+(RC.wstat(f,w.slot,'w.kinetic',0)?'salmon':'orange')+')');b.disabled=dis||!w.ready;b.classList.toggle('on',isOn({type:'fire',slot:w.slot}));b.addEventListener('click',()=>go1({type:'fire',slot:w.slot}));g.appendChild(b);});
+  [['BRACE '+r2U(arc),{type:'brace',arc},'lav'],['SCAN THEM',{type:'scan'},'blue']].forEach(([t,s2,c])=>{const b=el('button','btn sm');b.textContent=t;b.style.setProperty('--bc','var(--'+c+')');b.disabled=dis;b.classList.toggle('on',isOn(s2));b.addEventListener('click',()=>go1(s2));g.appendChild(b);});
   host.appendChild(g);
+  {const b=el('button','btn');b.textContent=R2.sel?'COMMIT':'PICK A MOVE';b.style.setProperty('--bc','var(--orange)');b.disabled=dis||!R2.sel;b.addEventListener('click',()=>r2CommitKey());host.appendChild(b);}
   const t=el('button','btn');t.textContent='OPEN TACTICAL';t.style.setProperty('--bc','var(--salmon)');t.addEventListener('click',()=>{SND.tap();go('tactical');});host.appendChild(t);
 }
 

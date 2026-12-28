@@ -558,3 +558,22 @@ body.r2feed .ambient{height:calc(138px*var(--ts,1))}
 .rv .choices .btn.rv-ch.lock{opacity:1;background:#20243a;color:#8b93ad;box-shadow:inset 6px 0 0 #4a5170}
 .rv .rv-ch.lock .rv-n{color:#8b93ad}.rv .rv-ch.lock .rv-tag:not(.lock){opacity:.55}
 @media (max-width:760px){.rv-top{grid-template-columns:1fr}.rv-pic{min-height:140px}}
+
+/* ==== the dialogue box (ui-say.js) ==== */
+.say{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;padding:0 16px clamp(14px,4vh,44px);background:rgba(8,10,20,.58);cursor:default}
+.say[hidden]{display:none}
+.say-box{position:relative;box-sizing:border-box;width:min(1040px,100%);display:grid;grid-template-columns:clamp(150px,20vw,232px) minmax(0,1fr);background:#141a33;box-shadow:0 0 0 4px #0b0d18,0 0 0 8px var(--sc),0 0 0 12px #0b0d18,0 14px 0 8px rgba(0,0,0,.45);cursor:pointer;animation:sayIn .22s steps(4)}
+.say-pic{position:relative;min-height:clamp(140px,22vh,176px);background:#07080f;border-right:4px solid var(--sc)}.say-pic canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.say-tx{display:flex;flex-direction:column;padding:14px 22px 10px;min-width:0}
+.say-tx b{font-family:var(--fonth);font-weight:400;font-size:calc(15px*var(--ts,1));color:var(--sc);letter-spacing:.02em;margin-bottom:8px}.say.plain .say-tx b{display:none}
+.say-tx p{flex:1;margin:0;font-size:calc(clamp(25px,2.1vw,31px)*var(--ts,1));line-height:1.18;color:var(--chalk);text-transform:none}.say.plain .say-tx p{color:#c9d6e8}.say-tx p .off{visibility:hidden}
+.say-tx small{display:flex;justify-content:flex-end;align-items:center;gap:12px;min-height:22px;font-size:calc(16px*var(--ts,1));color:#7f93b2;visibility:hidden}.say.full .say-tx small{visibility:visible}
+.say-tx small i{width:0;height:0;border:9px solid transparent;border-top-color:var(--sc);border-bottom:0;animation:sayNext .7s steps(2) infinite}
+.say-skip{position:absolute;right:0;top:-46px;border:0;background:#0b0d18;color:#94b0c2;font:inherit;font-size:calc(16px*var(--ts,1));padding:3px 12px 5px;cursor:pointer}.say-skip:hover{color:#fff}
+.say-box.nudge{animation:sayNudge .22s steps(4)}
+.rv.reading .rv-ch,.rv.reading .rv-go{opacity:.32;cursor:default}
+.cf-commit{display:flex!important;align-items:center;justify-content:center;gap:12px}.cf-commit small{font-family:var(--font);font-size:calc(15px*var(--ts,1));opacity:.7}.cf-commit.ready{animation:sayReady 1.1s steps(2) infinite}
+#home .fd-fight .btn.on{outline:3px solid var(--chalk);outline-offset:-3px}
+@keyframes sayIn{from{transform:translateY(26px);opacity:0}}@keyframes sayNext{50%{transform:translateY(5px)}}@keyframes sayNudge{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}@keyframes sayReady{50%{box-shadow:inset 0 0 0 4px var(--chalk),inset -4px -8px 0 rgba(0,0,0,.25)}}
+@media (max-width:700px){.say-box{grid-template-columns:96px minmax(0,1fr)}.say-tx{padding:10px 12px 8px}}
+@media (prefers-reduced-motion:reduce){.say-box,.say-tx small i,.cf-commit.ready{animation:none}}

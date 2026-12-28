@@ -62,7 +62,7 @@ def main():
         def shot(pg, name):
             pg.screenshot(path=os.path.join(SHOTS, "shell_%s_%d.png" % (name, pg.viewport_size["width"])))
 
-        run = "window.__NOLAUNCH__=1;window.__MODE__='run';window.__FRESH__=1;window.__RUNOPT__={seed:'%s'};"
+        run = "window.__NOSAY__=1;window.__NOLAUNCH__=1;window.__MODE__='run';window.__FRESH__=1;window.__RUNOPT__={seed:'%s'};"
         au = lambda pg: pg.evaluate("()=>__R2.t.audio.state()")
 
         # saves from other builds: an old Campaign save and an old Run must not break anything, and the Campaign one must not change

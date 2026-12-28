@@ -2,7 +2,7 @@
    An intercept used to look like the wrong fight loading (playtest 2026-12-27, 1b). Now the fold really starts, and a fifth of the way
    along the Rearguard pulls the ship out of it: the fold is cut off, who caught us, that the place we were going is still ahead, then
    the fight. When it is over, a card on Bridge shows the same line mended, and one press carries the trip on from where it was cut.
-   Kael and the guardians get an entrance through the same window. Any key, click or tap skips; after the first time it is short.
+   Kael and the guardians get an entrance through the same window. It waits for Space, Enter or its button; after the first time it plays quicker.
    Nothing here changes a rule: the engine's fold still costs and takes exactly what it did. */
 const CUT={el:null,raf:0,t0:0,o:null,cv:null};
 const CUT_AT=.2;   /* how far along the fold they catch us */
@@ -19,17 +19,23 @@ function cutRoute(d,done,mended){
 }
 function cutHost(){const p=$('#view .r2-stage');return p?p.closest('.panel'):null;}
 
-/* o: {kind:'cut'|'kael'|'guardian', foe, name, lines, dest, done, ms} */
+/* o: {kind:'cut'|'kael'|'guardian', foe, name, lines, dest, done} */
 function cutPlay(o){
-  cutEnd(true);const n=cutSeen(o.kind),short=n>0;o.short=short;o.ms=o.kind==='cut'?(short?2100:6400):o.kind==='kael'?(short?2300:5200):(short?1300:2600);if(window.__FASTFEED__)return;
+  cutEnd(true);const n=cutSeen(o.kind),short=n>0;o.short=short;if(window.__FASTFEED__)return;
   const e=el('div','cf-cut '+o.kind+(short?' short':''));e.id='cf-cut';e.setAttribute('role','status');
   e.innerHTML='<canvas width="320" height="150" aria-hidden="true"></canvas><div class="cf-cw"><small></small><h2></h2><p></p></div>';
   $('.cf-cw small',e).textContent=o.over||'';$('.cf-cw h2',e).textContent=o.title;$('.cf-cw p',e).textContent=o.text||'';
   if(o.dest)e.appendChild(cutRoute(o.dest,o.done||0,false));
-  const b=el('button','cf-skip');b.type='button';b.textContent='SPACE: TO BATTLE';e.appendChild(b);
-  e.addEventListener('click',ev=>{ev.stopPropagation();cutEnd();});
+  const b=el('button','cf-skip');b.type='button';b.textContent='TO BATTLE · SPACE';e.appendChild(b);
+  e.addEventListener('click',ev=>{ev.stopPropagation();if(ev.target.closest('.cf-skip'))cutPress();});
   document.body.appendChild(e);document.body.classList.add('cf-cutting');Object.assign(CUT,{el:e,t0:performance.now(),o,cv:$('canvas',e),stars:null,hit:0});
   if(o.kind==='cut')r2Snd('foldOut');cutFrame();
+}
+/* the first press shows all of it, the next goes on. It never closes by itself, and only the button or Space and Enter count */
+function cutPress(){
+  const o=CUT.o,t=performance.now()-CUT.t0,all=o.short?700:3100;if(!CUT.el||t<600)return;
+  if(t<all&&o.kind==='cut'&&!o.pressed){o.pressed=1;CUT.t0=performance.now()-all;o.at=performance.now();return;}
+  if(o.at&&performance.now()-o.at<300)return;r2Snd('tap');cutEnd();
 }
 function cutEnd(now){
   const e=CUT.el;if(!e)return;CUT.el=null;cancelAnimationFrame(CUT.raf);document.body.classList.remove('cf-cutting');
@@ -39,7 +45,7 @@ function cutFrame(){
   const e=CUT.el;if(!e)return;const host=cutHost();if(!host||curView!=='tactical'||!R2.R||R2.R.phase!=='fight'){cutEnd(true);return;}
   CUT.raf=requestAnimationFrame(cutFrame);
   const b=host.getBoundingClientRect(),k=[b.left,b.top,b.width,b.height].map(Math.round).join();if(CUT.k!==k||!e.style.width){CUT.k=k;Object.assign(e.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px'});}
-  const t=(performance.now()-CUT.t0)/1000;if(R2.pause)CUT.t0+=16;else if(t*1000>CUT.o.ms){cutEnd();return;}
+  const t=(performance.now()-CUT.t0)/1000;if(R2.pause)CUT.t0+=16;
   e.classList.toggle('s1',t>(CUT.o.short?.25:1.25));e.classList.toggle('s2',t>(CUT.o.short?.5:2.9));
   try{mdPump(10);cutDraw(CUT.cv.getContext('2d'),t);}catch(err){}
 }
@@ -64,8 +70,8 @@ function cutDraw(x,t){
     const c=o.kind==='kael'?'#ffcd75':'#f0506e';x.fillStyle='#05060c';x.fillRect(0,0,W,9);x.fillRect(0,H-9,W,9);x.fillStyle=c;x.fillRect(0,9,Math.round(W*q),2);x.fillRect(W-Math.round(W*q),H-11,Math.round(W*q),2);
   }
 }
-/* any key goes on: but not the key that brought us here, and never by accident in the first quarter second */
-window.addEventListener('keydown',e=>{if(!CUT.el||e.ctrlKey||e.metaKey||e.altKey||/^(Tab|Shift|Escape|p|P)$/.test(e.key))return;e.preventDefault();e.stopPropagation();if(!e.repeat&&performance.now()-CUT.t0>250){r2Snd('tap');cutEnd();}},true);
+/* Space and Enter go on; no other key does anything */
+window.addEventListener('keydown',e=>{if(!CUT.el||e.ctrlKey||e.metaKey||e.altKey||/^(Tab|Shift|Escape|p|P)$/.test(e.key))return;e.preventDefault();e.stopPropagation();if(!e.repeat&&(e.key===' '||e.key==='Enter'))cutPress();},true);
 
 /* an intercept: called by r2MeetIntercept once the fight is on Tactical */
 function cutIntercept(idx,foe,name,resume){
