@@ -314,7 +314,7 @@ function tlEdge(x,s,w0,now){
 function tlIconEl(k){const c=el('canvas','tl-ic');c.width=c.height=9;c.setAttribute('aria-hidden','true');tlIcon(c.getContext('2d'),k,0,0,(TL_KIND[k]||TL_KIND.unknown).col);return c;}
 function tlTag(box,ep,id){
   const sc=TL.sc;if(!sc||!sc.tell||sc.busy||sc.v.over)return;const T=sc.tell,g=el('div','tl-tag'+(T.arc?' read':'')+(T.hit?' hit':''));g.appendChild(tlIconEl(T.k));const s=el('span');s.textContent=T.s+(T.arc?' · '+r2U(T.arc):T.hit&&!T.read?' · ?':'');g.appendChild(s);
-  const y=ep[1]/CF_U+tlW(id)*.35+1;g.style.top=(y/CF_H*100).toFixed(2)+'%';box.appendChild(g);
+  const y=ep[1]/CF_U+tlW(id)*.35+1;g.style.top=Math.min(y/CF_H*100,54).toFixed(2)+'%';box.appendChild(g);
 }
 function tlReadout(host,f,v,D,opt){
   const E=v.enemy,def=RD.ENEMIES[f.enemyId]||{},home=!!(opt&&opt.home),sc=TL.sc,T=sc?sc.tell:null,n=el('div','tl-es'+(home?' home':''));

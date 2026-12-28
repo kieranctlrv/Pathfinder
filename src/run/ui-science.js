@@ -84,7 +84,7 @@ function r2SciDraw(dt){
   const cardDot=(ix,yy,al)=>{const cc=R.cards[ix],v=scCardDir(R,cc);if(!v)return null;const X=Math.round(bx(scBrg(R,v)));
     if(cc.p&&!cc.id){for(let i=0;i<10;i++){x.fillStyle='rgba(154,166,204,'+((.25+Math.random()*.45)*al).toFixed(2)+')';x.fillRect(X+Math.round((Math.random()-.5)*7),yy+Math.round((Math.random()-.5)*(rowH-3)),1,1);}}
     else if(cc.type==='contact'||cc.type==='guardian'){x.fillStyle='rgba(239,125,87,'+al+')';x.fillRect(X-1,yy-2,3,5);x.fillRect(X-2,yy-1,5,3);}
-    else saIcon(x,SCA_ICON[cc.type]||SCA_ICON.wreck,X,yy,'rgba('+saRGB(SP_TCOL[cc.type]||'orange').join(',')+','+al+')','rgba(255,255,255,'+al+')');
+    else saIcon(x,spIcon(cc),X,yy,'rgba('+saRGBspCol(cc).join(',')+','+al+')','rgba(255,255,255,'+al+')');
     return X;};
   SCB.lab=[];
   rows.slice(0,8).forEach((r,j)=>{
@@ -106,7 +106,7 @@ function r2SciDraw(dt){
   const X=c.getContext('2d');X.imageSmoothingEnabled=false;X.drawImage(SCB.buf,0,0,W,H);X.textBaseline='top';X.font=cfont(11*d);
   const lab=(t,px2,py2,col)=>{const tw=X.measureText(t).width,tx=clamp(px2*k-tw/2,4*d,W-tw-4*d);X.fillStyle='rgba(4,7,14,.6)';X.fillRect(tx-3*d,py2*k-1*d,tw+6*d,14*d);X.fillStyle=col;X.fillText(t,tx,py2*k);};
   [[-180,'ASTERN'],[-90,'PORT'],[0,'AHEAD'],[90,'STBD'],[180,'ASTERN']].forEach(([b,t])=>{X.fillStyle='rgba(148,176,194,.8)';const tw=X.measureText(t).width;X.fillText(t,clamp(bx(b)*k-tw/2,4*d,W-tw-4*d),3*d);});
-  SCB.lab.forEach(l=>{if(l[5])lab(l[2],l[0],l[1]+1,'rgba(148,176,194,.75)');else if(l[4]!=null){const cc=R.cards[l[4]];lab(cc.p&&!cc.id?spBlipName(cc):r2NodeName(cc,l[4],R.cards),l[0],l[1]+5,cc.p&&!cc.id?'rgba(154,166,204,.9)':'rgb('+spHex(SP_TCOL[cc.type]||'orange')+')');}else if(l[2])lab(l[2],l[0],l[1]+5,'rgba(154,166,204,.8)');});
+  SCB.lab.forEach(l=>{if(l[5])lab(l[2],l[0],l[1]+1,'rgba(148,176,194,.75)');else if(l[4]!=null){const cc=R.cards[l[4]];lab(cc.p&&!cc.id?spBlipName(cc):r2NodeName(cc,l[4],R.cards),l[0],l[1]+5,cc.p&&!cc.id?'rgba(154,166,204,.9)':'rgb('+spHexspCol(cc)+')');}else if(l[2])lab(l[2],l[0],l[1]+5,'rgba(154,166,204,.8)');});
   if(!rows.length){X.fillStyle='rgba(148,176,194,.6)';X.textAlign='center';X.fillText('NO SCANS YET THIS PASSAGE',W/2,H/2);X.textAlign='left';}
   X.fillStyle='rgba(0,0,0,.1)';for(let yy=0;yy<H;yy+=3*d)X.fillRect(0,yy,W,1*d);
   X.textBaseline='alphabetic';

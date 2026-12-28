@@ -15,6 +15,7 @@ const R2_NODE={contact:'hostile',guardian:'hostile',wreck:'derelict',outpost:'ba
 const R2_CH=['propulsion','shields','sensors','weapons'];
 const R2_CHC={propulsion:'orange',shields:'lav',sensors:'blue',weapons:'salmon'};
 const R2_PRESET={BALANCED:[25,25,25,25],OFFENCE:[10,20,10,60],DEFENCE:[20,60,10,10],SPEED:[60,20,10,10],SENSORS:[10,20,60,10]};
+const R2_PCOL={BALANCED:'peri',SPEED:'orange',DEFENCE:'lav',OFFENCE:'salmon',SENSORS:'blue'};   /* each preset wears the colour of the channel it favours */
 const R2_PRE={bal:'BALANCED',cru:'SPEED',def:'DEFENCE',sur:'OFFENCE'};
 const r2U=s=>String(s==null?'':s).toUpperCase();
 const r2PassN=r=>Math.min(Math.max(r.passage,1),RM.passages(r))+' OF '+RM.passages(r);   /* passage n of this sector's own count */
@@ -188,6 +189,7 @@ function r2Start(o){
     if(d)backupSlot('run');
     const seed=(o.run&&o.run.seed)||Math.random().toString(36).slice(2,8).toUpperCase();
     R=RM.newRun(Object.assign({seed:seed,crew:crewForRun()},evCarry()));R2.last='SECTOR ENTRY';
+    if(!PROFILE.runs&&!window.__NOLAUNCH__){const c=R.cards.map((c,i)=>({c,i})).filter(o=>o.c.p&&!o.c.found).sort((a,b)=>a.c.d-b.c.d)[0];if(c){R.nose=spUnit(c.c.p);R.hintIx=c.i;}}   /* the very first Run: the bow already points at something, so the first scan finds it */
   }
   R2.R=R;R2.busy=false;R2.sel=null;R2.pop=null;R2.pause=false;R2.live=true;R2.course=null;R2.encHide=false;R2.encKey='';
   S.alert='green';S.mode='run';
@@ -201,7 +203,7 @@ function r2Start(o){
   clearInterval(R2.travelT);R2.lastT=performance.now();R2.travelT=setInterval(()=>{const n=performance.now(),dt=Math.min(.5,(n-R2.lastT)/1000);R2.lastT=n;try{r2Travel(dt);}catch(e){}},100);
   clearInterval(R2.clock);
   R2.clock=setInterval(()=>{
-    if(!R2.live||R2.pause||document.hidden||!R2.R||R2.R.over)return;
+    if(!R2.live||R2.pause||document.hidden||!R2.R||R2.R.over||SEC.el)return;
     R2.R.secs++;
     if(R2.R.phase==='choose'&&!S.engaged)RM.passTime(R2.R,.25,true);
     r2Watch();
@@ -215,11 +217,12 @@ function r2Start(o){
   if(R.partUps&&R.partUps.length){const ups=R.partUps;R.partUps=[];r2VoxCard('PART LEVEL UP',ups.map(u=>{const p=r2Part(u.part),pk=p&&p.perks.find(k=>k.l===u.lv);return r2PName(u)+(pk?': '+pk.n+' UNLOCKED':'');}),'good');r2Snd('gain');}
   r2Say('RUN STARTED. SEED '+R.seed+'.');
   r2Save();go(R.phase==='fight'&&!R.over?'tactical':'home');r2Render();
+  if(!(R.shipMin>0)&&R.phase==='choose')secShow();   /* a new Run opens on its orders (ui-sector.js) */
 }
 function r2NewRun(seed){
   const R=RM.newRun({seed:seed||Math.random().toString(36).slice(2,8).toUpperCase(),crew:crewForRun(),...evCarry()});
   R2.R=R;R2.busy=false;R2.sel=null;R2.pop=null;R2.pause=false;R2.course=null;R2.encHide=false;R2.encKey='';R2.last='SECTOR ENTRY';
-  S.homeSel=null;S.logs=[];S.clog=[];r2Alert('green');r2Save();go('home');r2Render();
+  S.homeSel=null;S.logs=[];S.clog=[];r2Alert('green');r2Save();go('home');r2Render();secShow();
   r2Say('RUN STARTED. SEED '+R.seed+'.');
 }
 function r2Exit(view){r2Save();try{sessionStorage.setItem('pf-lc-back','1');if(view)sessionStorage.setItem('pf-lc-view',view);}catch(e){}location.reload();}
@@ -230,7 +233,7 @@ function r2Skin(){
   const li=$$('.p-res .rl li');
   [['DODGE','r-out'],['SPEED','r-eps'],['LUMITE','r-deu'],['TORPEDOES','r-am']].forEach((x,i)=>{if(li[i])li[i].innerHTML='<i></i>'+x[0]+' <b id="'+x[1]+'"></b>';});
   const gl=$$('.gauges .gl');if(gl[4])gl[4].textContent='HULL';if(gl[5])gl[5].textContent='LUM';
-  $$('#presets .btn').forEach(b=>{b.textContent=R2_PRE[b.dataset.pre]||b.textContent;});
+  $$('#presets .btn').forEach(b=>{b.textContent=R2_PRE[b.dataset.pre]||b.textContent;b.style.setProperty('--bc','var(--'+R2_PCOL[b.textContent]+')');});
   const wl=$$('.wp-r span');if(wl[0])wl[0].textContent='ETA';if(wl[1])wl[1].textContent='COST';if(wl[2])wl[2].textContent='FOLDS';
   const wt=$('.p-warp .ph h3');if(wt)wt.textContent='FOLD FIELD';
   const ttl=$('.ttl p');if(ttl)ttl.innerHTML='CNS PATHFINDER CN-4417, SEED <span id="sd"></span>';
@@ -384,12 +387,13 @@ function r2PhaseText(){
   if(R.phase==='offers')return 'OFFERS ARE WAITING AT '+(R.cur?r2U(R2_TYPE[R.cur.type]):'THIS SITE')+'.';
   if(R.phase==='event')return evWaits(R);
   if(R.phase==='refit')return 'THE REFIT GATE IS OPEN.';
-  return 'CHOOSE THE NEXT PASSAGE.';
+  if(S.engaged&&S.dest)return 'UNDER WAY TO '+S.dest.name+'.';
+  return R.cards.some(c=>!c.p||c.found)?'PICK WHERE TO GO NEXT.':(R.emptyScans||0)>0?'NOTHING THAT WAY. TURN THE SHIP AND SCAN AGAIN.':'NOTHING IN SIGHT YET. SCAN AHEAD.';
 }
 function r2NextMark(){const R=R2.R;return R.marks<3?RM.MARKS[R.marks]:null;}
 function r2OrderLine(){
   const R=R2.R,sec=r2Sec(),m=r2NextMark();
-  return {t:'SECTOR '+R.sector+' OF 5: '+r2U(sec.name),h:'PASSAGE '+r2PassN(R)+(RM.hazard(R)?'. '+r2U(RM.hazard(R).name):'')+'. THREAT '+Math.round(R.threat)+'%'+(m!=null?'. NEXT INTERCEPT AT '+m+'%.':'.'),act:null};
+  return {t:'SECTOR '+R.sector+' OF 5: '+r2U(sec.name),h:'PASSAGE '+r2PassN(R)+(RM.hazard(R)?' · '+r2U(RM.hazard(R).name):'')+' · THREAT '+Math.round(R.threat)+'%'+(m!=null?', INTERCEPT AT '+m+'%':''),act:null};
 }
 function r2Actions(){
   const R=R2.R,a=[];
@@ -400,11 +404,11 @@ function r2Actions(){
   if(R.phase==='offers')a.push({t:'OPEN THE OFFERS',c:'--yellow',fn:()=>{R2.encHide=false;r2Enc();},p:1});
   if(R.phase==='event')a.push({t:evVerb(R),c:'--yellow',fn:()=>{R2.encHide=false;r2Enc();},p:1});
   if(R.phase==='refit'){a.push({t:'OPEN REQUISITION',c:'--yellow',fn:()=>{S.cargoTab='req';go('cargo');},p:1});a.push({t:R.sector>=5?'LEAVE THE GATE':'LEAVE THE GATE: SECTOR '+(R.sector+1),c:'--orange',fn:()=>r2LeaveGate(),p:2});}
-  if(R.phase==='choose'){
+  if(R.phase==='choose'&&!S.engaged){
     const can=R.cards.some(c=>R.ship.lumite+1e-9>=c.fuel*RM.foldFuelMult(2))||r2Stat('hullFold',0)>0;
     const known=R.cards.map((c,i)=>({c,i})).filter(o=>!o.c.p||o.c.found);
-    if(!known.length&&!S.engaged)a.push({t:'SCAN AHEAD',c:'--blue',fn:()=>r2DoScan(),p:1});
-    known.forEach(({c,i})=>{if(R.resume&&R.resume.kind==='fold'&&R.resume.ix===i&&!S.engaged)return;const hostile=c.id!==false&&(c.type==='contact'||c.type==='guardian');a.push({t:'FOLD: '+r2NodeName(c,i,R.cards),c:hostile?'--salmon':'--orange',fn:()=>{S.homeSel='c'+i;goTo('c'+i,true);r2Render();},p:3+i});});
+    if(!known.length&&!S.engaged){const other=(R.emptyScans||0)>0&&!SP.aim;a.push({t:other?'TURN AND SCAN':SP.aim?'SCAN THE NEW HEADING':'SCAN AHEAD',c:'--blue',fn:()=>{if(other)SP.aim=spOtherSide();r2DoScan();},p:1});}
+    known.forEach(({c,i})=>{if(R.resume&&R.resume.kind==='fold'&&R.resume.ix===i&&!S.engaged)return;const hostile=c.id!==false&&(c.type==='contact'||c.type==='guardian');a.push({t:'GO TO '+(hostile&&c.id&&(RM.cardIntel(R,c)||{}).foe?r2U(RM.cardIntel(R,c).foe):r2NodeName(c,i,R.cards)),c:hostile?'--salmon':'--orange',fn:()=>{S.homeSel='c'+i;goTo('c'+i,true);r2Render();},p:3+i});});
     if(known.length&&!S.engaged&&R.cards.some(c=>c.p&&!c.id))a.push({t:'SCAN AGAIN',c:'--blue',fn:()=>r2DoScan(),p:6});
     if(!can)a.push({t:'ACCEPT THE STRANDING',c:'--salmon',fn:()=>{RM.endRun(R,'lost','STRANDED. NO LUMITE LEFT TO FOLD.');r2Save();r2Render();},p:1});
   }
@@ -432,7 +436,7 @@ function r2HomeMap(){
   if(r2HomeStage())return;
   const R=R2.R,choose=R.phase==='choose'&&!R.over,sel=S.homeSel&&SYS[S.homeSel]&&/^c\d$/.test(S.homeSel)&&choose?S.homeSel:null;
   const trip=!!(choose&&S.engaged&&S.dest&&/^c\d$/.test(S.dest.id)),mode=(trip&&(!sel||sel===S.dest.id))?'trip':(sel?'plan':'idle');
-  $('#hm-title').textContent=trip?'UNDER WAY TO '+SYS[S.dest.id].name:'SECTOR '+R.sector+': '+r2U(r2Sec().name)+', PASSAGE '+r2PassN(R);
+  $('#hm-title').textContent=trip?'UNDER WAY TO '+SYS[S.dest.id].name:r2U(r2Sec().name)+' · PASSAGE '+r2PassN(R);
   $('#mc-idle').hidden=mode!=='idle';$('#mc-plan').hidden=mode!=='plan';$('#mc-trip').hidden=mode!=='trip';
   spCam();
   if(mode==='idle'){
@@ -445,12 +449,12 @@ function r2HomeMap(){
     const ix=+sel.slice(1),c=R.cards[ix],isCourse=!!(S.dest&&S.dest.id===sel),wPlan=S.warpSet>=1?S.warpSet:Math.min(6,maxWarp()),short=R.ship.lumite+1e-9<r2FoldCost(c,wPlan)&&!(r2Stat('hullFold',0)>0&&!R.flags.hullFold);
     {const nm=r2NodeName(c,ix,R.cards);$('#mc-name').textContent=nm===R2_TYPE[c.type]?nm:nm+', '+r2TypeName(c);}
     const d=distTo(sel),w=S.warpSet>=1?S.warpSet:Math.min(6,maxWarp()),eta=d/Math.max(.001,r2V(w));
-    const rows=[['DISTANCE',fmt(d)+' LY',false],['ETA AT FOLD '+fmt(w),fmtEta(eta),false],['LUMITE COST AT FOLD '+fmt(w),r2FoldCost(c,w)+' OF '+(Math.round(R.ship.lumite*10)/10),short],['SHIP TIME',(isFinite(eta)?Math.max(1,Math.round(eta*R2_TRANSIT)):'--')+' MIN (THREAT NOW '+Math.round(R.threat)+'%)',false]];
+    const rows=[['DISTANCE',fmt(d)+' LY',false],['SHIP TIME',(isFinite(eta)?Math.max(1,Math.round(eta*R2_TRANSIT)):'--')+' MIN',false],['LUMITE',r2FoldCost(c,w)+' OF '+(Math.round(R.ship.lumite*10)/10),short]];
     r2CardTags(c).forEach(t=>rows.push([t.split(':')[0],t.indexOf(':')>0?t.slice(t.indexOf(':')+1).trim():'',/INTERCEPT MARK/.test(t)]));
     $('#mc-kv').innerHTML=rows.map(r=>r[1]===''?'<div><span>'+r[0]+'</span><b'+(r[2]?' class="bad"':'')+'>&nbsp;</b></div>':st(r[0],r[1],r[2])).join('');
     r2FuelPlan(sel,'#mc-fuel',true);
     $('#mc-set').hidden=true;
-    $('#mc-go').textContent=S.engaged&&!isCourse?'CHANGE COURSE':'ENGAGE · FOLD '+fmt(w)+' [ENTER]';$('#mc-go').disabled=short||(S.engaged&&isCourse);
+    $('#mc-go').textContent=S.engaged&&!isCourse?'CHANGE COURSE':'ENGAGE · ENTER';$('#mc-go').disabled=short||(S.engaged&&isCourse);
     r2PlanExtras(c,ix,w);
     {let fb=$('#mc-face');if(!fb){fb=el('button','btn sm');fb.id='mc-face';fb.style.setProperty('--bc','var(--lav)');fb.textContent='FACE IT';fb.addEventListener('click',()=>{SND.tap();if(S.homeSel)spFace(+S.homeSel.slice(1));});$('#mc-set').parentElement.appendChild(fb);}fb.hidden=!c.p||S.engaged||c.id;}
   }else{
@@ -486,6 +490,11 @@ function r2Passive(dt){
 document.addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!e.repeat&&R2.live&&S.engaged){const t=e.target&&e.target.tagName;if(t==='INPUT'||t==='TEXTAREA')return;R2.ff=true;}});
 document.addEventListener('keyup',e=>{if(e.key==='f'||e.key==='F')R2.ff=false;});
 window.addEventListener('blur',()=>{R2.ff=false;});
+/* one short line for a destination card: what kind of place, and the one thing to know before going */
+function r2CardShort(c){
+  const T=r2CardTags(c);if(c.type==='contact'||c.type==='guardian')return c.type==='guardian'?'GUARDIAN OF THE GATE':T.find(t=>/^DANGEROUS/.test(t))?'HOSTILE. TOUGHER THAN MOST':T.find(t=>/TOLL/.test(t))?'MAY TAKE A TOLL INSTEAD':'HOSTILE';
+  return {wreck:'SALVAGE: TAKE ONE THING',outpost:'SPEND SALVAGE',shop:'SPEND SALVAGE, FULL SHELVES',gate:'REPAIR, REFIT, MOVE ON',trace:'KAEL WAS HERE'}[c.type]||r2TypeName(c);
+}
 function r2DestCards(host){
   const R=R2.R,w=S.warpSet>=1?S.warpSet:Math.min(6,maxWarp()),pv=RM.scanPreview(R,spAim(),SP.mode);
   const list=R.cards.map((c,i)=>({c,i})).filter(o=>!o.c.p||o.c.found);
@@ -495,10 +504,11 @@ function r2DestCards(host){
   list.forEach(({c,i},n)=>{
     const d=distTo('c'+i),eta=d/Math.max(.001,r2V(w)),cost=r2FoldCost(c,w),short=R.ship.lumite+1e-9<cost,hostile=c.id!==false&&(c.type==='contact'||c.type==='guardian');
     const b=el('button','dc'+(hostile&&c.id?' hostile':'')+(c.type==='gate'?' gate':'')+(short?' short':'')+(c.old?' old':''));b.type='button';
-    const nm=c.p&&!c.id?spBlipName(c):r2NodeName(c,i,R.cards),tag=c.old?'BEHIND YOU · DOUBLING BACK COSTS MORE':(r2CardTags(c)[0]||'').split('.')[0];
+    const nm=c.p&&!c.id?spBlipName(c):hostile&&(RM.cardIntel(R,c)||{}).foe?r2U(RM.cardIntel(R,c).foe):r2NodeName(c,i,R.cards),tag=c.old?'BEHIND YOU: COSTS MORE':c.p&&!c.id?'UNKNOWN. SCAN IT, OR GO AND SEE':r2CardShort(c);
+    b.style.setProperty('--cc','var(--'+(c.p&&!c.id?'lav':spCol(c))+')');if(c.p&&c.id&&!hostile)b.classList.add('ico');
     b.innerHTML='<i></i><b></b><span></span><small></small>';
     b.dataset.ix=i;b.querySelector('i').textContent=n+1;b.querySelector('b').textContent=nm;
-    b.querySelector('span').textContent=fmt(d)+' LY · '+fmtEta(eta)+' · '+cost+' LUM';
+    b.querySelector('span').textContent=fmt(d)+' LY · '+Math.max(1,Math.round(eta*R2_TRANSIT))+' MIN\n'+cost+' LUMITE';
     b.querySelector('small').textContent=short?'NOT ENOUGH LUMITE AT FOLD '+fmt(w):tag;
     b.addEventListener('mouseenter',()=>{SP.prev=i;});b.addEventListener('mouseleave',()=>{if(SP.prev===i)SP.prev=null;});
     b.addEventListener('focus',()=>{SP.prev=i;});b.addEventListener('blur',()=>{if(SP.prev===i)SP.prev=null;});
@@ -509,17 +519,17 @@ function r2DestCards(host){
   const ft=el('div','dc-foot');
   const sa=el('button','btn sm');sa.style.setProperty('--bc','var(--blue)');sa.textContent=SP.anim?'SCANNING...':'SCAN AGAIN · '+pv.scanMin+' MIN';sa.disabled=!!SP.anim;sa.addEventListener('click',()=>r2DoScan());ft.appendChild(sa);
   ['sweep','focus'].forEach(m=>{const x=el('button','btn sm'+(SP.mode===m?' on':''));x.style.setProperty('--bc','var(--peri)');x.textContent=r2U(m);x.addEventListener('click',()=>{SND.tap();SP.mode=m;host.dataset.dc='';r2HomeMap();});ft.appendChild(x);});
-  ft.appendChild(Object.assign(el('span','dc-hint'),{textContent:'PICK A DESTINATION · 1-'+Math.min(9,list.length)+' ON THE KEYBOARD'}));
+  ft.appendChild(Object.assign(el('span','dc-hint'),{textContent:list.length>1?'PICK ONE, OR PRESS 1 TO '+Math.min(9,list.length):'PICK IT, OR PRESS 1'}));
   host.appendChild(ft);
 }
 /* the course panel: fold factor right there, and a way back to the list */
 function r2PlanExtras(c,ix,w){
   const plan=$('#mc-plan');if(!plan)return;let x=$('#mc-x',plan);
-  if(!x){x=el('div','mc-x');x.id='mc-x';x.innerHTML='<label>FOLD FACTOR <b></b></label><input type="range" min="1" max="9.9" step="0.1" aria-label="Fold factor"><button class="btn sm" type="button">BACK TO THE LIST [ESC]</button>';plan.appendChild(x);
+  if(!x){x=el('div','mc-x');x.id='mc-x';x.innerHTML='<label>FOLD FACTOR <b></b></label><input type="range" min="1" max="9.9" step="0.1" aria-label="Fold factor"><button class="btn sm" type="button">BACK · ESC</button>';plan.appendChild(x);
     const sl=x.querySelector('input');sl.addEventListener('input',()=>{const v=setWarp(+sl.value);sl.value=v;r2HomeMap();});
     x.querySelector('button').style.setProperty('--bc','var(--lav)');x.querySelector('button').addEventListener('click',()=>{SND.tap();S.homeSel=null;r2Render();});}
   const sl=x.querySelector('input'),mw=Math.floor(maxWarp()*10)/10;sl.max=Math.max(1,mw);if(document.activeElement!==sl)sl.value=w;sl.style.setProperty('--p',((w-1)/Math.max(.1,mw-1)*100)+'%');
-  x.querySelector('b').textContent=fmt(w)+' OF '+fmt(mw)+' · FASTER COSTS MORE LUMITE';
+  x.querySelector('b').textContent=fmt(w)+' OF '+fmt(mw)+' · FASTER BURNS MORE LUMITE';
   x.hidden=!!S.engaged;
 }
 /* the arrival card: the whole screen dims and a big word blinks twice, then the next screen is already there */
@@ -540,7 +550,7 @@ function r2Contacts(){
   if(R.phase==='fight'&&R.fight){const E=RC.view(R.fight).enemy;rows.push({n:r2U(E.name),d:'ENGAGED',s:'HOSTILE',c:'--salmon'});}
   else if(R.phase==='choose')R.cards.forEach((c,i)=>{if(c.type==='contact'||c.type==='guardian'){const I=RM.cardIntel(R,c);rows.push({n:I.foe?r2U(I.foe):r2NodeName(c,i,R.cards),d:'FOLD '+(Math.round(c.fuel*100)/100),s:c.type==='guardian'?'GUARDIAN':'',c:'--salmon',id:'c'+i});}});
   const m=r2NextMark();
-  if(!R.over)rows.push({n:m!=null?'KAEL REARGUARD':'KAEL REARGUARD',d:m!=null?'INTERCEPT AT '+m+'%':'NO INTERCEPTS LEFT',s:Math.round(R.threat)+'%',c:'--yellow'});
+  if(!R.over)rows.push({n:m!=null?'KAEL\'S REARGUARD':'KAEL\'S REARGUARD',d:m!=null?'INTERCEPT AT '+m+'%':'NO INTERCEPTS LEFT',s:Math.round(R.threat)+'%',c:'--yellow'});
   rows.forEach(r=>{
     const b=el('button','row'+(r.id&&S.homeSel===r.id?' sel':''));b.style.setProperty('--rcol','var('+r.c+')');
     b.innerHTML='<span></span><span></span><span></span>';b.children[0].textContent=r.n;b.children[1].textContent=r.d;b.children[2].textContent=r.s;
@@ -556,7 +566,7 @@ function r2Hold(){
   const g=$('#hd-grid');if(!g)return;
   const R=R2.R,sh=R.ship,cap=r2Stat('holdSlots',0);
   g.innerHTML='';for(let i=0;i<Math.max(cap,1);i++){g.appendChild(el('i','hm'+(sh.hold[i]?' t-parts':'')));}
-  $('#hd-t').textContent='HOLD '+sh.hold.length+' OF '+cap;
+  $('#hd-t').textContent=cap?'HOLD '+sh.hold.length+' OF '+cap:'CARGO BAY OFFLINE';
   $('#hd-n').innerHTML='<span class="c-dil">LUM '+(Math.round(sh.lumite*10)/10)+'</span><span class="c-parts">SLV '+sh.salvage+'</span><span class="c-torp">TRP '+(Math.round(sh.torpedoes*10)/10)+'</span><span class="c-good">DAT '+R.data+'</span>';
   const w=$('#hd-w');w.innerHTML='';
   const warn=sh.hold.length>=cap&&cap>0?'HOLD FULL':(sh.lumite<3?'LUMITE LOW':'');
@@ -568,7 +578,7 @@ function r2CommsPanel(){
   $('#cm-t').textContent='COMMS';
   b.innerHTML='';
   const m=r2NextMark();
-  b.appendChild(el('p','cm-l',R.over?'CHANNEL CLOSED.':'KAEL REARGUARD: '+Math.round(R.threat)+'%.'));
+  b.appendChild(el('p','cm-l',R.over?'CHANNEL CLOSED.':'KAEL\'S REARGUARD: '+Math.round(R.threat)+'%.'));
   b.appendChild(el('p','cm-l',m!=null?'NEXT INTERCEPT AT '+m+'%.':'NO INTERCEPTS LEFT.'));
   const o=el('button','mini','OPEN COMMS');o.addEventListener('click',()=>{SND.tap();go('comms');});b.appendChild(o);
 }
@@ -739,7 +749,7 @@ function r2FoldCard(ix){
 function r2LeaveGate(){
   const R=R2.R,r=RM.leaveGate(R);r2Snd('warpUp');
   if(r&&r.ok!==false){R2.last='SECTOR ENTRY';R2.encHide=false;r2Vox({k:'div',t:'SECTOR '+R.sector+' OF 5 \u00b7 '+r2U(r2Sec().name)});r2Say('SECTOR '+R.sector+': '+r2U(r2Sec().name));{const hz=RM.hazard(R);if(hz)r2VoxCard('HAZARD: '+hz.name,[hz.text],'red');}r2Voice('sectorEnter',{sector:r2Sec().name});evKaelEnter(R);if(curView==='cargo')go('home');}
-  r2Do(r);
+  r2Do(r);if(r&&r.ok!==false)secShow();
 }
 
 
@@ -804,7 +814,7 @@ function r2FightDock(host){
   v.weapons.forEach((w,i)=>{const b=el('button','btn sm');b.textContent=(i+1)+' · FIRE '+r2WShort(f,w.slot);b.style.setProperty('--bc','var(--'+(RC.wstat(f,w.slot,'w.kinetic',0)?'salmon':'orange')+')');b.disabled=dis||!w.ready;b.addEventListener('click',()=>go1({type:'fire',slot:w.slot}));g.appendChild(b);});
   [['BRACE '+r2U(arc),{type:'brace',arc},'lav'],['SCAN THEM',{type:'scan'},'blue']].forEach(([t,s2,c])=>{const b=el('button','btn sm');b.textContent=t;b.style.setProperty('--bc','var(--'+c+')');b.disabled=dis;b.addEventListener('click',()=>go1(s2));g.appendChild(b);});
   host.appendChild(g);
-  const t=el('button','btn');t.textContent='OPEN TACTICAL: EVERY CONTROL';t.style.setProperty('--bc','var(--salmon)');t.addEventListener('click',()=>{SND.tap();go('tactical');});host.appendChild(t);
+  const t=el('button','btn');t.textContent='OPEN TACTICAL';t.style.setProperty('--bc','var(--salmon)');t.addEventListener('click',()=>{SND.tap();go('tactical');});host.appendChild(t);
 }
 
 /* a queued reroute landed at once (Threshold Capacitor, a Mk III capacitor, or the Engineering officer), once per sector */

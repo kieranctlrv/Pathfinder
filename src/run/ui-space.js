@@ -4,7 +4,11 @@
    Camera drag looks around; Helm drag plans a new facing (a ghost ship and cone). Scans run through RunMap.scan.
    Drawn straight onto the map canvas each frame: grid on the ship's plane, drop lines, blips, cones. No 3D library. */
 const SP={cone:(()=>{try{return localStorage.getItem('pf-cone')==='1';}catch(_){return false;}})(),yaw:-0.6,pitch:0.9,drag:'cam',mode:'sweep',aim:null,anim:null,ptr:null,inst:false};
-const SP_TCOL={contact:'salmon',guardian:'salmon',wreck:'orange',outpost:'blue',shop:'blue',anomaly:'lav',trace:'peri',gate:'yellow'};
+const SP_TCOL={contact:'salmon',guardian:'salmon',wreck:'lav',outpost:'blue',shop:'blue',anomaly:'violet',trace:'salmon',gate:'yellow'};
+/* encounters are one card type with a kind: each kind has its own colour and its own icon (SCA_ICON), the same on the map, the cards and the encounter window */
+const SP_KCOL={anomaly:'violet',distress:'peach',colony:'green',signal:'peri',person:'orange'};
+const spCol=c=>(c.type==='anomaly'&&SP_KCOL[c.kind])||SP_TCOL[c.type]||'orange';
+const spIcon=c=>(c.type==='anomaly'&&SCA_ICON[c.kind])||SCA_ICON[c.type]||SCA_ICON.wreck;
 const SP_CLS={contact:'ENERGY SIGNATURE',guardian:'ENERGY SIGNATURE',outpost:'ENERGY SIGNATURE',shop:'ENERGY SIGNATURE',gate:'ENERGY SIGNATURE',wreck:'MASS READING',anomaly:'FAINT SIGNAL',trace:'FAINT SIGNAL'};
 const spUnit=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l];};
 const spAng=(a,b)=>Math.acos(Math.max(-1,Math.min(1,a[0]*b[0]+a[1]*b[1]+a[2]*b[2])))*180/Math.PI;
@@ -78,15 +82,15 @@ function spInstall(c){
 function spCam(){
   const box=$('.p-map .hero-map');if(!box)return;let c=$('#hm-cam',box);
   if(!c){c=el('div','hm-cam');c.id='hm-cam';box.appendChild(c);}
-  const show=$('#hmap')&&!$('#hmap').hidden&&!($('#hstars')&&!$('#hstars').hidden)&&!(R2.R&&R2.R.phase==='fight'),key=[SP.drag,SP.cone,show].join('|');if(c.dataset.k===key)return;c.dataset.k=key;c.innerHTML='';
+  const show=$('#hmap')&&!$('#hmap').hidden&&!($('#hstars')&&!$('#hstars').hidden)&&!(R2.R&&R2.R.phase==='fight'),key=[SP.drag,SP.cone,SP.vi||0,show].join('|');if(c.dataset.k===key)return;c.dataset.k=key;c.innerHTML='';
   c.hidden=!show;
   const b=(t,tip,on,fn)=>{const x=el('button','hc-b'+(on?' on':''));x.type='button';x.textContent=t;x.title=tip;x.setAttribute('aria-label',tip);x.addEventListener('click',e=>{e.stopPropagation();SND.tap();fn();c.dataset.k='';spCam();});c.appendChild(x);};
-  b(SP.drag==='cam'?'DRAG: CAM':'DRAG: HELM','Dragging turns the camera, or steers the ship',SP.drag!=='cam',()=>{SP.drag=SP.drag==='cam'?'helm':'cam';});
-  b('ALIGN','Point the ship where the camera looks',false,spAlign);
-  [['BEHIND','behind'],['3/4','iso'],['TOP','top'],['SIDE','side']].forEach(([t,k])=>b(t,'Camera: '+t,false,()=>spView(k)));
-  b('−','Zoom out (-)',false,()=>spZoom(1/1.25));b('+','Zoom in (+)',false,()=>spZoom(1.25));b('RESET','Reset the view (0)',false,spReset);
-  b(SP.cone?'CONE':'CONE OFF','Show or hide the scan cone',SP.cone,spConeToggle);
+  b(SP.drag==='cam'?'DRAG: LOOK':'DRAG: STEER','Dragging looks around, or turns the ship',SP.drag!=='cam',()=>{SP.drag=SP.drag==='cam'?'helm':'cam';});
+  b('VIEW: '+SP_VIEWS[SP.vi||0][0],'Camera angle: three quarter, top, side, behind the ship. Drag for any other',false,()=>{SP.vi=((SP.vi||0)+1)%SP_VIEWS.length;spView(SP_VIEWS[SP.vi][1]);});
+  b('−','Zoom out (-)',false,()=>spZoom(1/1.25));b('+','Zoom in (+)',false,()=>spZoom(1.25));b('RESET','Reset the view (0)',false,()=>{SP.vi=0;spReset();});
+  b('CONE','Show or hide the scan cone',SP.cone,spConeToggle);
 }
+const SP_VIEWS=[['3/4','iso'],['TOP','top'],['SIDE','side'],['BEHIND','behind']];
 function spConeToggle(){SP.cone=!SP.cone;try{localStorage.setItem('pf-cone',SP.cone?'1':'0');}catch(_){}}
 function spView(k){
   SP.camT=performance.now();
@@ -135,6 +139,10 @@ function r2DoScan(){
 }
 /* the controls under the map while choosing (no contact selected) */
 let spCtlKey='';
+/* a heading a quarter or half turn from the bow, levelling out a little */
+function spQuarter(a){const n=spNose(),az=Math.atan2(n[1],n[0])+a,e=Math.asin(clamp(n[2],-1,1))*.5;return [Math.cos(e)*Math.cos(az),Math.cos(e)*Math.sin(az),Math.sin(e)];}
+/* after an empty scan: the side we have looked at least (the marks are where empty scans pointed) */
+function spOtherSide(){const M=(R2.R.scanMarks||[]).map(spUnit),far=q=>Math.min(...M.map(m=>spAng(m,q)),180);return [Math.PI/2,-Math.PI/2,Math.PI].map(spQuarter).sort((a,b)=>far(b)-far(a))[0];}
 function spControls(host){
   const R=R2.R,pv=RM.scanPreview(R,spAim(),SP.mode),turning=pv.turnDeg>1,busy=!!SP.anim;
   const key=[SP.cone,SP.drag,SP.mode,pv.turnDeg,pv.turnMin,pv.scanMin,pv.reach,busy,R.power.sensors,S.engaged].join('|');
@@ -148,5 +156,10 @@ function spControls(host){
   const go=el('button','btn sp-scan');go.style.setProperty('--bc','var(--blue)');
   go.textContent=busy?'SCANNING...':(turning?'TURN '+pv.turnDeg+'° AND SCAN':'SCAN AHEAD')+'  ·  '+(turning?pv.turnMin+' + ':'')+pv.scanMin+' MIN'+(pv.half?' (HALF: SAME HEADING)':'');
   go.disabled=busy||S.engaged;go.addEventListener('click',()=>{r2DoScan();});r4.appendChild(go);
-  if(turning)btn(r4,'CANCEL TURN',false,()=>{SP.aim=null;},'salmon');
+  /* the sensors face the bow: turn first, then scan. A quarter turn is one sweep wide, so three of these cover the sky around us */
+  const r5=row('sp-turn');r5.appendChild(Object.assign(el('span','sp-l'),{textContent:'TURN'}));
+  const turn=(t,a)=>{const q=spQuarter(a),b=btn(r5,t,turning&&spAng(q,spAim())<3,()=>{SP.aim=q;},'lav');b.disabled=busy||S.engaged;};
+  turn('◄ PORT',Math.PI/2);turn('STARBOARD ►',-Math.PI/2);turn('BEHIND US',Math.PI);
+  if(turning)btn(r5,'CANCEL',false,()=>{SP.aim=null;},'salmon');
+  if((R.emptyScans||0)>0&&!turning)go.classList.add('dim');
 }

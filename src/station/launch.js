@@ -1,11 +1,11 @@
 /* ---- launch screen ---- */
-const LC={back:false,view:(()=>{try{const v=sessionStorage.getItem('pf-lc-view');sessionStorage.removeItem('pf-lc-view');return v||'main';}catch(e){return 'main';}})(),mode:'campaign',diff:'green',kit:'standard',seed:'',ex:null,im:null,msg:''};
+const LC={back:false,view:(()=>{try{const v=sessionStorage.getItem('pf-lc-view');sessionStorage.removeItem('pf-lc-view');return v||'main';}catch(e){return 'main';}})(),mode:'run',diff:'green',kit:'standard',seed:'',ex:null,im:null,msg:''};
 try{LC.back=sessionStorage.getItem('pf-lc-back')==='1';sessionStorage.removeItem('pf-lc-back');}catch(e){}
 const LAUNCH_BUILD='V0.2 BUILD 1';
 const MODES={
-  campaign:{n:'CAMPAIGN',d:'THE WRECKERS STORY. A HAND-WRITTEN MYSTERY ACROSS ONE SECTOR, IN THREE ACTS, WITH ELEVEN ENDINGS.',ok:true},
-  run:{n:'RUN: THE HUNT',d:'FIVE SECTORS, ONE SHIP, ONE PURSUER. FOLD BETWEEN PASSAGES, FIGHT TURN BY TURN, REFIT AT THE GATES, AND BEAT KAEL. PERMADEATH.',ok:true},
-  endless:{n:'ENDLESS',d:'A PATROL THAT NEVER ENDS. AUTOMATION, PRODUCTION, AND PRESTIGE. COMING IN A LATER UPDATE.',ok:false}
+  run:{n:'RUN: THE HUNT',d:'Five sectors, one ship, one man to catch. A different voyage every time, about an hour long. If the ship is lost, the Run is over.',ok:true},
+  campaign:{n:'CAMPAIGN',d:'The Wreckers story. A hand-written mystery across one sector, in three acts, with eleven endings.',ok:true},
+  endless:{n:'ENDLESS',d:'A patrol that never ends. Coming in a later update.',ok:false}
 };
 const bakKey=m=>'lcars-backup-'+m;
 function backupSlot(m){try{const raw=localStorage.getItem(SLOT[m]);if(raw)localStorage.setItem(bakKey(m),raw);}catch(e){}}
@@ -82,7 +82,7 @@ function renderLaunch(){
   top.innerHTML='<div><div class="lc-title">PATHFINDER WATCHSTATION</div><div class="lc-sub">CNS PATHFINDER CN-4417</div></div><div class="lc-ver">'+LAUNCH_BUILD+'</div>';
   L.appendChild(top);
   const body=el('div','lc-body'),side=el('div','lc-side'),main=el('div','lc-main');
-  const nav=[['main','CONTINUE'],['new','NEW GAME'],['crew','THE CREW'],['slots','SAVE SLOTS'],['record','SERVICE RECORD'],['guide','HOW TO PLAY']];
+  const nav=[['main',lastSlot()?'CONTINUE':'WELCOME'],['new','NEW GAME'],['crew','THE CREW'],['slots','SAVE SLOTS'],['record','SERVICE RECORD'],['guide','HOW TO PLAY']];
   nav.forEach(n=>{const b=el('button','lc-nav'+(LC.view===n[0]?' on':''));b.textContent=n[1];b.addEventListener('click',()=>lcSet(n[0]));side.appendChild(b);});
   const au=el('div','lc-aud');
   au.appendChild(plainBtn(S.mute?'SOUND: OFF':'SOUND: ON','var(--blue)',()=>{S.mute=!S.mute;if(S.mute)klaxon(false);applyAudio();saveSettings();renderLaunch();},'sm'));
@@ -99,9 +99,9 @@ function lcMain(main){
   const m=lastSlot(),h=el('h2');
   if(!m){
     h.textContent='WELCOME ABOARD';main.appendChild(h);
-    main.appendChild(el('p','lc-p','TWO WAYS TO FLY. THE HUNT IS A NEW VOYAGE EVERY TIME, ABOUT AN HOUR LONG. THE CAMPAIGN IS ONE LONG STORY.'));
+    main.appendChild(el('p','lc-p','Two ways to fly. The Hunt is a new voyage every time, about an hour long. The Campaign is one long story.'));
     const r=el('div','rowbtn lc-first');r.appendChild(plainBtn('START A RUN: THE HUNT','var(--orange)',()=>lcLaunch('run',{fresh:true}),'lc-go big'));r.appendChild(plainBtn('START THE CAMPAIGN','var(--peri)',()=>lcLaunch('campaign',{fresh:true}),'big'));main.appendChild(r);
-    main.appendChild(el('p','lc-p','PRESS ENTER FOR A RUN. NEW GAME ALSO TAKES A SEED.'));return;
+    main.appendChild(el('p','lc-p','New here? The Hunt explains itself as you go.'));lcArt(main,1);return;
   }
   const d=readSlot(m),over=!!(m==='run'&&d&&d.run2&&d.run2.over),old=!!(m==='run'&&d&&!d.run2);
   h.textContent=(over?'LAST TIME OUT: ':'CONTINUE: ')+MODES[m].n;main.appendChild(h);
@@ -112,7 +112,13 @@ function lcMain(main){
     if(m==='run')row.appendChild(holdBtnEl('HOLD FOR A NEW RUN','var(--salmon)',900,()=>lcLaunch('run',{fresh:true}),'big'));}
   const o=m==='run'?'campaign':'run',od=readSlot(o),live=!!(od&&(o!=='run'||(od.run2&&!od.run2.over)));   /* the other mode, one press away */
   if(o!=='run'||live||!od||od.run2)row.appendChild(plainBtn((live?'CONTINUE ':'START ')+(o==='run'?'THE HUNT':'THE CAMPAIGN'),'var(--peri)',()=>lcLaunch(o,{fresh:!live}),'big'));
-  main.appendChild(el('p','lc-p',(over||old)?'PRESS ENTER FOR A NEW RUN. THE OLD ONE IS KEPT AS A BACKUP IN SAVE SLOTS.':'PRESS ENTER TO CARRY ON WHERE YOU LEFT OFF.'));
+  if(over||old)main.appendChild(el('p','lc-p','A new Run replaces this one. The old one is kept in Save Slots.'));
+  lcArt(main,m==='run'&&d.run2?d.run2.sector:1);
+}
+/* the sector you are in (or the first one) fills the rest of the page (ui-sector.js) */
+function lcArt(main,n){
+  main.classList.add('has-art');const c=el('canvas','lc-art');c.setAttribute('aria-hidden','true');main.appendChild(c);
+  requestAnimationFrame(()=>{if(!c.isConnected||c.clientHeight<60){c.remove();return;}const sc=secScene(clamp(n,1,5),'LAUNCH',c.clientHeight/Math.max(1,c.clientWidth));const f=now=>{if(!c.isConnected||$('#launch').hidden)return;requestAnimationFrame(f);secPaint(c,sc,now,.3,.42);};requestAnimationFrame(f);});
 }
 function lcNew(main){
   main.appendChild(Object.assign(el('h2'),{textContent:'NEW GAME'}));
@@ -126,7 +132,7 @@ function lcNew(main){
     const o=el('div','lc-opts');
     o.appendChild(Object.assign(el('h4'),{textContent:'SEED'}));
     const si=el('input','lc-seed');si.placeholder='RANDOM';si.maxLength=12;si.value=LC.seed;si.addEventListener('input',()=>{LC.seed=si.value.toUpperCase().replace(/[^A-Z0-9]/g,'');});
-    o.appendChild(si);o.appendChild(el('p','lc-p','TYPE A SEED TO REPLAY OR SHARE A SECTOR. LEAVE IT BLANK FOR A NEW ONE.'));
+    o.appendChild(si);o.appendChild(el('p','lc-p','Type a seed to replay or share a voyage. Leave it blank for a new one.'));
     main.appendChild(o);
   }
   const has=!!readSlot(LC.mode),go=()=>lcLaunch(LC.mode,{fresh:true,run:{diff:LC.diff,kit:LC.kit,seed:LC.seed}});

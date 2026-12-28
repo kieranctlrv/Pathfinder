@@ -23,7 +23,7 @@ BOT = """(o)=>{ // travels until the Run ends. o.win: a very sturdy ship. o.stop
       __R2.busy=false;__R2.render();if(!click(/CLAIM THE FIELD|^CONTINUE$/))return 'no button';
     }
     else if(R.phase==='offers'){const F=(R.offers.free||[]).find(x=>!x.risk);if(F&&!R.offers.auto&&!R.offers.taken)M.claim(R,F.id);M.leave(R);}
-    else if(R.phase==='event')M.eventChoice(R,n%R.event.choices.length);
+    else if(R.phase==='event'){if(R.event.done)M.eventNext(R);else{let i=n%R.event.choices.length;if(M.eventLock(R,R.event.choices[i]))i=R.event.choices.findIndex(c=>!M.eventLock(R,c));if(i<0)M.leave(R);else M.eventChoice(R,i);}}
     else if(R.phase==='refit')M.leaveGate(R);
   }
   __R2.render();return n;}"""
@@ -64,6 +64,8 @@ def main():
         shot(pg, "launch_first")
         pg.keyboard.press("Enter"); pg.wait_for_timeout(1500)
         check(pg.evaluate("()=>!!(window.__R2&&__R2.R&&__R2.R.phase==='choose')"), "first launch: four presses of Enter from START to a Run")
+        check(pg.locator("#sector-card").count() == 1, "the Run opens on its orders"); shot(pg, "orders")
+        pg.keyboard.press("Enter"); pg.wait_for_timeout(200)
         pg.wait_for_timeout(1700)
         tip = lambda: pg.evaluate("()=>{const t=document.querySelector('.th');return t&&!t.hidden?t.innerText:null}")
         check("run a scan" in (tip() or "").lower(), "first tip is about scanning")

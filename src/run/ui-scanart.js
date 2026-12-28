@@ -4,7 +4,7 @@
 const SCA={buf:null,stars:null,starSec:0,dust:null,puffs:[],disp:null,lastT:0,pat:{},lastNose:null};
 const SCA_H=360;
 /* sector moods: base colour and two nebula tints */
-const SCA_SEC={1:{bg:[6,11,24],neb:[[60,110,200],[40,80,160]]},2:{bg:[5,16,20],neb:[[40,150,140],[30,100,120]]},3:{bg:[13,9,20],neb:[[110,60,140],[80,60,60]]},4:{bg:[10,11,14],neb:[[100,105,115],[70,70,90]]},5:{bg:[20,7,10],neb:[[180,60,50],[120,40,60]]}};
+const SCA_SEC={1:{bg:[10,17,42],neb:[[60,110,220],[40,80,180]]},2:{bg:[5,29,32],neb:[[40,170,150],[30,120,130]]},3:{bg:[28,15,44],neb:[[150,80,190],[110,60,140]]},4:{bg:[21,24,31],neb:[[130,138,155],[90,96,120]]},5:{bg:[43,12,14],neb:[[220,80,50],[170,50,60]]}};
 /* little pixel icons, 9x9: '#' main colour, '+' highlight, '.' dark */
 const SCA_ICON={
   wreck:['..#......','.###.....','..####...','...#.##..','....###..','..##.###.','.##...##.','.#.....#.','.........'],
@@ -12,6 +12,10 @@ const SCA_ICON={
   shop:['....#....','...###...','.#######.','##+#+#+##','.#######.','...###...','....#....','.........','.........'],
   anomaly:['..####...','.#....#..','#..##..#.','#.#..#.#.','#.#.##.#.','#..#...#.','.#....#..','..####...','.........'],
   trace:['....#....','...#+#...','..#+++#..','...#+#...','....#....','....#....','...#.#...','..#...#..','.........'],
+  distress:['....+....','...+++...','....+....','..#####..','.##+#+##.','.#+++++#.','.##+#+##.','..#####..','.........'],
+  colony:['.........','....#....','..#####..','.#+++++#.','.#+###+#.','##+#+#+##','##+#+#+##','#########','.........'],
+  signal:['#.......#','#..#.#..#','#.#...#.#','#.#.+.#.#','#.#...#.#','#..#+#..#','#...+...#','...+++...','.........'],
+  person:['...###...','..#+++#..','..#+++#..','..#+++#..','...###...','..#####..','.#######.','.#######.','.........'],
   gate:['..#####..','.#.....#.','#..+++..#','#.+...+.#','#.+...+.#','#..+++..#','.#.....#.','..#####..','.........']
 };
 const SCA_GLYPH={'ENERGY SIGNATURE':['.#.','###','.#.'],'MASS READING':['###','#.#','###'],'FAINT SIGNAL':['#.#','.#.','#.#']};
@@ -22,7 +26,7 @@ function saInit(R){
   const sec=R.sector||1;if(SCA.starSec===sec&&SCA.stars)return;SCA.starSec=sec;
   const r=saRand(hashStr((R.seed||'X')+':sky'+sec));SCA.stars=[];
   for(let i=0;i<340;i++){const u=r()*2-1,a=r()*Math.PI*2,q=Math.sqrt(1-u*u);const t=r();SCA.stars.push({d:[q*Math.cos(a),q*Math.sin(a),u],c:t<.08?[255,214,160]:t<.2?[170,200,255]:[230,232,245],b:.35+r()*.65,big:r()<.04,tw:r()*6});}
-  SCA.neb=[0,1,2,3].map(i=>{const u=r()*1.2-.6,a=r()*Math.PI*2,q=Math.sqrt(1-u*u);return {d:[q*Math.cos(a),q*Math.sin(a),u],s:.35+r()*.4,c:(SCA_SEC[sec]||SCA_SEC[1]).neb[i%2]};});
+  SCA.neb=[0,1,2,3,4,5,6].map(i=>{const u=r()*1.4-1,a=r()*Math.PI*2,q=Math.sqrt(1-u*u);return {d:[q*Math.cos(a),q*Math.sin(a),u],s:.35+r()*.4,c:(SCA_SEC[sec]||SCA_SEC[1]).neb[i%2]};});
   SCA.dust=[];for(let i=0;i<70;i++)SCA.dust.push([r()*20-10,r()*20-10,r()*8-4,r()]);
 }
 /* dither pattern for cone fills */
@@ -56,7 +60,7 @@ function r2Space(c){
   /* the sky: base, nebula, stars (they turn with the camera, so dragging feels like looking around) */
   x.fillStyle='rgb('+mood.bg.join(',')+')';x.fillRect(0,0,LW,LH);
   const F=LH*1.25,sky=v=>{const q=saRot(v);if(q[1]>-0.05)return null;return [LW/2+q[0]/-q[1]*F,LH/2-q[2]/-q[1]*F];};
-  SCA.neb.forEach(n=>{const s=sky(n.d);if(!s)return;const r=LH*n.s,g=x.createRadialGradient(s[0],s[1],0,s[0],s[1],r);g.addColorStop(0,'rgba('+n.c.join(',')+',.16)');g.addColorStop(1,'rgba('+n.c.join(',')+',0)');x.fillStyle=g;x.fillRect(s[0]-r,s[1]-r,r*2,r*2);});
+  SCA.neb.forEach(n=>{const s=sky(n.d);if(!s)return;const r=LH*n.s,g=x.createRadialGradient(s[0],s[1],0,s[0],s[1],r);g.addColorStop(0,'rgba('+n.c.join(',')+',.38)');g.addColorStop(1,'rgba('+n.c.join(',')+',0)');x.fillStyle=g;x.fillRect(s[0]-r,s[1]-r,r*2,r*2);});
   SCA.stars.forEach(st=>{const s=sky(st.d);if(!s||s[0]<0||s[1]<0||s[0]>LW||s[1]>LH)return;const tw=st.big?(.6+.4*Math.sin(now/600+st.tw)):1;x.fillStyle='rgba('+st.c.join(',')+','+(st.b*tw).toFixed(2)+')';x.fillRect(Math.round(s[0]),Math.round(s[1]),st.big?2:1,st.big?2:1);});
   const choose=R.phase==='choose'&&!R.over;
   /* the floor: a dotted grid on the ship's plane, fading out with distance */
@@ -105,23 +109,24 @@ function r2Space(c){
    for(let i=1;i<tr.length;i++)saLine(x,P(tr[i-1]),P(tr[i]),'rgba(255,205,117,.26)',1);
    tr.forEach((t,i)=>{if(!i||i===tr.length-1)return;const q=P(t);x.fillStyle='rgba(255,205,117,.45)';x.fillRect(Math.round(q[0]),Math.round(q[1]),1,1);});
    (R.world||[]).forEach(nd=>{const l=toL(nd.w),q=P(l);if(q[0]<-20||q[1]<-20||q[0]>LW+20||q[1]>LH+20)return;const vis=nd.state==='visited';
-     x.globalAlpha=vis?.45:.6;saIcon(x,SCA_ICON[nd.type]||SCA_ICON.wreck,Math.round(q[0]),Math.round(q[1]),vis?'rgb(120,130,150)':'rgb('+saRGB(nd.id?(SP_TCOL[nd.type]||'orange'):'lav').join(',')+')',vis?'#c0c8d8':'#ffffff');x.globalAlpha=1;
+     x.globalAlpha=vis?.45:.6;saIcon(x,spIcon(nd),Math.round(q[0]),Math.round(q[1]),vis?'rgb(120,130,150)':'rgb('+saRGB(nd.id?spCol(nd):'lav').join(',')+')',vis?'#c0c8d8':'#ffffff');x.globalAlpha=1;
      if(vis){x.fillStyle='rgba(255,205,117,.7)';x.fillRect(Math.round(q[0])+5,Math.round(q[1])-6,2,2);}
      hv.push({x:q[0],y:q[1],key:'w'+nd.w.join(','),t:r2U(nd.type)+(vis?' · VISITED':' · PASSED BY')+' · '+fmt(Math.hypot(l[0]-ship[0],l[1]-ship[1],l[2]-ship[2]))+' LY',col:'rgb(170,180,200)'});});
    /* the Rearguard, drawn behind you: the closer threat gets to the next intercept mark, the closer it sits */
    if(!R.intercept&&R.phase!=='fight'&&!R.over){const mk=RM.MARKS?RM.MARKS:[25,50,75],nx=mk.find((m,i)=>i>=(R.marks||0)&&m>R.threat),gap=nx!=null?nx-R.threat:Math.max(0,100-R.threat),dd=clamp(gap/25*8,.8,9),sp=spShipPos(),pv=tr.length>1?tr[tr.length-2]:null,bk=pv?spUnit([sp[0]-pv[0],sp[1]-pv[1],sp[2]-pv[2]]):null,gd=bk&&isFinite(bk[0])&&Math.hypot(sp[0]-pv[0],sp[1]-pv[1])>.3?bk:(R.gateDir||[1,0,0]),rp=[sp[0]-gd[0]*dd,sp[1]-gd[1]*dd,sp[2]-gd[2]*dd+.6],q=P(rp);
      const pu=(Math.sin(now/260)+1)/2;x.fillStyle='rgba(240,80,110,'+(.25+pu*.35).toFixed(2)+')';x.fillRect(Math.round(q[0])-2,Math.round(q[1])-2,5,5);x.fillStyle='#f0506e';x.fillRect(Math.round(q[0])-1,Math.round(q[1])-1,3,3);
      hv.push({x:q[0],y:q[1],key:'rg',t:'REARGUARD · '+fmt(dd)+' LY'+(nx!=null?' · INTERCEPT AT '+nx+'%':''),col:'rgb('+spHex('salmon')+')'});}}
-  const list=choose?R.cards.map((cc,ix)=>({cc,ix})).filter(o=>o.cc.p&&o.cc.found&&!pending.has(o.ix)&&(!S.engaged||o.ix===dest)):[],labels=[];
+  const list=choose?R.cards.map((cc,ix)=>({cc,ix})).filter(o=>o.cc.p&&o.cc.found&&!pending.has(o.ix)&&(!S.engaged||o.ix===dest)):[],labels=[],nums=[];
   list.sort((a,b)=>P(a.cc.p)[2]-P(b.cc.p)[2]).forEach(({cc,ix})=>{
-    const q=P(cc.p),B=P([cc.p[0],cc.p[1],0]),col='rgb('+saRGB(cc.id?(SP_TCOL[cc.type]||'orange'):'lav').join(',')+')';
+    const q=P(cc.p),B=P([cc.p[0],cc.p[1],0]),col='rgb('+saRGB(cc.id?spCol(cc):'lav').join(',')+')';
     saLine(x,q,B,'rgba('+peri+',.2)',2);x.fillStyle='rgba('+peri+',.35)';x.fillRect(Math.round(B[0]),Math.round(B[1]),1,1);
     const cx=Math.round(q[0]),cy=Math.round(q[1]);
     if(!cc.id){const on=Math.floor(now/450+ix)%2===0;x.fillStyle=on?col:'rgba(154,166,204,.5)';x.fillRect(cx-1,cy-1,3,3);const g=SCA_GLYPH[spBlipName(cc)];if(g)saIcon(x,g,cx,cy-5,col,col);}
     else if(cc.foe&&(cc.type==='contact'||cc.type==='guardian')){let art=null;try{art=mdCanvas(r2ArtDef(cc.foe),now);}catch(_){}
       if(art){const w=cc.type==='guardian'?40:30,h=Math.round(w*art.height/art.width);x.imageSmoothingEnabled=false;x.drawImage(art,cx-w/2,cy-h/2,w,h);}else{x.fillStyle=col;x.fillRect(cx-2,cy-2,5,5);}
       x.fillStyle=col;x.fillRect(cx-1,cy+7,3,1);}
-    else saIcon(x,SCA_ICON[cc.type]||SCA_ICON.wreck,cx,cy,col,'#ffffff');
+    else saIcon(x,spIcon(cc),cx,cy,col,'#ffffff');
+    nums.push([cx,cy,cc]);
     if(shown.has(ix)){x.strokeStyle='rgba(220,255,250,.8)';x.strokeRect(cx-7.5,cy-7.5,15,15);}
     if(sel===ix||dest===ix){const b=Math.floor(now/300)%2?9:10;x.fillStyle='#ffd27a';[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{x.fillRect(cx+sx*b-(sx>0?2:0),cy+sy*b,3,1);x.fillRect(cx+sx*b,cy+sy*b-(sy>0?2:0),1,3);});}
     {const nm=cc.id?r2NodeName(cc,ix,R.cards):spBlipName(cc),dd=S.engaged&&ix===dest?Math.max(0,S.distLeft):cc.d,w2=S.warpSet>=1?S.warpSet:Math.min(6,maxWarp());
@@ -161,6 +166,8 @@ function r2Space(c){
   const boxes=[];
   const lab=(px,py,t,col,bold)=>{const w=X.measureText(t).width;let lx=px*k+14*d,ly=clamp(py*k,14*d,H-30*d);if(lx+w>W-10*d)lx=px*k-14*d-w;lx=clamp(lx,10*d,W-10*d-w);for(let i=0;i<6&&boxes.some(b=>lx<b[0]+b[2]&&lx+w>b[0]&&Math.abs(ly-b[1])<16*d);i++)ly+=16*d;boxes.push([lx,ly,w]);
     X.fillStyle='rgba(4,7,14,.72)';X.fillRect(lx-4*d,ly-8*d,w+8*d,16*d);X.fillStyle=col;X.fillText(t,lx,ly);};
+  /* the number on the card, beside the place it stands for */
+  if(choose&&!S.engaged){const at=[];nums.forEach(([nx,ny,cc])=>{const t=String(R.cards.filter(q=>!q.p||q.found).indexOf(cc)+1),px2=nx*k-20*d;let py2=ny*k-15*d;while(at.some(q=>Math.abs(q[0]-px2)<17*d&&Math.abs(q[1]-py2)<18*d))py2-=18*d;at.push([px2,py2]);X.fillStyle='rgba(4,7,14,.85)';X.fillRect(px2-8*d,py2-9*d,16*d,17*d);X.font=cfont(16*d,1);X.textAlign='center';X.fillStyle='#ffcd75';X.fillText(t,px2,py2);X.textAlign='left';X.font=cfont(13*d,1);});}
   hv.push({x:O[0],y:O[1],key:'ship',t:'PATHFINDER'+(S.engaged?' · UNDER WAY · '+fmt(Math.max(0,S.distLeft))+' LY TO GO':''),col:'rgb('+spHex('peach')+')',r:12});
   /* hover: the nearest thing under the pointer, within a few pixels */
   let hov=null;if(SP.mouse&&SP.mouse.c===c){const mx=SP.mouse.x/k,my=SP.mouse.y/k;let bd=9;hv.forEach(h=>{const dd=Math.hypot(h.x-mx,h.y-my)*(h.r?.6:1);if(dd<bd){bd=dd;hov=h;}});}
@@ -175,7 +182,7 @@ function r2Space(c){
   X.fillStyle='rgba(0,0,0,.10)';for(let yy=0;yy<H;yy+=3*d)X.fillRect(0,yy,W,1*d);
   const vg=X.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.45)');X.fillStyle=vg;X.fillRect(0,0,W,H);
   X.font=cfont(12*d);X.fillStyle='rgba(200,206,230,.75)';X.textBaseline='alphabetic';
-  X.fillText('SECTOR '+R.sector+' · '+r2U(r2Sec().name)+' · PASSAGE '+r2PassN(R)+(RM.hazard(R)?' · '+r2U(RM.hazard(R).name):''),12*d,H-12*d);
+  {const hz=RM.hazard(R);X.fillText('SECTOR '+R.sector+' OF 5'+(hz?' · HAZARD: '+r2U(hz.name):''),12*d,H-12*d);}
   if(!choose){X.textAlign='right';X.fillText(r2PhaseText(),W-12*d,H-12*d);X.textAlign='left';}
   if(SCA.fadeT&&now-SCA.fadeT<650){const u=(now-SCA.fadeT)/650;X.fillStyle='rgba(8,10,22,'+(1-u).toFixed(3)+')';X.fillRect(0,0,W,H);}
 }

@@ -15,6 +15,8 @@ const TIPS=[
   /* finding somewhere to go */
   {id:'scan',who:'science',t:'We can only fold to what we can see. Run a scan, captain, and whatever is out there goes on the map.',
     at:()=>$('#mc-hint .sp-scan'),when:R=>thMap(R)&&!thCards(R).length,done:R=>SP.anim||thCards(R).length>0},
+  {id:'turn',side:'down',who:'science',t:'Nothing that way. The sensors face the bow, so turn the ship and try another side. Every scan costs half an hour or so.',
+    at:()=>$('#mc-hint .sp-turn'),when:R=>thMap(R)&&!thCards(R).length&&(R.emptyScans||0)>0,done:R=>!!SP.aim||thCards(R).length>0},
   {id:'pick',side:'up',who:'operations',t:'Each card is somewhere we could go. Point at one to see the course, then pick it.',
     at:()=>$('#mc-hint .dc-row')||$('#mc-hint'),when:R=>thMap(R)&&thCards(R).length&&!S.homeSel,done:()=>!!S.homeSel||S.engaged},
   {id:'fold',side:'up',who:'operations',t:'A faster fold burns more lumite. A slower one is cheap, but it gives the Rearguard longer to catch up. Set it, then engage.',
@@ -27,7 +29,7 @@ const TIPS=[
   {id:'intercept',who:'security',t:'Kael\'s Rearguard has our scent. They reach us on the next scan or fold, so set the power the way you want it now.',
     at:()=>$('.tb-thr'),when:R=>R.phase==='choose'&&!!R.intercept&&!S.engaged,done:R=>!R.intercept},
   {id:'threat',who:'security',t:'This is how close the Rearguard is. It climbs with ship time, so scans and folds feed it. At 25, 50 and 75 someone catches up with us.',
-    at:()=>$('.tb-thr'),when:R=>R.phase==='choose'&&R.threat>=9&&!S.engaged},
+    at:()=>$('.tb-thr'),when:R=>R.phase==='choose'&&R.threat>=9&&!S.engaged&&(R.stats.folds||0)>=1},
   {id:'lumite',who:'engineering',t:'Lumite is getting low. A gentler fold factor stretches it, and traders, wrecks and the gate all carry more.',
     at:()=>$('.tb-r[data-k="lum"]'),when:R=>R.phase==='choose'&&!S.engaged&&R.ship.lumite<4},
   /* the ship */
@@ -42,12 +44,12 @@ const TIPS=[
   /* a first fight, a turn at a time */
   {id:'fight',who:'security',t:'We each take one action a turn. Pick a weapon, check the odds at the bottom, then press it again or hit Space to fire.',
     at:()=>$('#view .r2-wl'),when:R=>thFight(R),done:R=>R.fight&&R.fight.turn>1},
-  {id:'fscan',side:'left',who:'science',t:'We are guessing at their next move. A scan costs our turn, and then I can tell you what they will do and where they are aiming.',
-    at:()=>thBtn('#view .r2-tr .btn',/SCAN/),when:R=>thFight(R)&&R.fight.turn>=2&&!RC.view(R.fight).enemy.intent,done:R=>R.fight&&!!RC.view(R.fight).enemy.intent},
-  {id:'fbrace',side:'left',who:'engineering',t:'Now we know where that shot is going. Brace that side and we shrug off a good part of it.',
+  {id:'fscan',side:'down',who:'science',t:'We can see them winding up, but not which side they are aiming at. A scan costs our turn and tells us exactly.',
+    at:()=>thBtn('#view .r2-tr .btn',/SCAN/),when:R=>thFight(R)&&R.fight.turn>=2&&!RC.view(R.fight).enemy.intent&&!!(TL.sc&&TL.sc.tell&&TL.sc.tell.hit),done:R=>R.fight&&!!RC.view(R.fight).enemy.intent},
+  {id:'fbrace',side:'down',who:'engineering',t:'Now we know where that shot is going. Brace that side and we shrug off a good part of it.',
     at:()=>thBtn('#view .r2-tr .btn',/BRACE/),when:R=>{if(!thFight(R))return false;const i=RC.view(R.fight).enemy.intent;return !!(i&&i.arc);},done:()=>!!(R2.sel&&R2.sel.type==='brace')},
   {id:'fscreen',who:'security',t:'Their screen comes down fastest to lances. Once it is gone, torpedoes are what gets through armour.',
-    at:()=>$('#view .r2-ei'),when:R=>{if(!thFight(R)||R.fight.turn<2)return false;const e=RC.view(R.fight).enemy;return e.screenPips>0||e.armour>0;}},
+    at:()=>$('#view .tl-es'),when:R=>{if(!thFight(R)||R.fight.turn<2)return false;const e=RC.view(R.fight).enemy;return e.screenPips>0||e.armour>0;}},
   {id:'frange',who:'operations',t:'Distance matters. Lances like it long, torpedoes like it close, and I can move us either way.',
     at:()=>$('#view .r2-rg'),when:R=>thFight(R)&&R.fight.turn>=3},
   {id:'forder',who:null,t:'Officer orders are free, once each per fight. They do not use your turn, and nobody gets a prize for saving them.',
@@ -55,14 +57,14 @@ const TIPS=[
   /* places */
   {id:'shop',who:'operations',t:'Traders take salvage. The clock stops while we are docked, so read everything twice if you like.',
     at:()=>$('#enc .choices'),when:R=>R.phase==='offers'&&!$('#enc').hidden&&!!R.offers&&!!(R.offers.shop||R.offers.trader),done:R=>R.phase!=='offers'},
-  {id:'loot',who:'operations',t:'One thing comes with us and the rest stays. Orange is free and clear. Red tends to be better, and it costs what it says.',
+  {id:'loot',who:'operations',t:'One thing comes with us and the rest stays. The safe ones are safe. The others tend to be better, and they cost what they say.',
     at:()=>$('#enc .choices'),when:R=>R.phase==='offers'&&!$('#enc').hidden&&!!R.offers&&!R.offers.auto&&!R.offers.shop&&!R.offers.trader&&!R.offers.taken,done:R=>R.phase!=='offers'||!R.offers||!!R.offers.taken},
   {id:'event',who:null,t:'Ship time is stopped. Each answer shows what it costs, what it pays and what could go wrong. Take as long as you want.',
     at:()=>$('#enc .choices'),when:R=>R.phase==='event'&&!$('#enc').hidden,done:R=>R.phase!=='event'},
   {id:'gate',who:'engineering',t:'A proper dock at last. Hull first, then supplies, then raise a part to a better mark. Past the gate the threat starts low again.',
     at:()=>$('#enc .choices'),when:R=>R.phase==='refit'&&!$('#enc').hidden,done:R=>R.phase!=='refit'},
-  {id:'hail',who:null,t:'Someone is calling. Answering is free, and you can let it ring if you would rather.',
-    at:()=>{const b=$$('.hail-ask').find(x=>x.offsetParent);return b||$('.hail-card.live .mini');},when:R=>!!(R.hails&&R.hails.length&&hailLive(R.hails[R.hails.length-1]))&&!HP.h&&!thFight(R),done:()=>!!HP.h}
+  {id:'hail',side:'right',who:null,t:'Someone is calling. Answering is free, and you can let it ring if you would rather.',
+    at:()=>{const b=$$('.hail-ask').find(x=>x.offsetParent);return b||$('.hail-card.live .mini');},when:R=>!!(R.hails&&R.hails.length&&hailLive(R.hails[R.hails.length-1]))&&!HP.h&&R.phase!=='fight',done:()=>!!HP.h}
 ];
 /* each sector's hazard is explained once, in the engine's own words */
 Object.keys(RD.HAZARDS||{}).forEach(n=>{const h=RD.HAZARDS[n];TIPS.splice(TIPS.findIndex(d=>d.id==='lumite'),0,{id:'hz-'+h.id,who:'science',t:'Something to know about this sector. '+(h.text||h.name),at:()=>$('#fd-now'),when:R=>thMap(R)&&R.sector===+n});});
@@ -97,7 +99,7 @@ function thPlace(a){
 }
 const thVis=a=>{if(!a)return false;const r=a.getBoundingClientRect();return r.width>4&&r.height>4&&r.bottom>0&&r.top<innerHeight;};
 function thTick(){
-  const R=R2.R,now=performance.now(),quiet=!R2.live||!R||R.over||R2.pause||document.hidden||!thOn()||!!HP.h||!$('#launch').hidden||toastActive();
+  const R=R2.R,now=performance.now(),quiet=!R2.live||!R||!!SEC.el||R.over||R2.pause||document.hidden||!thOn()||!!HP.h||!$('#launch').hidden||toastActive();
   if(TCH.on){
     const d=TCH.on;let a=null,ok=false,fin=false;
     try{fin=!quiet&&d.done&&d.done(R);a=!quiet&&d.at(R);ok=!quiet&&d.when(R);}catch(e){}
