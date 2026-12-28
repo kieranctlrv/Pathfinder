@@ -6,7 +6,8 @@
     "src/styles/comms-header-tideline.css",
     "src/styles/run.css",
     "src/styles/icons.css",
-    "src/styles/skin-pixel.css"
+    "src/styles/skin-pixel.css",
+    "src/styles/combat.css"
   ],
   "scripts": [
     [
@@ -50,6 +51,7 @@
       "src/run/ui-screens.js",
       "src/run/ui-combat.js",
       "src/run/ui-combatfx.js",
+      "src/run/ui-tells.js",
       "src/run/ui-voices.js",
       "src/run/ui-crew.js",
       "src/station/title.js",

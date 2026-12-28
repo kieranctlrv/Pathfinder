@@ -42,6 +42,11 @@ const SKINS={
  warden:{pri:'#2A2E48',trim:'#FFCD75',str:'#4A4466',glass:'#F0506E',rock:'#3A3A50',beacon:'#FFCD75',engine:'#EF7D57',a1:'#3B3556',a2:'#C99A3E',a3:'#1A1C2C',a4:'#B13E53',light:'#FFCD75'},
  rust:{pri:'#5C3A28',trim:'#EF7D57',str:'#7A6E62',glass:'#FFCD75',rock:'#5B4636',beacon:'#F0506E',engine:'#FF9F43',a1:'#A0522D',a2:'#6B7A6A',a3:'#3E4A36',a4:'#C89A6A',light:'#FF9F43'}
 };
+/* Run enemies, second set: the Fringe corsair in patched colours, the Quiet Houses dark with one cold accent, and Kael's flagship as the fight wears it down */
+SKINS.corsair={pri:'#9C4356',trim:'#FFCD75',str:'#6B7A88',glass:'#73EFF7',rock:'#6B5848',beacon:'#A7F070',engine:'#FFA63A',a1:'#38B764',a2:'#EF7D57',a3:'#E4D2A8',a4:'#3B5DC9',light:'#FFCD75'};
+SKINS.quiet={pri:'#3E4A6C',trim:'#9BE7FF',str:'#2E3754',glass:'#D8F8FF',rock:'#333C57',beacon:'#9BE7FF',engine:'#6FA8E8',a1:'#4A5880',a2:'#2A3350',a3:'#5C6C9A',a4:'#9BE7FF',light:'#9BE7FF'};
+SKINS.warden2=Object.assign({},SKINS.warden,{trim:'#EF7D57',a2:'#A0522D',light:'#FF9F43',beacon:'#FF9F43'});
+SKINS.warden3=Object.assign({},SKINS.warden,{pri:'#3A2030',trim:'#F0506E',str:'#4A3040',a1:'#4A2434',a2:'#7A2E22',glass:'#FFCD75',light:'#FF5A3C',beacon:'#F0506E',engine:'#FF5A3C'});
 SKINS.jammer={pri:'#4A5468',trim:'#4FD1C5',str:'#8A97B0',glass:'#7FF0E0',rock:'#3A4254',beacon:'#7FF0E0',engine:'#4FD1C5',a1:'#566075',a2:'#2A3140',a3:'#4FD1C5',a4:'#8FA3C4',light:'#7FF0E0'};
 SKINS.shroud={pri:'#5A4670',trim:'#B56BE8',str:'#8A7898',glass:'#F0C8FF',rock:'#6C5A84',beacon:'#F0C8FF',engine:'#D58CFF',a1:'#8A7898',a2:'#A55BD6',a3:'#5A4670',a4:'#B56BE8',light:'#F0C8FF'};
 const mHex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
@@ -222,18 +227,79 @@ function kHull(P){
       return mrB;},
      win(m){return (mrM===3)?240:0;}};
   }
-  if(A==='flag'){   /* Warden Kael's flagship: long, dark, gold-trimmed, turrets and sponsons */
+  if(A==='flag'){const ph=P.phase|0||1;   /* Warden Kael's flagship: long, dark, gold-trimmed, turrets and sponsons */
     return {r:1.9,rx:3.2,rz:3.2,
      map(x,y,z){mrB=1e9;
       mrU(mCap(x,y,z,-2.5,0,0,1.9,0,0,.3),0);mrU(mEll(x-2.15,y,z,.85,.25,.4),0);mrU(mCap(x,y,z,2.6,0,0,3.0,0,0,.06),1);
       mrU(mBox(x-.2,y-.4,z,1.15,.16,.24),2);mrU(mBox(x+.55,y-.62,z,.4,.12,.18),2);mrU(mBox(x+.62,y-.66,z,.25,.05,.19),3);
       mrU(mBox(x,y-.29,z,2.35,.025,.06),1);mrU(mBox(x,y+.27,z,2.2,.02,.05),1);
-      [-1.4,-.5,.9].forEach(c=>{mrU(mCyl(x-c,y-.36,z,.15,.07),2);mrU(mCap(x,y,z,c,.38,0,c+.5,.38,0,.035),2);});
-      [1,-1].forEach(sg=>{mrU(mCap(x,y,z,-.6,0,sg*.38,.9,0,sg*.52,.14),7);mrU(mCap(x,y,z,.9,0,sg*.52,1.3,0,sg*.55,.05),1);});
+      (ph>2?[.9]:ph>1?[-1.4,.9]:[-1.4,-.5,.9]).forEach(c=>{mrU(mCyl(x-c,y-.36,z,.15,.07),2);mrU(mCap(x,y,z,c,.38,0,c+.5,.38,0,.035),2);});
+      (ph>2?[]:ph>1?[1]:[1,-1]).forEach(sg=>{mrU(mCap(x,y,z,-.6,0,sg*.38,.9,0,sg*.52,.14),7);mrU(mCap(x,y,z,.9,0,sg*.52,1.3,0,sg*.55,.05),1);});
       [-.24,0,.24].forEach(zz=>{mrU(mCylX(x+2.55,y,z-zz,.13,.12),2);mrU(mCylX(x+2.7,y,z-zz,.1,.05),6);});
-      mrU(mCap(x,y,z,-.55,.7,0,-.55,1.25,0,.02),2);mrU(mS(x+.55,y-1.28,z,.07),5);
+      if(ph<3){mrU(mCap(x,y,z,-.55,.7,0,-.55,1.25,0,.02),2);mrU(mS(x+.55,y-1.28,z,.07),5);}
+      if(ph>1){mrU(mBox(x+1.1,y-.02,z+.42,.45,.12,.08),6);mrB=Math.max(mrB,-mS(x+.2,y,z+.55,.34));}   /* phase 2: a sponson shot away, the wound glowing */
+      if(ph>2){mrB=Math.max(mrB,-mBox(x-.6,y,z-.5,.3,.6,.32),-mS(x-1.7,y,z+.42,.3));mrU(mCap(x,y,z,-1.9,.1,.1,1.5,.1,.05,.24),6);}   /* phase 3: holed through, the drive core showing */
       return mrB;},
      win(m){return (mrM===3)?230:(mrM===0&&Math.abs(m[1])<.08&&m[0]>-2&&m[0]<1.6&&mH(Math.floor(m[0]*6),Math.floor(m[2]*6))>.75?180:0);}};
+  }
+  /* second set: one silhouette each, read from above */
+  if(A==='hook'){   /* Hook Ship: a breaker's tug with a pair of uneven claws out front */
+    const eg=[[-.34,.17],[.06,.12],[.38,.14]];
+    return {r:1.9,rx:3.0,rz:3.0,
+     map(x,y,z){mrB=1e9;
+      mrU(mBox(x+.85,y,z,.95,.34,.58)-.03,0);mrU(mBox(x+1.1,y-.36,z+.22,.42,.06,.24),7);mrU(mBox(x+.45,y-.36,z-.3,.3,.06,.2),9);
+      mrU(mBox(x+.1,y-.45,z+.3,.22,.17,.18),10);mrU(mBox(x-.02,y-.5,z+.3,.12,.07,.19),3);mrU(mCyl(x+.45,y-.45,z-.12,.27,.13),2);
+      mrU(mCap(x,y,z,-.1,0,-.5,.75,0,-1.3,.2),2);mrU(mCap(x,y,z,.75,0,-1.3,1.75,0,-1.15,.17),8);mrU(mCap(x,y,z,1.75,0,-1.15,2.35,0,-.45,.1),1);
+      mrU(mCap(x,y,z,-.1,0,.5,.6,0,1.05,.15),2);mrU(mCap(x,y,z,.6,0,1.05,1.35,0,.95,.13),7);mrU(mCap(x,y,z,1.35,0,.95,1.85,0,.42,.08),1);
+      mrU(mCap(x,y,z,.1,0,0,1.0,0,0,.07),2);mrU(mS(x-1.1,y,z,.14),5);
+      eg.forEach(e=>{mrU(mCylX(x+1.95,y,z-e[0],e[1],.16),2);mrU(mCylX(x+2.14,y,z-e[0],e[1]*.75,.05),6);});
+      return mrB;},
+     win(m){return (mrM===3)?220:0;}};
+  }
+  if(A==='gull'){   /* Toll Corsair: wings swept forward, every panel from a different ship */
+    const f=.3;
+    return {r:1.9,rx:2.9,rz:2.9,
+     map(x,y,z){mrB=1e9;
+      mrU(mEll(x,y,z,1.55,.26,.34),0);mrU(mCap(x,y,z,1.4,0,0,1.95,0,0,.06),1);mrU(mEll(x-.5,y-.2,z,.42,.13,.17),3);
+      [1,-1].forEach(sg=>{mrU(mCap(x,y/f,z,-.75,0,sg*.3,.15,0,sg*1.05,.34)*f,sg>0?9:7);mrU(mCap(x,y/f,z,.15,0,sg*1.05,.8,0,sg*1.65,.24)*f,sg>0?8:10);
+        mrU(mCap(x,y,z,.35,0,sg*1.72,1.55,0,sg*1.72,.07),1);mrU(mBox(x+.35,y-.12,z-sg*.72,.24,.03,.16),sg>0?10:9);
+        mrU(mCylX(x+1.5,y,z-sg*.3,.17,.18),2);mrU(mCylX(x+1.72,y,z-sg*.3,.13,.05),6);});
+      mrU(mBox(x+1.0,y-.38,z,.42,.2,.03),8);mrU(mS(x+1.3,y-.62,z,.07),5);
+      return mrB;},
+     win(m){return (mrM===3)?220:0;}};
+  }
+  if(A==='crescent'){   /* Veil Cruiser: a smooth dark crescent round a needle, one cold line along its edge */
+    return {r:1.9,rx:2.9,rz:2.9,
+     map(x,y,z){mrB=1e9;const cut=-(x+1.15);
+      mrU(mEll(x-.2,y,z,2.25,.2,.3),0);
+      mrU(Math.max(mTor(x+.95,y/.55,z,1.45,.36)*.55,cut),0);
+      mrU(Math.max(mTor(x+.95,y-.03,z,1.8,.06),cut),1);
+      mrU(mEll(x-1.0,y-.16,z,.5,.08,.1),3);mrU(mCap(x,y,z,2.3,0,0,2.65,0,0,.04),1);
+      [1,-1].forEach(sg=>mrU(mCylX(x+1.12,y,z-sg*1.45,.1,.05),6));mrU(mCylX(x+2.0,y,z,.1,.1),6);
+      return mrB;},
+     win(m){return (mrM===3)?230:0;}};
+  }
+  if(A==='fork'){   /* Snare Ship: an open ring with two prongs, the gap is where your shield goes */
+    return {r:1.9,rx:3.0,rz:3.0,
+     map(x,y,z){mrB=1e9;const g=(Math.abs(z)-x*.75)*.8;
+      mrU(Math.max(mTor(x,y,z,1.35,.2),-g),0);mrU(Math.max(mTor(x,y-.17,z,1.35,.06),-g),1);
+      [1,-1].forEach(sg=>{mrU(mCap(x,y,z,1.05,0,sg*.86,2.2,0,sg*.62,.12),2);mrU(mCap(x,y,z,1.3,.1,sg*.82,2.1,.1,sg*.64,.04),1);mrU(mS(x-2.3,y,z-sg*.6,.16),5);
+        mrU(mCap(x,y,z,-.45,0,sg*.1,-.1,0,sg*1.3,.06),2);});
+      mrU(mEll(x+1.35,y,z,.95,.3,.42),0);mrU(mEll(x+1.0,y-.24,z,.34,.1,.16),3);mrU(mCap(x,y,z,-.6,0,0,.1,0,0,.09),2);mrU(mS(x-.2,y,z,.2),5);
+      [1,-1].forEach(sg=>{mrU(mCylX(x+2.2,y,z-sg*.18,.12,.1),2);mrU(mCylX(x+2.33,y,z-sg*.18,.09,.05),6);});
+      return mrB;},
+     win(m){return (mrM===3)?230:0;}};
+  }
+  if(A==='mite'||A==='cloud'){   /* Lathe Swarm: one small clawed drone, or a cloud of n of them */
+    const q=[],n=A==='mite'?1:Math.max(1,P.n|0||13);for(let i=0;i<n;i++){const a=i*2.39996+.4,r=Math.sqrt((i+.35)/n);q.push(A==='mite'?[0,0,0,1]:[Math.cos(a)*r*2.35,(rn()-.5)*.9,Math.sin(a)*r*1.35,.34+rn()*.12]);}
+    return {r:A==='mite'?1.05:1.9,rx:A==='mite'?1.5:2.9,rz:A==='mite'?1.5:2.9,
+     map(x0,y0,z0){mrB=1e9;
+      for(let i=0;i<q.length;i++){const k=q[i],s=k[3],x=(x0-k[0])/s,y=(y0-k[1])/s,z=(z0-k[2])/s;if(q.length>1){const far=Math.hypot(x,y,z)-1.5;if(far>.6){mrU(far*s,mrM);continue;}}
+        mrU(mEll(x,y,z,.55,.3,.42)*s,0);mrU(mS(x-.5,y-.1,z,.2)*s,5);
+        mrU(mCap(x,y,z,-.1,0,.3,.55,0,.85,.09)*s,2);mrU(mCap(x,y,z,.55,0,.85,1.05,0,.5,.07)*s,1);mrU(mCap(x,y,z,-.1,0,-.3,.55,0,-.85,.09)*s,2);mrU(mCap(x,y,z,.55,0,-.85,1.05,0,-.5,.07)*s,1);
+        mrU(mCylX(x+.65,y,z,.18,.12)*s,6);}
+      return mrB;},
+     win(m){return 0;}};
   }
   /* drone */
   const sp=Math.max(3,P.spikes|0);
@@ -336,11 +402,12 @@ function mrBlit(fr,skin,tick,img){
 }
 /* cache and scheduler */
 const MCACHE={},MQ=[];
-const mdSig=def=>def.kit+':'+JSON.stringify(def.params||{})+':'+(def.pitch==null?'':def.pitch)+':'+(def.res?def.res.join('x'):'')+':'+(def.frames||'')+':'+(def.sweep||'');
+const mdSig=def=>def.kit+':'+JSON.stringify(def.params||{})+':'+(def.pitch==null?'':def.pitch)+':'+(def.res?def.res.join('x'):'')+':'+(def.frames||'')+':'+(def.sweep||'')+(def.yaw0||def.grow?':'+(def.yaw0||0)+':'+(def.grow||1):'');
 function mdGet(def){
   const sig=mdSig(def);let c=MCACHE[sig];
   if(!c){const dims=def.res||[MR.W,MR.H],P=Object.assign({},KIT_DEF[def.kit],def.params||{});
     c={sig:sig,def:def,model:KITS_M[def.kit](P),W:dims[0],H:dims[1],N:def.frames||MR.N,sweep:def.sweep||360,pitch:def.pitch==null?-.4:def.pitch,frames:[],job:null,cv:null,img:null,last:'',t0:performance.now()};
+    if(def.grow)c.model=Object.assign({},c.model,{r:c.model.r*def.grow,rx:(c.model.rx||c.model.r)*Math.max(1,def.grow*.92),rz:c.model.rz||Math.max(c.model.r,c.model.rx||0)});   /* room for a ship turned across the frame, same pixel size */
     MCACHE[sig]=c;MQ.push(c);}
   return c;
 }
@@ -348,7 +415,7 @@ function mdPump(ms){
   const t0=performance.now();
   while(MQ.length&&performance.now()-t0<ms){
     const c=MQ[0];
-    if(!c.job){const k=c.frames.length,yaw=c.sweep>=360?k*2*Math.PI/c.N:(-c.sweep/2+k*c.sweep/Math.max(1,c.N-1))*Math.PI/180;c.job=mrJob(c.model,yaw,c.pitch,c.W,c.H);}
+    if(!c.job){const k=c.frames.length,yaw=(c.sweep>=360?k*2*Math.PI/c.N:(-c.sweep/2+k*c.sweep/Math.max(1,c.N-1))*Math.PI/180)+(c.def.yaw0||0);c.job=mrJob(c.model,yaw,c.pitch,c.W,c.H);}
     const j=c.job;
     while(j.row<j.H&&performance.now()-t0<ms)mrRow(j);
     if(j.row>=j.H){c.frames.push(mrFinish(j));c.job=null;if(c.frames.length>=c.N)MQ.shift();else if(MQ.length>1)MQ.push(MQ.shift());}
@@ -356,6 +423,7 @@ function mdPump(ms){
 }
 function mdFrame(c,tms){
   const n=c.frames.length;if(!n)return null;
+  if(c.N===1)return c.frames[0];
   if(n<Math.min(c.N,4))return c.frames[0];
   const step=Math.floor(tms/(c.def.spin||(c.sweep>=360?650:520)));
   if(c.sweep>=360)return c.frames[step%n];

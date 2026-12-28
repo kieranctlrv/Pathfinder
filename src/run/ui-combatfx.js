@@ -4,7 +4,7 @@
    Each played step (r2Fx) becomes an effect: our energy shots are cyan pulse bolts, our torpedoes fly with a smoke trail
    and burst, enemy lances are continuous beams (ragged red for the Wreckers, clean violet for the Cordon), broadsides
    are a ripple of shells. Shields shimmer when they take a hit; hull hits throw sparks and debris; big hits shake. */
-const CF={bg:null,cv:null,ev:null,raf:0,parts:[],stars:null,sec:1,shake:null,wrap:null};
+const CF={bg:null,cv:null,ev:null,raf:0,parts:[],stars:null,sec:1,shake:null,wrap:null,clk:0,real:0};   /* clk: the stage's own clock, in seconds; it runs four times as fast while F is held */
 const CF_U=3,CF_W=320,CF_H=180;
 const CF_SKY={1:['#0b1024','#1a2a55','#253a78'],2:['#06171b','#123c3e','#1c5a58'],3:['#110a1a','#2e1a3e','#47285c'],4:['#0c0d12','#262a33','#3a3f4c'],5:['#170709','#3e1416','#5c2020']};
 
@@ -17,13 +17,13 @@ function cfFront(wrap,f,v,D,fx,ep,fsz,wn){
   const c=el('canvas','cf-fx');c.setAttribute('aria-hidden','true');wrap.appendChild(c);CF.cv=c;
   const key=fx&&R2.busy?R2.feedN+'|'+(f.seed||'')+'|'+(v.turn||0):null;
   if(fx&&key&&(!CF.ev||CF.ev.key!==key))cfStart(key,f,v,D,fx,ep,fsz,wn);
-  else if(!fx&&!R2.busy&&!(CF.ev&&performance.now()/1000-CF.ev.t0<1.2))CF.ev=null;   /* never cut a shot still in flight */
+  else if(!fx&&!R2.busy&&!(CF.ev&&CF.clk-CF.ev.t0<1.2))CF.ev=null;   /* never cut a shot still in flight */
 }
 /* stage units → buffer pixels */
 const cfB=p=>[p[0]/CF_U,p[1]/CF_U];
 
 function cfStart(key,f,v,D,fx,ep,fsz,wn){
-  const def=RD.ENEMIES[f.enemyId]||{},S0=R2_ST,E=[ep[0],ep[1]],t0=performance.now()/1000;
+  const def=RD.ENEMIES[f.enemyId]||{},S0=R2_ST,E=TL.foe&&!TL.broke?[TL.foe.x*CF_U,TL.foe.y*CF_U]:[ep[0],ep[1]],t0=CF.clk;
   const ev={key,t0,items:[],fsz,ep:E};CF.ev=ev;
   const killing=v.over==='won'&&D.eh<=0;
   const arcPt=a=>r2Pt(R2_ARCANG[a]||0,S0.rx,S0.ry);
@@ -34,12 +34,11 @@ function cfStart(key,f,v,D,fx,ep,fsz,wn){
     else for(let i=0;i<3;i++)ev.items.push({k:'bolt',from:a,to:[aim[0]+(i-1)*9,aim[1]+(i-1)*7],t:i*.08,dur:.26,miss:!!fx.miss,shield,hull:hull&&i===2,kill:killing&&i===2});
   }
   if(fx.beam==='foe'&&fx.arc){
-    const tp=arcPt(fx.arc),src=[E[0]-70*fsz,E[1]+4*fsz];
-    if(fx.kin)for(let i=0;i<6;i++){const o=(i-2.5)*22*fsz;ev.items.push({k:'shell',i,from:[E[0]+o,E[1]+(i%2?8:-8)*fsz],to:[tp[0]+(Math.random()*30-15),tp[1]+(Math.random()*24-12)],t:i*.06,dur:.28});}
+    const tp=arcPt(fx.arc),G=TL.guns,src=G?G.nose:[E[0]-70*fsz,E[1]+4*fsz];
+    if(fx.kin)for(let i=0;i<6;i++){const o=(i-2.5)*22*fsz;ev.items.push({k:'shell',i,from:G?G.g[i]:[E[0]+o,E[1]+(i%2?8:-8)*fsz],to:[tp[0]+(Math.random()*30-15),tp[1]+(Math.random()*24-12)],t:i*.06,dur:.28});}
     else ev.items.push({k:'beam',from:src,to:tp,t:0,dur:.45,ragged:def.faction==='Wreckers'});
   }
   if(fx.hitYou&&fx.arc){const tp=arcPt(fx.arc);ev.items.push({k:'impact',at:tp,t:0,shield:!!(fx.d&&fx.d.ap),hull:!!(fx.d&&fx.d.ph),you:1});}
-  if(fx.at==='you'&&/EVADED/.test((fx.n||[]).join(' '))){const pf=CF.wrap&&CF.wrap.querySelector('.r2-pf');if(pf&&pf.animate&&!REDUCED)try{pf.animate([{transform:'translateY(0)'},{transform:'translateY(-4%)'},{transform:'translateY(0)'}],{duration:420,easing:'ease-out'});}catch(_){}}
   ev.items.forEach(it=>{it.done=false;});
   cfLoop();
 }
@@ -53,17 +52,17 @@ function cfShake(px,ms){if(REDUCED||!CF.wrap||!CF.wrap.animate)return;const k=[]
 function cfLand(it,at,fsz){
   if(it.miss)return;
   if(it.you){if(it.shield)CF.parts.push({shimmer:1,you:1,at:cfB(at),age:0,life:.5});if(it.hull||!it.shield){cfBoom(at,.8);cfSparks(at,20,['#ffcd75','#ef7d57','#fff1c2'],1.2,.5);cfDebris(at,6);cfShake(6,300);}return;}
-  if(it.shield)CF.parts.push({shimmer:1,at:cfB(CF.ev.ep),rx:112*fsz/CF_U,ry:66*fsz/CF_U,hit:cfB(at),age:0,life:.4});
+  if(it.shield)CF.parts.push({shimmer:1,at:cfB(CF.ev.ep),rx:tlW(TL.sc.id)*.55+3,ry:tlW(TL.sc.id)*.37+3,hit:cfB(at),age:0,life:.4});
   if(it.k==='torp'){cfBoom(at,1.4);cfSparks(at,18,['#fff1c2','#ffcd75','#ef7d57','#b13e53'],1.4,.5);cfShake(6,300);}
   else if(it.hull||!it.shield){cfBoom(at,.55);cfSparks(at,12,['#ffcd75','#ef7d57','#f4f4f4'],1.1,.4);cfDebris(at,3);}
-  if(it.kill){const E=CF.ev.ep;for(let i=0;i<5;i++)cfBoom([E[0]+(Math.random()*160-80)*fsz,E[1]+(Math.random()*70-35)*fsz],1.2+Math.random(),i*.12);cfDebris(E,26);cfSparks(E,30,['#fff1c2','#ffcd75','#ef7d57'],1.8,.8);cfShake(9,600);}
+  if(it.kill){tlKill();const E=CF.ev.ep;for(let i=0;i<5;i++)cfBoom([E[0]+(Math.random()*160-80)*fsz,E[1]+(Math.random()*70-35)*fsz],1.2+Math.random(),i*.12);cfDebris(E,26);cfSparks(E,30,['#fff1c2','#ffcd75','#ef7d57'],1.8,.8);cfShake(9,600);}
 }
 
 /* ---- the loop: backdrop drift, live projectiles, particles ---- */
-function cfLoop(){if(CF.raf)return;const step=()=>{CF.raf=0;const live=(CF.bg&&document.contains(CF.bg))||(CF.cv&&document.contains(CF.cv));if(!live){CF.parts=[];return;}CF.raf=requestAnimationFrame(step);try{cfDraw(performance.now()/1000);}catch(err){CF.parts=[];if(window.console)console.warn('combat fx',err);}};CF.raf=requestAnimationFrame(step);}
+function cfLoop(){if(CF.raf)return;const step=()=>{CF.raf=0;const live=(CF.bg&&document.contains(CF.bg))||(CF.cv&&document.contains(CF.cv));if(!live){CF.parts=[];return;}CF.raf=requestAnimationFrame(step);const rn=performance.now()/1000,dt=Math.min(.25,Math.max(0,rn-CF.real))*(R2.cff&&R2.busy?4:1);CF.real=rn;CF.clk+=dt;try{cfDraw(CF.clk,dt);}catch(err){CF.parts=[];if(window.console)console.warn('combat fx',err);}};CF.real=performance.now()/1000;CF.raf=requestAnimationFrame(step);}
 function cfFit(c){const d=window.devicePixelRatio||1,w=Math.round(c.clientWidth*d),h=Math.round(c.clientHeight*d);if(!w||!h)return null;if(c.width!==w||c.height!==h){c.width=w;c.height=h;}const s=Math.min(w/960,h/540);return {w,h,s,ox:(w-960*s)/2,oy:(h-540*s)/2};}
 function cfBuf(k){CF[k]=CF[k]||(()=>{const b=document.createElement('canvas');b.width=CF_W;b.height=CF_H;return b;})();return CF[k];}
-function cfDraw(now){
+function cfDraw(now,dt){
   /* backdrop */
   if(CF.bg&&document.contains(CF.bg)){const m=cfFit(CF.bg);if(m){const b=cfBuf('bgb'),x=b.getContext('2d'),sky=CF_SKY[CF.sec]||CF_SKY[1];
     if(CF.bgSec!==CF.sec){CF.bgSec=CF.sec;let s=CF.sec*977;const r=()=>(s=(s*16807)%2147483647)/2147483647;CF.stars=[];for(let i=0;i<260;i++)CF.stars.push({x:r()*CF_W,y:r()*CF_H,z:r()<.7?1:r()<.9?2:3,tw:r()*6});
@@ -75,6 +74,7 @@ function cfDraw(now){
   if(!(CF.cv&&document.contains(CF.cv)))return;
   const m=cfFit(CF.cv);if(!m)return;
   const b=cfBuf('fxb'),x=b.getContext('2d');x.clearRect(0,0,CF_W,CF_H);
+  tlDraw(x,now,dt);   /* both ships, the arcs and the tells (ui-tells.js) */
   const ev=CF.ev;
   if(ev){const T=now-ev.t0;
     ev.items.forEach(it=>{
@@ -111,15 +111,15 @@ function cfDraw(now){
     });
   }
   /* particles */
-  const dt=1/60;CF.parts=CF.parts.filter(q=>{q.age+=dt;if(q.age>q.life)return false;if(q.age<0)return true;const u=q.age/q.life;
+  const ks=Math.min(6,dt*60);CF.parts=CF.parts.filter(q=>{q.age+=dt;if(q.age>q.life)return false;if(q.age<0)return true;const u=q.age/q.life;
     if(q.boom){const r=Math.max(1,Math.round(q.r*(.4+u*.8)));for(let yy=-r;yy<=r;yy++)for(let xx=-r;xx<=r;xx++){const d=Math.hypot(xx,yy)/r;if(d>1)continue;const heat=1-u-d*.6+((TT_BAYER[((yy%4)+4)%4][((xx%4)+4)%4])/16-.5)*.35;if(heat<.05)continue;x.fillStyle=heat>.75?'#fff1c2':heat>.5?'#ffcd75':heat>.28?'#ef7d57':'#b13e53';x.fillRect(Math.round(q.x+xx),Math.round(q.y+yy),1,1);}return true;}
     if(q.ring){const r=q.r*u;x.fillStyle='rgba(255,241,194,'+(1-u).toFixed(2)+')';for(let a=0;a<Math.PI*2;a+=1/Math.max(4,r)){x.fillRect(Math.round(q.x+Math.cos(a)*r),Math.round(q.y+Math.sin(a)*r*.7),1,1);}return true;}
     if(q.shimmer){const al=(1-u);if(q.you){for(let ring=0;ring<3;ring++){const r=(9+ring*3)*(1+u*.4);for(let a=0;a<Math.PI*2;a+=.12){if(((Math.round(a*12)+ring)%2)===0){x.fillStyle='rgba('+(ring?'65,166,246':'115,239,247')+','+(al*(1-ring*.25)).toFixed(2)+')';x.fillRect(Math.round(q.at[0]+Math.cos(a)*r),Math.round(q.at[1]+Math.sin(a)*r*.7),2,1);}}}return true;}
       const cx=q.at[0],cy=q.at[1],ha=Math.atan2((q.hit[1]-cy)/q.ry,(q.hit[0]-cx)/q.rx);for(let a=-1.3;a<=1.3;a+=.04){const aa=ha+a,w=1-Math.abs(a)/1.3;if(((Math.round(a*40)+Math.round(now*24))%3)===0)continue;x.fillStyle='rgba(115,239,247,'+(al*w).toFixed(2)+')';x.fillRect(Math.round(cx+Math.cos(aa)*q.rx),Math.round(cy+Math.sin(aa)*q.ry),2,2);x.fillRect(Math.round(cx+Math.cos(aa)*(q.rx-3)),Math.round(cy+Math.sin(aa)*(q.ry-2)),1,1);}return true;}
-    q.x+=q.vx;q.y+=q.vy;q.vx*=q.smoke?.98:.96;q.vy*=q.smoke?.98:.96;
+    q.x+=q.vx*ks;q.y+=q.vy*ks;q.vx*=q.smoke?.98:.96;q.vy*=q.smoke?.98:.96;
     x.globalAlpha=q.smoke?(1-u)*.6:1-u*u;x.fillStyle=q.c;x.fillRect(Math.round(q.x),Math.round(q.y),q.sz,q.sz);x.globalAlpha=1;return true;});
   const X=CF.cv.getContext('2d');X.clearRect(0,0,m.w,m.h);X.imageSmoothingEnabled=false;X.drawImage(b,m.ox,m.oy,960*m.s,540*m.s);
 }
 /* test hook: play an effect on the current stage (R2.t.cf({beam:'you',slot:'sec.w1',kin:true,d:{eh:10}})) */
-function cfTest(fx){const R=R2.R,f=R&&R.fight;if(!f)return false;const v=RC.view(f),D=r2Disp(f,v),ep=r2FoePos(D.range),fsz=R2_FOESZ[f.enemyId]||1,wn=R2_HP.map(h=>[R2_ST.cx+h[0],R2_ST.cy+h[1]]);cfStart('t'+performance.now(),f,v,D,fx,ep,fsz,wn);cfLoop();return true;}
+function cfTest(fx){const R=R2.R,f=R&&R.fight;if(!f)return false;const v=RC.view(f),D=r2Disp(f,v),fsz=R2_FOESZ[f.enemyId]||1,ep=r2FoePos(D.range,fsz),wn=R2_HP.map(h=>[R2_ST.cx+h[0],R2_ST.cy+h[1]]);tlScene(f,v,D,fx,ep,fsz);cfStart('t'+performance.now(),f,v,D,fx,ep,fsz,wn);cfLoop();return true;}
 R2.t=Object.assign(R2.t||{},{cf:cfTest});

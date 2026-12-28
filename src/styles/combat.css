@@ -1,0 +1,46 @@
+/* combat part 3 (ui-tells.js): the tag under the enemy, the readout strip beside the stage, hold-to-fast-forward */
+.r2sv .r2-ah{fill:none;stroke:transparent;stroke-width:46;pointer-events:stroke;cursor:pointer}
+.r2sv .r2-ah:hover{stroke:rgba(255,205,117,.16)}
+.r2sv .r2-al.mid,.r2sv .r2-av.mid{fill:var(--yellow,#ffcd75)}
+.r2sv .r2-al.lk{fill:#d9b3ff}
+.r2sv .r2-al,.r2sv .r2-av{paint-order:stroke;stroke:#05080f;stroke-width:5px}
+.hm-cam[hidden]{display:none}
+.tl-ic{flex:none;width:18px;height:18px;image-rendering:pixelated}
+.tl-tag{position:absolute;right:1.2%;display:flex;align-items:center;gap:6px;padding:2px 8px 2px 5px;background:rgba(10,12,26,.88);box-shadow:inset 0 0 0 2px #566c86;color:#f4f4f4;font-size:clamp(13px,2.7cqw,22px);line-height:1.1;letter-spacing:.04em;white-space:nowrap;pointer-events:none}
+.tl-tag.hit{box-shadow:inset 0 0 0 2px #ef7d57}
+.tl-tag.read.hit{background:#b13e53;box-shadow:inset 0 0 0 2px #ffcd75}
+.tl-es{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.4fr);gap:3px 12px;align-items:center;padding:5px 9px;background:var(--deep,#1a1c2c);box-shadow:inset 4px 0 0 var(--salmon)}
+.tl-es .a{min-width:0;padding-left:4px}
+.tl-es h3{margin:0;font-weight:500;color:var(--salmon);font-size:calc(19px*var(--ts,1));letter-spacing:.05em;line-height:1}
+.tl-es small{display:block;color:var(--lav);font-size:calc(12px*var(--ts,1));letter-spacing:.05em;line-height:1.15}
+.tl-es .tl-ph{color:var(--yellow);font-weight:400;font-size:calc(13px*var(--ts,1));letter-spacing:.08em}
+.tl-es .r2-bar{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;font-size:calc(13px*var(--ts,1));color:var(--lav)}
+.tl-es .r2-bar b{font-weight:400;color:var(--peach);white-space:nowrap}
+.tl-es .qb{height:10px;border:1px solid var(--salmon);background:#1a0f16}.tl-es .qb i{display:block;height:100%;background:var(--salmon);transition:width .35s}
+.tl-es .r2-pp{display:flex;gap:6px;flex-wrap:wrap;font-size:calc(13px*var(--ts,1));color:var(--lav);line-height:1.1}
+.tl-es .r2-pp b{font-weight:400;color:var(--peach);letter-spacing:.02em;margin-right:4px}.tl-es .r2-pp b.sc{color:var(--blue)}
+.tl-es .c{box-sizing:border-box;min-height:48px;display:flex;gap:8px;align-items:center;min-width:0;padding:3px 7px;background:rgba(10,12,26,.7);box-shadow:inset 0 0 0 2px #566c86}
+.tl-es .c b{display:block;font-weight:400;color:#f4f4f4;font-size:calc(15px*var(--ts,1));letter-spacing:.04em;line-height:1.05}
+.tl-es .c.hit{box-shadow:inset 0 0 0 2px #ef7d57}
+.tl-es .c.read.hit{background:#6d2338;box-shadow:inset 0 0 0 2px #ffcd75}
+.tl-es .c.read.hit small{color:#ffcd75}
+.tl-es .c .tl-ic{width:27px;height:27px}
+.tl-es .d{grid-column:1/-1;padding-left:4px;min-height:2.3em;font-size:calc(12px*var(--ts,1));line-height:1.15;overflow:hidden}
+.tl-es .d p{display:inline;margin:0 12px 0 0;color:var(--lav)}
+.tl-es .d b{font-weight:400;color:var(--yellow)}.tl-es .d .hz b{color:var(--salmon)}
+.tl-es.home{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:3px 8px;padding:4px 7px}
+.tl-es.home .c{grid-column:1/-1}
+.tl-es.home h3{font-size:calc(17px*var(--ts,1))}
+.tl-ff{height:22px;padding:0 8px;border:0;background:var(--panel2,#333c57);color:var(--chalk);font:inherit;font-size:calc(13px*var(--ts,1));letter-spacing:.05em;cursor:pointer;box-shadow:inset -2px -2px 0 #1a1c2c,inset 2px 2px 0 #566c86;touch-action:none}
+body.r2-fast .tl-ff:first-of-type{background:var(--yellow);color:#1a1c2c}
+body.r2-fast .r2sv .r2-fl,body.r2-fast .r2-ban{animation-duration:.25s}
+#view.r2-tac .r2-stage{max-height:calc(100% - 215px)}
+@media (max-width:700px){#view .r2-stage{margin-top:0}.tl-es,.tl-es.home{grid-template-columns:1fr}.tl-tag{font-size:12px}}
+.r2-hst .qrow b{white-space:nowrap}
+.r2-call{left:1.5%;top:3%;bottom:auto;max-width:42%;padding:4px 10px;font-size:clamp(13px,2.5cqw,20px);line-height:1.1;letter-spacing:.04em}
+.tl-es.home .d{height:2.3em;min-height:0}.tl-es.home .c{min-height:38px}
+/* the numbers that land with a shot (they sit in the effects layer, above both ships) */
+.r2-fxl .r2-fl{font-family:inherit;font-size:36px;fill:var(--blue);paint-order:stroke;stroke:#05080f;stroke-width:8px;animation:r2fl 1s ease-out both}
+.r2-fxl .r2-fl.hull{fill:var(--yellow)}.r2-fxl .r2-fl.miss{fill:var(--lav)}
+body.r2-fast .r2-fxl .r2-fl{animation-duration:.25s;animation-delay:0s!important}
+.r2-ban.turn{left:79%;top:91%;font-size:clamp(14px,2.6cqw,22px);padding:4px 14px;letter-spacing:.08em}
