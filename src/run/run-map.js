@@ -332,10 +332,12 @@ function gradeOf(score) { let g = 0; GRADE_AT.forEach((t, i) => { if (score >= t
 function rollGrade(R, adj) { const score = Math.floor(rnd(R) * 100) + 1 + lootBonus(R) + (adj || 0); return gradeOf(score); }
 function gradeUp(g, n) { return GRADES[Math.max(0, Math.min(GRADES.length - 1, GRADES.indexOf(g) + n))]; }
 function partTierFor(R, grade) { const base = Math.ceil(R.sector / 2); return Math.max(1, Math.min(3, grade === 'prize' ? base + 1 : grade === 'good' ? base - 1 : base)); }
+const BARE_WEAPON = 5;
 function randomPart(R, tier) {
   const have = {}; Object.keys(R.ship.fitted).forEach(s => have[R.ship.fitted[s].part] = 1); R.ship.hold.forEach(h => have[h.part] = 1);
   const pool = D.PARTS.filter(p => !p.startsFitted && !have[p.id]);
-  const p = pool.length ? pick(R, pool) : pick(R, D.PARTS);
+  const bare = ['sec.w1', 'sec.w2', 'sec.w3', 'sec.w4'].some(s => R.ship.unlocked.indexOf(s) >= 0 && !R.ship.fitted[s]) && !R.ship.hold.some(h => partById(h.part).slot === 'weapon');   /* a guardian's prize is a weapon slot: with one standing empty, a part is far likelier to be a weapon */
+  const p = pool.length ? wpick(R, pool, q => bare && q.slot === 'weapon' ? BARE_WEAPON : 1) : pick(R, D.PARTS);
   return { part: p.id, tier: tier || 1 };
 }
 /* one drop of a given grade; `not` = kinds to avoid so options differ */
@@ -396,11 +398,11 @@ function shopStock(R, rerolls) {
   const paid = stampOffers(shopItems(R), 'p'), ctx = emit(R, 'shop.stock', { items: paid }), list = ctx.items || paid;
   return { free: [], paid: stampOffers(list, 'p'), taken: false, shop: true, rerolls: rerolls || 0 };
 }
-function rerollCost(O) { return 3 + 2 * (O.rerolls || 0); }
+function rerollCost(O) { return 10 + 5 * (O.rerolls || 0); }   /* in data: it had almost nothing to buy, and salvage has the refit gate */
 function reroll(R) {
   const O = R.offers; if (R.phase !== 'offers' || !O || !O.shop) return { ok: false, why: 'no shop' };
-  const c = rerollCost(O); if (R.ship.salvage < c) return { ok: false, why: 'not enough salvage' };
-  R.ship.salvage -= c; R.offers = shopStock(R, (O.rerolls || 0) + 1); return { ok: true, cost: c };
+  const c = rerollCost(O); if (R.data < c) return { ok: false, why: 'not enough data' };
+  R.data -= c; R.offers = shopStock(R, (O.rerolls || 0) + 1); return { ok: true, cost: c };
 }
 /* outpost: a small trader, 2 offers, cheaper than the shop */
 function traderOffers(R) {
@@ -577,13 +579,16 @@ function repairPart(R, slotId) {
   if (R.ship.salvage < c) return { ok: false, why: 'not enough salvage' };
   R.ship.salvage -= c; if (free) R.flags['freeRepair' + R.sector] = 1; delete R.ship.offline[slotId]; return { ok: true, cost: c };
 }
+/* raising a part's Mk: dear enough that a Run raises a handful of parts, not all of them. A part whose Mk changes nothing is not on the list */
+const TIER_COST = [0, 9, 18];
+const tierCost = (R, sl) => { const f = R.ship.fitted[sl], p = f && partById(f.part); if (!f || f.tier >= 3) return null; return p.base.some(C.scales) || p.thr || sl === 'eng.capacitor' || Object.keys(ROLE[f.part] || {}).some(k => ROLE_TIER[k]) ? TIER_COST[f.tier] : null; };
 function refit(R, what, arg) {
   if (R.phase !== 'refit') return { ok: false, why: 'not at a gate' };
   const rc = repairCost(R);
   if (what === 'hull') { const c = stat(R, 'gateHullFree', 0) ? 0 : rc; if (R.ship.salvage < c) return { ok: false, why: 'not enough salvage' }; R.ship.salvage -= c; R.ship.hull = Math.min(R.ship.hullMax, R.ship.hull + 50); return { ok: true }; }
   if (what === 'torpedoes') { if (R.ship.salvage < 3) return { ok: false, why: 'not enough salvage' }; R.ship.salvage -= 3; R.ship.torpedoes += 2; return { ok: true }; }
   if (what === 'lumite') { if (R.ship.salvage < 3) return { ok: false, why: 'not enough salvage' }; R.ship.salvage -= 3; R.ship.lumite = Math.min(stat(R, 'lumiteCap', 10), R.ship.lumite + 4); return { ok: true }; }
-  if (what === 'tier') { const f = R.ship.fitted[arg]; if (!f || f.tier >= 3) return { ok: false, why: 'cannot raise' }; const c = 5 * f.tier; if (R.ship.salvage < c) return { ok: false, why: 'not enough salvage' }; R.ship.salvage -= c; f.tier++; return { ok: true }; }
+  if (what === 'tier') { const f = R.ship.fitted[arg], c = tierCost(R, arg); if (c == null) return { ok: false, why: 'cannot raise' }; if (R.ship.salvage < c) return { ok: false, why: 'not enough salvage' }; R.ship.salvage -= c; f.tier++; return { ok: true }; }
   return { ok: false, why: 'unknown refit' };
 }
 function leaveGate(R) {
@@ -746,7 +751,7 @@ function foldMinutes(R, d, factor) { return 410.9 * d / (Math.pow(Math.max(1, fa
 function save(R) { return JSON.stringify(R); }
 function restore(s) { const R = JSON.parse(s); if (R.v !== VERSION) throw new Error('old save'); if (!(R.shipMin >= 0)) R.shipMin = (R.secs || 0) / 4; if (R.pendPower === undefined) R.pendPower = null; if (R.fight) { R.ship = R.fight.ship; R.officers = R.fight.officers; R.power = R.fight.power; }   /* one ship again, not two copies */ if (R.phase === 'choose' && R.cards && R.cards.some(c => !c.p)) { placeCards(R, R.cards); R.cards.forEach(c => { c.found = true; c.id = true; }); } return R; }
 
-const api = { PLANS, planOf, passages, beatAt, guardianAt, gateAt, traceAt, shopAt, hazard, foldMinutes, interceptFoe, REARGUARD, DIFFICULTY, canLandNow, landNow, ROLE, OPERK, role, partRoles, roleLines, perk, meetIntercept, checkMarks, scan, scanPreview, scanReach, scanMinutes, SCAN_HALF, passTime, applyPending, foldFuelMult, THREAT_PER_HOUR, SECTOR_THREAT, IDLE_THREAT, DEFENCE, combatDrop, on, emit, HOOKS, GRADES, lootBonus, rollGrade, dropOf, nodeOptions, shopStock, reroll, rerollCost, VERSION, SECTORS, PASSAGES, GUARDIAN, GATE, TRACE, MARKS, HUNT_FOE, GUARDIANS, CONTACTS, ANOMALIES, newRun, cardIntel, fold, resolveFight, claim, leave, eventChoice, eventNext, eventPreview, eventLock, openEvent, fitFromHold, sellFromHold, repairPart, refit, leaveGate, setPower, save, restore, stat, endRun, repairCost, foldCost };
+const api = { PLANS, planOf, passages, beatAt, guardianAt, gateAt, traceAt, shopAt, hazard, foldMinutes, interceptFoe, REARGUARD, DIFFICULTY, canLandNow, landNow, ROLE, OPERK, role, partRoles, roleLines, perk, meetIntercept, checkMarks, scan, scanPreview, scanReach, scanMinutes, SCAN_HALF, passTime, applyPending, foldFuelMult, THREAT_PER_HOUR, SECTOR_THREAT, IDLE_THREAT, DEFENCE, combatDrop, on, emit, HOOKS, GRADES, lootBonus, rollGrade, dropOf, nodeOptions, shopStock, reroll, rerollCost, tierCost, VERSION, SECTORS, PASSAGES, GUARDIAN, GATE, TRACE, MARKS, HUNT_FOE, GUARDIANS, CONTACTS, ANOMALIES, newRun, cardIntel, fold, resolveFight, claim, leave, eventChoice, eventNext, eventPreview, eventLock, openEvent, fitFromHold, sellFromHold, repairPart, refit, leaveGate, setPower, save, restore, stat, endRun, repairCost, foldCost };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RunMap = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 

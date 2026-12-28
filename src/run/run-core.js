@@ -16,7 +16,9 @@ const RANGES = ['long', 'standard', 'close'];
 const XP_LEVELS = [8, 20, 40];        // XP needed for level 1, 2, 3
 const ORDERS = { engineering:'reroute', operations:'dodge', science:'weakpoint', security:'alpha', medical:'triage' };
 const slotById = id => D.SLOTS.find(s => s.id === id);
-const partById = id => D.PARTS.find(p => p.id === id);
+const PART_BY = {}, PART_KEYS = {};   /* which stats each part can touch, so stat() skips the rest: a balance report asks it millions of times */
+D.PARTS.forEach(p => { PART_BY[p.id] = p; const K = PART_KEYS[p.id] = {}; p.base.concat(...p.perks.map(q => q.e), p.thr ? p.thr.fx : []).forEach(e => { K[e.key] = 1; }); });
+const partById = id => PART_BY[id];
 const hazardById = id => id ? Object.keys(D.HAZARDS).map(k => D.HAZARDS[k]).find(h => h.id === id) || null : null;
 const hazFx = f => { const h = f.hz && hazardById(f.hz); return h ? h.fx : {}; };
 
@@ -111,13 +113,17 @@ function partActive(f, slotId) {
   const o = f.ship.offline[slotId]; return !o || o.frac > 0;
 }
 function partFrac(f, slotId) { const o = f.ship.offline[slotId]; return o ? o.frac : 1; }
+/* counts, prices and clocks do not grow with the Mk (balance pass): a Mk II launcher used to eat 1.2 torpedoes a shot, a Mk II Heavy Lance took a turn longer to charge,
+   and a Mk II workshop charged more. Accuracy stays put too, because +18 for 5 salvage was the best buy in the game; a better array still sees further */
+const NO_TIER = {}; ['w.cost', 'w.shots', 'w.recharge', 'w.kinetic', 'cw.slower', 'cw.stored', 'reroute.cd', 'reroute.turns', 'repairCost', 'scanTurns', 'orderCd', 'recover.turns', 'replaceLevel', 'accuracy'].forEach(k => { NO_TIER[k] = 1; });
+const scales = e => e.k === 's' && !NO_TIER[e.key] && e.v !== (e.op === 'm' ? 1 : 0);      // does a higher Mk change this effect
 function activeEffects(f, slotId) {
   const fit = f.ship.fitted[slotId]; if (!fit) return [];
   const part = partById(fit.part), slot = slotById(slotId);
   const fr = partFrac(f, slotId); if (fr <= 0) return [];
   const out = [];
   const tm = 1 + 0.2 * ((fit.tier || 1) - 1);     // each tier strengthens base effects by 20% (placeholder)
-  part.base.forEach(e => out.push([tm === 1 || e.k !== 's' ? e : { k: 's', key: e.key, op: e.op, v: e.op === 'a' ? e.v * tm : 1 + (e.v - 1) * tm }, fr]));
+  part.base.forEach(e => out.push([tm === 1 || !scales(e) ? e : { k: 's', key: e.key, op: e.op, v: e.op === 'a' ? e.v * tm : 1 + (e.v - 1) * tm }, fr]));
   part.perks.forEach(pk => { if ((fit.lv || 0) >= pk.l && !pk.d) pk.e.forEach(e => out.push([e, fr])); });   /* the part's own level unlocks its perks */
   return out;
 }
@@ -136,6 +142,7 @@ function stat(f, key, base, noThr) {
   if (f.ship.drill && f.ship.drill[key]) add += f.ship.drill[key];   /* crew drills bought between Runs (step 7c) */
   const apply = (e, fr) => { if (e.k !== 's' || e.key !== key) return; if (e.op === 'a') add += e.v * fr; else mul *= 1 + (e.v - 1) * fr; };
   Object.keys(f.ship.fitted).forEach(sl => {
+    if (!PART_KEYS[f.ship.fitted[sl].part][key]) return;
     activeEffects(f, sl).forEach(([e, fr]) => apply(e, fr));
     if (!noThr) {
       const part = partById(f.ship.fitted[sl].part);
@@ -150,7 +157,7 @@ function stat(f, key, base, noThr) {
 }
 function wstat(f, slotId, key, base) {          // weapon-local keys ('w.*') from the weapon part itself, 'cw.*' from the coupling
   let add = 0;
-  const src = key.indexOf('cw.') === 0 ? 'sec.coupling' : slotId;
+  const src = key.indexOf('cw.') === 0 ? 'sec.coupling' : slotId, sf = f.ship.fitted[src]; if (!sf || !PART_KEYS[sf.part][key]) return base || 0;
   activeEffects(f, src).forEach(([e, fr]) => { if (e.k === 's' && e.key === key && e.op === 'a') add += e.v * fr; });
   return (base || 0) + add;
 }
@@ -332,6 +339,8 @@ function rating(f) {
   return { you: { ehp: Math.round(youEhp), dpt: Math.round(youDpt * 10) / 10 }, foe: { ehp: Math.round(foeEhp), dpt: Math.round(foeDpt * 10) / 10 },
     turnsToWin: Math.round(foeEhp / Math.max(1, youDpt) * 10) / 10, turnsToLose: Math.round(youEhp / Math.max(1, foeDpt) * 10) / 10 };
 }
+const MARK_SCREEN = 40;                // a marked screen array drops two pips on top of the hit. It used to drop the whole screen, which was worth more than the other four orders together
+const BLOW_MAX = 0.5;                  // no single blow takes more than half of a whole hull, whatever is offline (see takeHit)
 const SLUG = 0.45;                     // an empty launcher fires inert slugs at 45% damage, one at a time
 function isSlug(f, sl) { return f.ship.torpedoes < torpCost(f, sl) - 1e-9; }
 function torpCost(f, sl) { return Math.max(0.5, wstat(f, sl, 'w.cost', 1)); }
@@ -404,7 +413,7 @@ function resolveShot(f, sl, shotIx, evs, slug) {
   // weak point mark
   if (E.mark) {
     const m = E.mark; E.mark = null;
-    if (m === 'screen') { E.screen = 0; E.noRegen = 3; } else if (m === 'belt') E.armour = Math.max(0, E.armour - 2); else if (m === 'engine') E.speed = Math.round(E.speed * 0.6);
+    if (m === 'screen') { E.screen = Math.max(0, E.screen - MARK_SCREEN); E.noRegen = 3; } else if (m === 'belt') E.armour = Math.max(0, E.armour - 2); else if (m === 'engine') E.speed = Math.round(E.speed * 0.6);
     evs.push(log(f, 'weakPoint', { part: m }));
   }
   if (f.enemy.dodge > 0 && stat(f, 'wearDodge', 0)) E.dodge = Math.max(0, E.dodge - stat(f, 'wearDodge', 0));
@@ -655,6 +664,7 @@ function takeHit(f, dmg, kin, arc, src) {
   if (absorbed >= dmg - 0.01) addXp(f, 'engineering', 1);
   let hullDmg = overflow * (1 - Math.min(0.8, stat(f, 'armour', 0) / 100));
   const shrug = stat(f, 'hullShrug', 0); if (shrug && hullDmg < dmg * shrug / 100) hullDmg = 0;
+  hullDmg = Math.min(hullDmg, f.ship.hullMax * BLOW_MAX);   /* with plating and grid both knocked out Kael's full broadside reached 119 of 200: that is a coin toss, not a fight */
   if (src) hullDmg = Math.min(hullDmg, Math.max(0, f.ship.hull - 1));
   f.ship.hull = Math.max(0, f.ship.hull - hullDmg);
   log(f, 'hitTaken', { arc, dmg: Math.round(dmg), screen: Math.round(absorbed), hull: Math.round(hullDmg), src });
@@ -728,7 +738,7 @@ function view(f) {
   };
 }
 
-const api = { expectedShot, nextSpecial, hazardNext, hazardById, isSlug, strain, STRAIN_AT, PART_XP, partLevel, partGain, rating, luck, weaponPowerMul, ARC_CAP, PIP_SIZE: PIP, hitChance, weaponReady, repairCost, once, rnd, ARCS, RANGES, XP_LEVELS, ORDERS, PIP, newShip, newOfficers, fitPart, slotsAvailable, start, act, order, legal, setPower, finish, view, stat, wstat, ceiling, timeline, channelPower, dodgeChance, partById, slotById, arcRegen, lanceRecharge, playerSpeed };
+const api = { scales, BLOW_MAX, expectedShot, nextSpecial, hazardNext, hazardById, isSlug, strain, STRAIN_AT, PART_XP, partLevel, partGain, rating, luck, weaponPowerMul, ARC_CAP, PIP_SIZE: PIP, hitChance, weaponReady, repairCost, once, rnd, ARCS, RANGES, XP_LEVELS, ORDERS, PIP, newShip, newOfficers, fitPart, slotsAvailable, start, act, order, legal, setPower, finish, view, stat, wstat, ceiling, timeline, channelPower, dodgeChance, partById, slotById, arcRegen, lanceRecharge, playerSpeed };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RunCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
