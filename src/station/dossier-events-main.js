@@ -409,6 +409,7 @@ function frame(ts){
   else if(curView==='cargo'&&R2.live)r2HoldDraw(dt);
   else if(curView==='tactical'&&R2.live)r2TacDraw(dt);
   else if(curView==='comms'&&R2.live)r2CommsDraw(dt);
+  else if(curView==='library'&&R2.live)r2CodexDraw();
   else if(curView==='home'&&curLayout!=='combat'){if(S.homeView==='view')drawStars(dt,$('#hstars'));else drawMap($('#hmap'));}
   if(R2.live)try{r2HailTick(dt);}catch(e){}
   try{drawCombatFx(dt);}catch(e){}

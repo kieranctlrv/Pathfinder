@@ -158,6 +158,7 @@ function lcRecord(main){
   main.appendChild(Object.assign(el('h2'),{textContent:'SERVICE RECORD'}));
   const n=Object.keys(PROFILE.endings).length;
   main.appendChild(el('dl','kv','<dt>SERVICE POINTS</dt><dd>'+PROFILE.pts+'</dd><dt>CAMPAIGN ENDINGS SEEN</dt><dd>'+n+' OF '+Object.keys(ENDINGS).length+'</dd><dt>RUNS</dt><dd>'+PROFILE.runs+'</dd><dt>RUNS WON</dt><dd>'+PROFILE.wins+'</dd><dt>BEST RUN SCORE</dt><dd>'+PROFILE.best+'</dd>'));
+  if(lcRuns(main))return;   /* past Runs with their logs (ui-codex.js); the short list below is for profiles without any */
   main.appendChild(Object.assign(el('h4'),{textContent:'RECENT RUNS'}));
   if(!PROFILE.history.length)main.appendChild(el('p','lc-p','NO RUNS YET.'));
   PROFILE.history.forEach(h=>{const p=el('p','lc-run'+(h.won?' win':''));if(h.v2){p.textContent=(h.won?'VICTORY':'LOST IN SECTOR '+h.sector)+'. SCORE '+h.score+'. RUN TIME '+r2Time(h.secs)+'. SEED '+h.seed+'.';main.appendChild(p);return;}p.textContent=(h.won?'VICTORY':'LOST IN ACT '+ROMAN[clamp(h.act,1,3)-1])+'. '+DIFF[h.diff].n+'. '+KITS[h.kit].n+'. SCORE '+h.score+'. SEED '+h.seed+'.';main.appendChild(p);});
