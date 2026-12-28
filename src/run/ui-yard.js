@@ -230,7 +230,7 @@ R2V.engineering=root=>{
   root.classList.add('yd');
   root.innerHTML='<section class="panel yd-ship" style="--pc:var(--peach)"><div class="ph"><p id="yd-hint" aria-live="polite"></p><div class="yd-al" id="yd-al"></div><h3>THE PATHFINDER</h3></div><div class="pb"><div class="yd-stage" id="yd-stage"><div class="yd-cvb"><canvas id="yd-cv" aria-hidden="true"></canvas><div class="yd-ban"></div></div><div class="yd-row" id="yd-top"></div><div class="yd-row bot" id="yd-bot"></div><div class="yd-up" id="yd-up" hidden></div></div></div></section>'+
     '<section class="panel yd-pow" style="--pc:var(--salmon)"><div class="ph"><h3>POWER</h3><div class="yd-pre" id="yd-pre"></div></div><div class="pb"><div id="yd-pw"></div></div></section>'+
-    '<div class="yd-side"><section class="panel yd-card" style="--pc:var(--orange)"><div class="pb" id="yd-card"></div></section><section class="panel yd-hold" style="--pc:var(--peri)"><div class="ph"><h3 id="yd-hn"></h3></div><div class="pb" id="yd-hold"></div></section><section class="panel yd-links" style="--pc:#a99bff"><div class="ph"><h3>PARTS THAT TEAM UP</h3></div><div class="pb" id="yd-links"></div></section></div>';
+    '<div class="yd-side"><section class="panel yd-hold" style="--pc:var(--peri)"><div class="ph"><h3 id="yd-hn"></h3></div><div class="pb" id="yd-hold"></div></section><section class="panel yd-card" style="--pc:var(--orange)"><div class="pb" id="yd-card"></div></section><section class="panel yd-links" style="--pc:#a99bff"><div class="ph"><h3>PARTS THAT TEAM UP</h3></div><div class="pb" id="yd-links"></div></section></div>';
   pwMount($('#yd-pw',root),{words:true});
   const pr=$('#yd-pre',root);pr.appendChild(ydEl('span','','100 POINTS, FOUR CHANNELS'));
   Object.keys(R2_PRESET).forEach(k=>pr.appendChild(r2Btn(k,R2_PCOL[k]||'peri',()=>{const p={};R2_CH.forEach((c,i)=>p[c]=R2_PRESET[k][i]);const r=RM.setPower(R2.R,p);if(!r.ok)return ydNo(r);r2Snd('powerSlide');pwDone();},false,'sm')));
@@ -325,7 +325,7 @@ function ydCard(){
     if(s.wpn&&!yx.fight())row.appendChild(btn('TAKE IT OFF','lav',()=>ydTakeOff(s.id)));
   }
   if(row.children.length)c.appendChild(row);
-  const N=sh.hold.filter(h=>yx.fits(h,s)).length;if(N)c.appendChild(ydEl('p','yd-dim',(N>1?N+' spares fit':'One spare fits')+' here. '+(N>1?'They\'re':'It\'s')+' lit below.'));
+  const N=sh.hold.filter(h=>yx.fits(h,s)).length;if(N)c.appendChild(ydEl('p','yd-dim',(N>1?N+' spares fit':'One spare fits')+' here. '+(N>1?'They\'re':'It\'s')+' lit above.'));
 }
 function ydHold(){
   const g=$('#yd-hold');if(!g)return;const sh=R2.R.ship,cap=yx.cap(),sel=ydSlot(YD.sel);g.replaceChildren();
