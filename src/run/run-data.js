@@ -332,7 +332,7 @@ const ENEMIES = {
   hook: { id:'hook', name:'Hook Ship', faction:'Wreckers', role:'boarder', sectors:[2,3], hull:100, screenPips:0, armourPips:2, speed:12, accuracy:78, dodge:5, weakSide:'aft', about:'Reels you in, then boards.', answer:'Brace the side it is coming for, or open the range to snap the line.',
     attacks:[{id:'lance', dmg:26, kind:'energy', arcs:'any'}], intents:[{id:'strike',w:6,atk:'lance'},{id:'close',w:1}], rhythm:{ first:1, every:3, seq:['grapple','board'] }, parts:[{id:'belt',name:'Armour belt'},{id:'engine',name:'Engine core'}] },
   corsair: { id:'corsair', name:'Toll Corsair', faction:'Fringe', role:'toll', sectors:[2,4], hull:125, screenPips:2, armourPips:1, speed:12, accuracy:80, dodge:8, weakSide:'port', toll:1, about:'Names a price before it opens fire.', answer:'Pay it if the hull is thin. Refuse it if you are fit.',
-    attacks:[{id:'broadside', dmg:37, kind:'kinetic', arcs:'side'},{id:'lance', dmg:30, kind:'energy', arcs:'any'}], intents:[{id:'broadside',w:4,atk:'broadside'},{id:'strike',w:4,atk:'lance'},{id:'open',w:1}], parts:[{id:'screen',name:'Screen array'},{id:'engine',name:'Engine core'}] },
+    attacks:[{id:'broadside', dmg:33, kind:'kinetic', arcs:'side'},{id:'lance', dmg:27, kind:'energy', arcs:'any'}], intents:[{id:'broadside',w:4,atk:'broadside'},{id:'strike',w:4,atk:'lance'},{id:'open',w:1}], parts:[{id:'screen',name:'Screen array'},{id:'engine',name:'Engine core'}] },
   veil: { id:'veil', name:'Veil Cruiser', faction:'Quiet Houses', role:'ambusher', sectors:[3,5], hull:115, screenPips:3, armourPips:0, speed:11, accuracy:84, dodge:5, weakSide:'aft', about:'Cloaks on a steady rhythm, then strikes from the dark.', answer:'Scan while it is cloaked, or brace. Keep a shot back for when it drops the veil.',
     attacks:[{id:'lance', dmg:27, kind:'energy', arcs:'any'},{id:'ambush', dmg:62, kind:'energy', arcs:'any'}], intents:[{id:'strike',w:6,atk:'lance'},{id:'hold',w:1}], rhythm:{ first:1, every:2, seq:['cloak','ambush'] }, parts:[{id:'screen',name:'Screen array'},{id:'engine',name:'Engine core'}] },
   snare: { id:'snare', name:'Snare Ship', faction:'Quiet Houses', role:'controller', sectors:[4,5], hull:120, screenPips:3, armourPips:1, speed:10, accuracy:84, dodge:0, weakSide:'stbd', about:'Pins one of your shield arcs, then works on it.', answer:'Open the range to break the lock, or finish it before the arc gives.',
@@ -370,12 +370,12 @@ const INTENTS = {
   ambush:{ name:'Ambush', heavy:1, slow:1, atk:'ambush', line:'It strikes at your {arc} side', tell:'Cloaked. Most shots will miss, and it strikes this turn. Scan to find it, or brace.' },
   lock:{ name:'Arc lock', open:1, slow:1, line:'It reaches for your {arc} arc', tell:'It is about to pin your {arc} arc for two turns. Out at long range it cannot reach.' },
   rebuild:{ name:'Rebuild', line:'The swarm cuts itself new drones' },
-  fullside:{ name:'Full broadside', open:1, heavy:1, slow:1, atk:'broadside', mul:1.5, line:'Every gun fires at your {arc} side', tell:'Every gun is running out on your {arc} side. Brace {arc}.' },
+  fullside:{ name:'Full broadside', open:1, heavy:1, slow:1, atk:'broadside', mul:1.4, line:'Every gun fires at your {arc} side', tell:'Every gun is running out on your {arc} side. Brace {arc}.' },
   longshot:{ name:'Aimed shot', open:1, heavy:1, slow:1, atk:'lance', mul:1.5, line:'The aimed shot goes for your {arc} arc', tell:'He is lining up a careful shot at your {arc} arc. Brace {arc}.' },
   shutters:{ name:'Shutters', open:1, line:'It sits behind its shutters', tell:'Its shutters are closed: your hits do half damage this turn. A good turn to scan, repair or move.' },
   relay:{ name:'Relay screens', open:1, slow:1, line:'The relay spins up', tell:'It is charging its relay to raise its screen again. Do 30 damage this turn and the relay fails.' },
   charge:{ name:'Drive light', open:1, slow:1, line:'His drive light builds', tell:'His drive is overloading. Next turn it all comes out through one lance.' },
-  lastlight:{ name:'Last light', open:1, heavy:1, slow:1, atk:'lance', mul:1.9, line:'The overload fires at your {arc} arc', tell:'The overload is aimed at your {arc} arc. Brace {arc}.' },
+  lastlight:{ name:'Last light', open:1, heavy:1, slow:1, atk:'lance', mul:1.65, line:'The overload fires at your {arc} arc', tell:'The overload is aimed at your {arc} arc. Brace {arc}.' },
   reform:{ name:'Re-forming', open:1, line:'He spends the turn re-forming', tell:'He is changing his footing and will not fire this turn.' }
 };
 /* one signature per sector guardian (1 to 4): stated on arrival, and on a rhythm you can count */

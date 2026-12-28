@@ -18,7 +18,7 @@ function fightTurn(f, skill) {
     if (E.screen > 30) C.order(f, 'weakpoint', { part: 'screen' }); else if (E.armour >= 4 && f.turn > 3) C.order(f, 'weakpoint', { part: 'belt' });
     if (Object.keys(f.ship.offline).length) C.order(f, 'triage', {});
     if (fire.length > 1) C.order(f, 'reroute', { channel: 'weapons' });
-    if (fire.length > 1 && !(it && it.heavy) && !E.cloaked && !C.act.dry) { const o = v.orders.find(x => x.name === 'alpha'); if (o && o.ready) return { type: 'alpha' }; }
+    if (fire.length > 1 && !(it && it.heavy) && !E.cloaked) { const o = v.orders.find(x => x.name === 'alpha'); if (o && o.ready) return { type: 'alpha' }; }
   }
   if (it && it.heavy && it.arc && brace(it.arc)) return brace(it.arc);
   if (E.cloaked && !(E.scanned > 0)) return has('scan');
