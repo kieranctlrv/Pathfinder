@@ -146,11 +146,6 @@ body.skin-pixel .post .post-say,body.skin-pixel .post .post-pk{font-size:calc(16
 body.skin-pixel .post .post-pk li{opacity:.7}
 body.skin-pixel #view .r2-tbar em{font-size:calc(14px*var(--ts,1))}
 
-/* ---- end of a Run: a long passage never pushes the panels off the screen ---- */
-.er-cols .er-seed{flex:none}
-.er-cols .pb>*{flex:none}
-@media (max-height:820px){.er-in{gap:10px;padding:16px 24px 14px}.er-top{min-height:17vh}.er-say p{font-size:calc(19px*var(--ts,1));line-height:1.08;margin-bottom:4px}.er-top h2{margin:4px 0 6px}.er-cols .kv{font-size:calc(16px*var(--ts,1));margin:2px 0;gap:0 8px}.er-sc{font-size:calc(30px*var(--ts,1))}.er-l,.er-r{font-size:calc(17px*var(--ts,1));line-height:1.05}.er-l.dim{font-size:calc(15px*var(--ts,1))}.er-cols .panel{padding:6px 10px 8px}}
-
 /* the readiness screen shares its class name with the text box of the encounter window */
 #view.tr{border:0;background:none;box-shadow:none}
 

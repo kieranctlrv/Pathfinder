@@ -5,7 +5,7 @@
      bar line (on a half bar going into a fight) with a crossfade. Layers inside a piece (tension, Kael's phases) fade on their own.
    - DRV, the fold drive: follows S.warpEff.
    - AU_FX: extra one-shot sounds, added to core.js's FX and SND.
-   Volumes: Music, Effects and Voices sit under the master volume, for a Run only. The Campaign keeps the sound it had.
+   Volumes: Music, Effects and Voices sit under the master volume.
    auTick runs ten times a second from r2Travel. Nothing here changes a rule. */
 
 /* ---- volumes, kept on this device ---- */
@@ -240,6 +240,8 @@ function drvTick(){
 }
 
 /* ---- one-shot sounds ---- */
+/* the shove every tube gives */
+function auShove(B,t){vox(B,{t,f:176,f2:50,dur:.3,att:.003,vol:.3,rev:.12});nz(B,{t,dur:.05,att:.001,vol:.2,bp:[900,300],q:1});nz(B,{t:t+.03,dur:.34,att:.1,vol:.1,bp:[520,1900],q:1.5});}
 const AU_FX={
   /* our weapons: one voice each */
   wLance(B,t){for(let i=0;i<3;i++)vox(B,{t:t+i*.08,f:2100-i*120,f2:520,dur:.15,att:.003,vol:.13,type:'square',lp:3600,lp2:900,rev:.15});},
@@ -248,6 +250,34 @@ const AU_FX={
   wTorp(B,t){vox(B,{t,f:190,f2:55,dur:.3,att:.003,vol:.3,rev:.15});nz(B,{t:t+.02,dur:.5,att:.12,vol:.14,bp:[500,2200],q:1.6,rev:.2});},
   wSpread(B,t){for(let i=0;i<4;i++){vox(B,{t:t+i*.09,f:260+i*24,f2:90,dur:.13,att:.003,vol:.2});nz(B,{t:t+i*.09,dur:.2,att:.02,vol:.09,bp:[900,2600],q:1.5});}},
   wGuided(B,t){vox(B,{t,f:210,f2:80,dur:.22,att:.003,vol:.22});nz(B,{t,dur:.5,att:.08,vol:.08,bp:[700,2000],q:2});[0,.14,.25,.34,.41,.47,.52].forEach(d=>vox(B,{t:t+.05+d,f:1760,dur:.025,att:.002,vol:.07,type:'square',lp:3000}));},
+  /* the new guns. Lances sing in their team's voice; tubes all start with the same shove, then say what was in them */
+  wArc(B,t){for(let i=0;i<3;i++)vox(B,{t:t+i*.07,f:1900-i*160,f2:480,dur:.13,att:.002,vol:.11,type:'square',lp:3400,lp2:800});for(let i=0;i<7;i++)nz(B,{t:t+.08+i*.035,dur:.02,att:.002,vol:.085,hp:3600});vox(B,{t:t+.1,f:118,dur:.34,att:.01,vol:.12,type:'sawtooth',lp:1300,vib:[53,40]});},
+  wScorch(B,t){nz(B,{t,dur:.6,att:.03,vol:.2,bp:[700,2100],q:.8,rev:.15});vox(B,{t,f:880,f2:220,dur:.5,att:.005,vol:.13,type:'sawtooth',lp:2400,lp2:500});vox(B,{t,f:98,f2:70,dur:.5,vol:.16,type:'triangle'});},
+  wNeedle(B,t){vox(B,{t,f:4200,f2:2600,dur:.05,att:.001,vol:.13,type:'square',lp:6000});vox(B,{t:t+.045,f:2600,f2:240,dur:.2,att:.001,vol:.13,type:'triangle',rev:.4});vox(B,{t:t+.045,f:180,f2:70,dur:.13,att:.002,vol:.22});},
+  wIon(B,t){auShove(B,t);vox(B,{t:t+.05,f:330,f2:990,dur:.42,att:.05,vol:.1,type:'square',lp:2600,vib:[27,90],rev:.3});},
+  wBurn(B,t){auShove(B,t);nz(B,{t:t+.06,dur:.7,att:.2,vol:.17,bp:[420,1500],q:.7,rev:.2});for(let i=0;i<5;i++)nz(B,{t:t+.25+i*.09,dur:.03,att:.001,vol:.12,bp:[1900-i*150,900],q:2});},
+  wSeek(B,t){auShove(B,t);[0,.13,.23,.31,.37,.42].forEach((d,i)=>vox(B,{t:t+.08+d,f:1480+i*70,dur:.028,att:.002,vol:.075,type:'square',lp:3200}));},
+  wFlak(B,t){auShove(B,t);for(let i=0;i<8;i++){nz(B,{t:t+.12+i*.055+(i%3)*.012,dur:.07,att:.001,vol:.15,bp:[1500-i*90,340],q:.9});if(i%2===0)vox(B,{t:t+.12+i*.055,f:140-i*5,f2:58,dur:.08,vol:.13});}},
+  /* a tube reloading: the round slides in, the breech shuts, the lamp comes on */
+  tubeReady(B,t){nz(B,{t,dur:.15,att:.05,vol:.14,bp:[420,1250],q:1.6});vox(B,{t:t+.17,f:148,f2:46,dur:.26,att:.002,vol:.36});nz(B,{t:t+.17,dur:.07,att:.001,vol:.3,bp:[1300,320],q:1.1});vox(B,{t:t+.19,f:392,f2:370,dur:.16,att:.002,vol:.07,type:'square',lp:1500});vox(B,{t:t+.33,f:1175,dur:.09,vol:.06,type:'square',lp:3000});},
+  /* fire on a hull: a whoomp, then crackle. Lighter than any hit, because it comes round every turn */
+  burn(B,t){nz(B,{t,dur:.5,att:.07,vol:.22,bp:[260,820],q:.8,rev:.15});vox(B,{t,f:84,f2:52,dur:.36,att:.03,vol:.18});for(let i=0;i<7;i++)nz(B,{t:t+.1+i*.06+Math.random()*.03,dur:.022,att:.001,vol:.13,bp:[2600-i*180,1300],q:2.4});},
+  ignite(B,t){nz(B,{t,dur:.09,att:.001,vol:.2,hp:2200});nz(B,{t:t+.05,dur:.6,att:.09,vol:.28,bp:[240,1100],q:.7,rev:.25});vox(B,{t:t+.05,f:66,f2:110,dur:.4,att:.06,vol:.24});},
+  /* links firing in a fight, one voice a team: storm cracks, ember roars, ghost slips past, bulwark is a door */
+  linkStorm(B,t){for(let i=0;i<6;i++)nz(B,{t:t+i*.028,dur:.018,att:.002,vol:.11,hp:3200});[587,880,1175].forEach((f,i)=>vox(B,{t:t+.1+i*.05,f,dur:.2,att:.002,vol:.09,type:'square',lp:3600,rev:.3}));vox(B,{t:t+.08,f:147,f2:73,dur:.34,vol:.22,type:'triangle'});},
+  linkEmber(B,t){nz(B,{t,dur:.6,att:.1,vol:.22,bp:[300,1500],q:.7,rev:.2});[196,247,294].forEach((f,i)=>vox(B,{t:t+.08+i*.07,f,dur:.36-i*.05,att:.01,vol:.1,type:'sawtooth',lp:1500,lp2:700}));vox(B,{t:t+.04,f:73,dur:.4,vol:.2});},
+  linkGhost(B,t){vox(B,{t,f:1760,f2:880,dur:.34,att:.05,vol:.08,rev:.9,parts:PURE});vox(B,{t:t+.1,f:1319,f2:659,dur:.34,att:.05,vol:.08,rev:.9,parts:PURE});nz(B,{t,dur:.35,att:.18,vol:.12,bp:[900,3400],q:2,rev:.3});vox(B,{t:t+.34,f:165,f2:82,dur:.16,vol:.2});},
+  linkBulwark(B,t){vox(B,{t,f:92,f2:46,dur:.42,att:.002,vol:.36});nz(B,{t,dur:.1,att:.001,vol:.28,bp:[800,240],q:1});[196,294].forEach(f=>vox(B,{t:t+.02,f,dur:.5,att:.003,vol:.1,parts:BELL,rev:.35}));vox(B,{t:t+.2,f:123,f2:62,dur:.3,att:.002,vol:.2});},
+  /* ---- the shipyard (Engineering calls these): the clamps let go, the part slams home, power reaches it ---- */
+  partOut(B,t){[0,.07].forEach(d=>{nz(B,{t:t+d,dur:.05,att:.001,vol:.24,bp:[1700,620],q:1.8});vox(B,{t:t+d,f:210,f2:120,dur:.07,att:.001,vol:.14,type:'square',lp:900});});nz(B,{t:t+.12,dur:.34,att:.05,vol:.13,bp:[2400,900],q:.9});vox(B,{t:t+.14,f:130,f2:310,dur:.34,att:.05,vol:.1,type:'sawtooth',lp:1100});},
+  partIn(B,t){vox(B,{t,f:138,f2:38,dur:.5,att:.002,vol:.52});nz(B,{t,dur:.14,att:.001,vol:.44,bp:[1100,190],q:.8,rev:.2});vox(B,{t:t+.01,f:311,f2:294,dur:.26,att:.002,vol:.09,type:'square',lp:1700,parts:[[1,1],[1.48,.6]]});for(let i=0;i<4;i++)nz(B,{t:t+.11+i*.055,dur:.024,att:.001,vol:.16,bp:[2500,1500],q:4});},
+  partPower(B,t){vox(B,{t,f:65,f2:196,dur:.42,att:.16,vol:.18,type:'sawtooth',lp:260,lp2:2100,q:3});vox(B,{t:t+.34,f:392,dur:.3,att:.004,vol:.1,type:'square',lp:2200,rev:.25});vox(B,{t:t+.34,f:98,dur:.34,att:.004,vol:.2,type:'triangle'});},
+  partLink(B,t){[196,294,392,587].forEach((f,i)=>vox(B,{t:t+i*.085,f,dur:.5-i*.06,att:.003,vol:.1,type:'square',lp:2700,rev:.25}));[0,.255].forEach(d=>{vox(B,{t:t+d,f:110,f2:55,dur:.26,att:.002,vol:.27});nz(B,{t:t+d,dur:.05,att:.001,vol:.2,bp:[1500,500],q:1.2});});},
+  partFull(B,t){[196,294,392,494,587,784].forEach((f,i)=>vox(B,{t:t+i*.07,f,dur:.72-i*.06,att:.003,vol:.085,type:'square',lp:3000,rev:.35}));[98,147].forEach(f=>vox(B,{t:t+.42,f,dur:.9,att:.01,vol:.12,type:'sawtooth',lp:900,rev:.2}));[0,.21,.42].forEach((d,i)=>{vox(B,{t:t+d,f:120,f2:44,dur:.3+i*.1,att:.002,vol:.24+i*.05});nz(B,{t:t+d,dur:.07,att:.001,vol:.18,bp:[1700,420],q:1});});},
+  partReady(B,t){vox(B,{t,f:523,dur:.1,vol:.11,type:'square',lp:2800});vox(B,{t:t+.11,f:784,dur:.12,vol:.11,type:'square',lp:2800});vox(B,{t:t+.24,f:1047,dur:.44,vol:.11,parts:BELL,rev:.4});vox(B,{t:t+.24,f:131,dur:.4,vol:.18,type:'triangle'});},
+  partKnocked(B,t){nz(B,{t,dur:.4,att:.001,vol:.34,bp:[1500,140],q:.8,rev:.2});vox(B,{t,f:150,f2:40,dur:.4,att:.002,vol:.34});for(let i=0;i<5;i++)nz(B,{t:t+.14+i*.06+Math.random()*.02,dur:.025,att:.001,vol:.15,hp:3000});vox(B,{t:t+.16,f:392,f2:49,dur:.75,att:.01,vol:.12,type:'sawtooth',lp:1500,lp2:180});},
+  /* one step of a power block: a heavy ratchet. It plays many times in a second, so it is short */
+  powerSlide(B,t){nz(B,{t,dur:.04,att:.001,vol:.34,bp:[1100,480],q:1.3});vox(B,{t,f:176,f2:78,dur:.09,att:.001,vol:.4});vox(B,{t:t+.004,f:620,dur:.022,att:.001,vol:.05,type:'square',lp:1800});},
   /* theirs */
   eRust(B,t){vox(B,{t,f:310,f2:170,dur:.5,att:.01,vol:.16,type:'sawtooth',lp:1700,lp2:600,vib:[31,60],rev:.1});nz(B,{t,dur:.45,att:.01,vol:.09,bp:[1500,700],q:1});},
   eCordon(B,t){vox(B,{t,f:1250,f2:1130,dur:.48,att:.02,vol:.09,type:'triangle',parts:[[1,1],[1.5,.5],[2.01,.35]],rev:.3});vox(B,{t,f:310,f2:280,dur:.48,att:.02,vol:.08,type:'square',lp:1200});},
@@ -287,7 +317,12 @@ Object.keys(AU_FX).forEach(n=>{SND[n]=()=>play(n);});
 function auLater(n,ms){setTimeout(()=>{if(!R2.pause)r2Snd(n);},ms);}
 
 /* a played combat step (r2StepSnd): the shot now, its hit when the picture lands it. True when this handled the step */
-const AU_WPN={'w.lance':'wLance','w.pulse':'wPulse','w.heavy':'wHeavy','w.torp':'wTorp','w.spread':'wSpread','w.guided':'wGuided'};
+const AU_WPN={'w.lance':'wLance','w.torp':'wTorp','w.heavy':'wHeavy','w.arc':'wArc','w.scorch':'wScorch','w.needle':'wNeedle','w.ion':'wIon','w.burn':'wBurn','w.seek':'wSeek','w.flak':'wFlak'};
+const AU_LINK={storm:'linkStorm',ember:'linkEmber',ghost:'linkGhost',bulwark:'linkBulwark'};
+/* what the officers notice while a round plays: once a fight each, and the feed's own rule keeps them from talking over each other */
+function auSaid(f,k,ev,vars){const K='said_'+k,F=f&&f.flags;if(!F||F[K])return;F[K]=1;r2Voice(ev,vars||{});}
+/* tubes that finished loading since the last look */
+function auTubes(f){let n=0,all=0;const W=f&&f.weapons||{};Object.keys(W).forEach(s=>{const T=W[s]&&W[s].tubes;if(T&&!(f.ship.offline||{})[s]){n+=T.n;all+=T.max;}});return {n,all};}
 function auStep(l){
   const e=l&&l.ev,f=R2.R&&R2.R.fight;if(!e)return true;   /* the turn banner is silent */
   const fast=!!window.__FASTFEED__;
@@ -297,13 +332,18 @@ function auStep(l){
     if(e.t==='miss')auLater('hMiss',at);else{if(e.screen)auLater('hScreen',at);if(e.hull)auLater('hHull',at+(e.screen?70:0));}
     return true;
   }
+  if(e.t==='link'){r2Snd(AU_LINK[e.team]||'partLink');return true;}
+  if(e.t==='burn'){r2Snd('burn');return true;}
+  if(e.t==='ignite'){auLater('ignite',fast?0:240);auSaid(f,'burn','foeBurning',{foe:f&&f.enemy&&f.enemy.name||'they'});return true;}
+  if(e.t==='reload'){r2Snd('tubeReady');return true;}
+  if(e.t==='offline'){r2Snd('partKnocked');const p=r2Part(((f&&f.ship.fitted[e.slot])||{}).part);auSaid(f,'out'+e.slot,'partOffline',{part:p?p.name:'part'});return true;}
   if(e.t==='enemy'){
     if(!e.atk)return true;const def=RD.ENEMIES[f&&f.enemyId]||{};
     r2Snd(/broadside|torp|shell|ram|cut/.test(e.atk)?'eBroad':def.id==='swarm'?'eSwarm':def.id==='kael'?'eKael':def.faction==='Wreckers'?'eRust':'eCordon');return true;
   }
   if(e.t==='hitTaken'){if(e.screen)r2Snd('hScreen');if(e.hull)r2Snd('hHull');return true;}
   if(e.t==='special'){r2Snd({phase:'rear',turret:'eBroad',board:'hPart',injured:'hArcDown',grapple:'fit',lock:'hArcDown',relay:'eCordon',strain:'hPart',shear:'foldOut',cloak:'scanNone',decloak:'blipId',charge:'foldIn',dronesLost:'hFoeLost',boardHeld:'braceHold',boardSnapped:'braceHold',lockBroken:'braceUp',lockMissed:'hMiss'}[e.id]||'blip');return true;}   /* the new enemies' moves */
-  const n={screenBreak:'hBreak',arcBreak:'hArcDown',offline:'hPart',dodge:'hMiss',enemyMiss:'hMiss',brace:'braceUp',braced:'braceHold',negated:'braceHold',scan:'read',repair:'fix',recover:'fix',instantRestore:'fix',won:'hFoeLost',lost:'hShipLost',casualty:'hArcDown',fleeFailed:'err'}[e.t];
+  const n={screenBreak:'hBreak',arcBreak:'hArcDown',back:'hHull',mend:'fix',charged:'partPower',walled:'braceHold',blunted:'braceHold',held:'braceHold',heldDown:'hArcDown',again:'wSeek',linkLost:'hArcDown',dazed:'hArcDown',shred:'hPart',anchored:'braceHold',dodge:'hMiss',enemyMiss:'hMiss',brace:'braceUp',braced:'braceHold',negated:'braceHold',scan:'read',repair:'fix',recover:'fix',instantRestore:'fix',won:'hFoeLost',lost:'hShipLost',casualty:'hArcDown',fleeFailed:'err'}[e.t];
   if(n)r2Snd(n);return true;
 }
 
@@ -311,13 +351,19 @@ function auStep(l){
 const AUW={R:null,k:null};
 function auSnap(R){
   const sh=R.ship,fit=sh.fitted;let lv=0;Object.keys(R.officers).forEach(d=>{if(R.officers[d].alive)lv+=R.officers[d].level;});
-  return {ph:R.phase,sal:sh.salvage,off:Object.keys(sh.offline).length,hull:sh.hull,fit:Object.keys(fit).map(s=>s+fit[s].part+fit[s].tier).join(),lv,dead:Object.keys(R.officers).filter(d=>!R.officers[d].alive).length+(R.lostCrew||[]).length,ic:!!R.intercept};
+  return {ph:R.phase,sal:sh.salvage,off:Object.keys(sh.offline).length,hull:sh.hull,fit:Object.keys(fit).map(s=>s+fit[s].part).join(),up:Object.keys(fit).filter(s=>fit[s].up!=null).map(s=>s+fit[s].part),link:window.RunParts?RunParts.teams(fit,sh.offline):{},lv,dead:Object.keys(R.officers).filter(d=>!R.officers[d].alive).length+(R.lostCrew||[]).length,ic:!!R.intercept};
 }
 function auWatch(){
   const R=R2.R,b=auSnap(R),a=AUW.R===R?AUW.k:null;AUW.R=R;AUW.k=b;if(!a||R.over)return;
   if(b.ic&&!a.ic)r2Snd('rear');
   if(b.lv>a.lv&&b.dead===a.dead)auLater('rank',b.ph!==a.ph?750:0);     /* after the fight's own fanfare */
-  if(a.ph==='fight'||b.ph==='fight')return;
+  if(b.ph==='fight'){const T=auTubes(R.fight),q=AUW.t;AUW.t=T.n;   /* tubes: a thump as one loads, a word when the last is gone */
+    if(a.ph==='fight'&&q!=null&&T.all&&!R2.busy){if(T.n>q)r2Snd('tubeReady');}if(a.ph==='fight'&&T.all&&!T.n&&q>0&&!R.fight.over)auSaid(R.fight,'tubes','tubesEmpty');return;}
+  AUW.t=null;if(a.ph==='fight')return;
+  /* a new link or a finished upgrade is worth a word from somebody */
+  Object.keys(b.link).forEach(t=>{const n=b.link[t].length,o=(a.link[t]||[]).length;if(n>=2&&n>o&&n<=3&&b.fit!==a.fit)setTimeout(()=>r2Voice(n===3?'linkFull':'linkMade',{team:RunParts.TEAMS[t].name}),900);});
+  {const u=b.up.find(x=>a.up.indexOf(x)<0);if(u&&b.up.length>a.up.length){const f=Object.values(R.ship.fitted).find(f=>f.up!=null&&u.slice(-f.part.length)===f.part),p=f&&r2Part(f.part);if(p)r2Voice('partUpgrade',{part:p.name,up:p.up&&p.up[f.up]?p.up[f.up].name:''});}}
+  if(curView==='engineering')return;   /* the shipyard plays its own sounds as each part moves */
   if(b.fit!==a.fit)r2Snd('fit');
   else if(b.off<a.off||(b.hull>a.hull&&b.sal<a.sal))r2Snd('fix');
   else if(b.sal<a.sal&&(b.ph==='offers'||b.ph==='refit'))r2Snd('buy');
@@ -331,7 +377,7 @@ function auTick(){
   AUT.eng=!!S.engaged;
   auWatch();drvTick();muTick();
 }
-/* a hidden tab makes no sound and does no work. The Campaign's hum runs on as it always has */
+/* a hidden tab makes no sound and does no work */
 document.addEventListener('visibilitychange',()=>{if(!R2.live||!AC)return;auTick();if(document.hidden){if(MU.cur)muStop(.1);setTimeout(()=>{if(document.hidden&&AC)try{AC.suspend();}catch(e){}},260);}else try{AC.resume();}catch(e){}});
 
 /* ---- the sound controls, shared by Settings and the pause menu ---- */
@@ -351,16 +397,18 @@ function auPanel(host){
 R2.t.audio={
   pieces:()=>Object.keys(MUP),sounds:()=>Object.keys(AU_FX),state:()=>({cur:MU.cur&&MU.cur.name,want:MU.want,lay:Object.assign({},MU.lay),old:MU.old.length,drive:!!DRV.n,ctx:AC&&AC.state,time:AC&&AC.currentTime,bus:MU.bus&&MU.bus.gain.value}),
   async render(kind,name,sec,o){
-    o=o||{};const c=new OfflineAudioContext(2,Math.ceil(44100*sec),44100),B=mkBus(c);
+    o=o||{};const was=S.set.vol;if(o.vol!=null)S.set.vol=o.vol;const c=new OfflineAudioContext(2,Math.ceil(44100*sec),44100),B=mkBus(c);
     if(kind==='fx')FX[name](B,.02,{});
+    else if(kind==='mix')name.forEach(q=>FX[q[0]](B,.02+(q[1]||0),{}));   /* several at once: [[sound, seconds], ...], with music under it if o.music says so */
     else if(kind==='drive'){const n=drvMake(c,B.master,0);drvSet(n,name,.02,.1);}
-    else if(kind==='music'){
+    if(kind==='music'||o.music){const nm=o.music||name;
       const bus=c.createGain();bus.gain.value=.9*VOL()*MU_LEVEL;bus.connect(B.comp);
-      const lay=Object.assign({},MU.lay),rd=MU.round[name];Object.assign(MU.lay,{tens:0,ph2:0,ph3:0,drum:1},o.lay||{});MU.round[name]=o.round||0;
-      const M=muMake(c,bus,name,.02);while(M.next<sec&&!M.end){muStep(M);muAdvance(M);}
+      const lay=Object.assign({},MU.lay),rd=MU.round[nm];Object.assign(MU.lay,{tens:0,ph2:0,ph3:0,drum:1},o.lay||{});MU.round[nm]=o.round||0;
+      const M=muMake(c,bus,nm,.02);while(M.next<sec&&!M.end){muStep(M);muAdvance(M);}
       if(o.to){const N=muMake(c,bus,o.to,o.at);M.out.gain.setValueAtTime(1,o.at);M.out.gain.linearRampToValueAtTime(0,o.at+1);while(N.next<sec){muStep(N);muAdvance(N);}}
-      Object.assign(MU.lay,lay);MU.round[name]=rd;
+      Object.assign(MU.lay,lay);MU.round[nm]=rd;
     }
+    if(o.vol!=null)S.set.vol=was;
     const b=await c.startRendering(),d=[b.getChannelData(0),b.getChannelData(1)];let pk=0,sq=0,n=0,jump=0,hp=0,hs=0,win=0,ws=0,wn=0;
     for(const x of d){let y=0,px=0;for(let i=0;i<x.length;i++){const a=Math.abs(x[i]);if(a>pk)pk=a;sq+=x[i]*x[i];n++;if(i)jump=Math.max(jump,Math.abs(x[i]-x[i-1]));y=.9718*(y+x[i]-px);px=x[i];hs+=y*y;ws+=x[i]*x[i];if(++wn===13230){win=Math.max(win,ws/wn);ws=0;wn=0;}}}
     const db=v=>Math.round(20*Math.log10(Math.max(1e-6,v))*10)/10;

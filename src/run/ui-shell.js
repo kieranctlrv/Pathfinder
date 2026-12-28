@@ -20,7 +20,7 @@ const R2_PRE={bal:'BALANCED',cru:'SPEED',def:'DEFENCE',sur:'OFFENCE'};
 const r2U=s=>String(s==null?'':s).toUpperCase();
 const r2PassN=r=>Math.min(Math.max(r.passage,1),RM.passages(r))+' OF '+RM.passages(r);   /* passage n of this sector's own count */
 const r2Part=id=>RC.partById(id);
-const r2PName=h=>{const p=r2Part(h.part);return r2U(p?p.name:h.part)+' MK '+R2_MK[clamp((h.tier||1),1,3)-1]+(h.lv?' · LV '+h.lv:'');};
+const r2PName=h=>{const p=r2Part(h.part),u=p&&p.up&&p.up[h.up];return r2U(p?p.name:h.part)+(u?', '+r2U(u.name):'');};   /* a part, and its upgrade if it has one */
 /* a part's level line: LV, XP to the next level, and what teaches it */
 function r2PartLv(f){const lv=f.lv||0,xp=f.xp||0,nx=RC.PART_XP[lv],p=r2Part(f.part);return 'PART LEVEL '+lv+(lv<3?' · XP '+xp+' OF '+nx:' · MAX')+' · LEARNS FROM PASSAGES AND WON FIGHTS'+(p&&p.slot==='weapon'?', AND FROM ITS HITS':'');}
 const r2Time=s=>{s=Math.floor(s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':':'')+(h&&m<10?'0':'')+m+':'+(x<10?'0':'')+x;};
@@ -57,7 +57,7 @@ function r2Bridge(){
   const R=R2.R;if(!R)return;const sh=R.ship,pf=r2Pseudo();
   S.run={seed:R.seed,diff:'green',kit:'standard',act:clamp(R.sector,1,3),cur:'cur',gate:'goal',clock:R.threat,warned:0,nodes:R.stats.won,perks:{},lifeboat:0,pick:null,owe:0,secs:R.secs,visited:R.passage,clues:0,won:0,dead:0,over:null,why:'',score:0,cs:{travel:0,nodes:0,choices:0,events:0,relief:0}};
   S.mode='run';S.gt=21600+(R.shipMin||0)*60;
-  S.hull=sh.hull/Math.max(1,sh.hullMax)*100;S.inv={dilithium:sh.lumite,parts:sh.salvage};S.torp=sh.torpedoes;S.data=R.data;S.goods={};S.fight=null;S.contacts=[];
+  S.hull=sh.hull/Math.max(1,sh.hullMax)*100;S.inv={dilithium:sh.lumite,parts:sh.salvage};S.torp=0;S.data=R.data;S.goods={};S.fight=null;S.contacts=[];
   S.power={prop:R.power.propulsion,shld:R.power.shields,sens:R.power.sensors,weap:R.power.weapons};
   S.dead={};S.inj={eng:0,sec:0,sci:0,med:0,ops:0};
   Object.keys(R2_CK).forEach(d=>{S.dead[R2_CK[d]]=!R.officers[d].alive;});
@@ -117,7 +117,7 @@ function r2Top(R,sec,st,fight){
     host.dataset.built='1';host.innerHTML='';
     host.appendChild(el('b','tb-name','PATHFINDER'));
     const res=el('div','tb-res');
-    [['hull','HULL','engineering'],['lum','LUMITE','helm'],['sal','SALVAGE','cargo'],['trp','TORPEDOES','cargo'],['dat','DATA','science']].forEach(i=>{
+    [['hull','HULL','engineering'],['lum','LUMITE','helm'],['sal','SALVAGE','cargo'],['dat','DATA','science']].forEach(i=>{
       const b=el('button','tb-r');b.type='button';b.dataset.k=i[0];b.title=i[1];b.setAttribute('aria-label',i[1]);
       b.innerHTML='<i class="pxi i-'+i[0]+'"></i><span></span>';b.addEventListener('click',()=>go(i[2]));res.appendChild(b);
     });
@@ -132,7 +132,7 @@ function r2Top(R,sec,st,fight){
   const sh=R.ship,hp=sh.hull/sh.hullMax*100,set=(k,v,lv)=>{const b=$('.tb-r[data-k="'+k+'"]',host);if(!b)return;const s=b.lastChild;if(s.textContent!==String(v))s.textContent=v;b.classList.toggle('low',lv===1);b.classList.toggle('crit',lv===2);};
   set('hull',Math.round(sh.hull),hp<30?2:hp<70?1:0);
   set('lum',(Math.round(sh.lumite*10)/10).toFixed(1),sh.lumite<2?2:sh.lumite<4?1:0);
-  set('sal',sh.salvage,0);set('trp',Math.round(sh.torpedoes*10)/10,sh.torpedoes<1?1:0);set('dat',R.data,0);
+  set('sal',sh.salvage,0);set('dat',R.data,0);
   set('thr',Math.round(R.threat)+'%',R.threat>=84?2:R.threat>=59?1:0);
   const w=$('.tb-where',host),wt='SECTOR '+R.sector+' · '+r2U(sec.name)+' · '+r2PassN(R).replace(' OF ','/')+(fight?' · ENGAGED':'');if(w.textContent!==wt)w.textContent=wt;w.classList.toggle('hot',fight);
   const t=$('.tb-time span',host),tt='D'+st.day+' '+st.hm;if(t.textContent!==tt)t.textContent=tt;
@@ -152,7 +152,6 @@ function r2Res(){
   const items=[['hull','HULL','HUL',Math.round(sh.hull),sh.hullMax,hp<30?2:hp<70?1:0,'engineering'],
     ['lum','LUMITE','LUM',Math.round(sh.lumite*10)/10,lc,sh.lumite<2?2:sh.lumite<4?1:0,'helm'],
     ['sal','SALVAGE','SLV',sh.salvage,40,0,'cargo'],
-    ['trp','TORPEDOES','TRP',Math.round(sh.torpedoes*10)/10,12,sh.torpedoes<1?1:0,'cargo'],
     ['dat','DATA','DAT',R.data,100,0,'science'],
     ['thr','THREAT','THR',Math.round(R.threat),100,R.threat>=84?2:R.threat>=59?1:0,'tactical']];
   host.innerHTML='';
@@ -230,7 +229,7 @@ function r2Exit(view){r2Save();try{sessionStorage.setItem('pf-lc-back','1');if(v
 function r2Skin(){
   const up=$('.p-res .up');if(up)up.innerHTML='RUN TIME <b id="r-up">0:00</b>';
   const li=$$('.p-res .rl li');
-  [['DODGE','r-out'],['SPEED','r-eps'],['LUMITE','r-deu'],['TORPEDOES','r-am']].forEach((x,i)=>{if(li[i])li[i].innerHTML='<i></i>'+x[0]+' <b id="'+x[1]+'"></b>';});
+  [['DODGE','r-out'],['SPEED','r-eps'],['LUMITE','r-deu'],['LINKS','r-am']].forEach((x,i)=>{if(li[i])li[i].innerHTML='<i></i>'+x[0]+' <b id="'+x[1]+'"></b>';});
   const gl=$$('.gauges .gl');if(gl[4])gl[4].textContent='HULL';if(gl[5])gl[5].textContent='LUM';
   $$('#presets .btn').forEach(b=>{b.textContent=R2_PRE[b.dataset.pre]||b.textContent;b.style.setProperty('--bc','var(--'+R2_PCOL[b.textContent]+')');});
   const wl=$$('.wp-r span');if(wl[0])wl[0].textContent='ETA';if(wl[1])wl[1].textContent='COST';if(wl[2])wl[2].textContent='FOLDS';
@@ -383,7 +382,6 @@ function r2Actions(){
   if(R.over){a.push({t:'VIEW THE RESULT',c:'--yellow',fn:()=>{R2.encHide=false;r2Enc();},p:0});return a;}
   if(R.phase==='fight'){a.push({t:'OPEN TACTICAL',c:'--salmon',fn:()=>go('tactical'),p:0});return a;}
   if(R.phase==='choose'&&R.resume&&!S.engaged){const rs=R.resume;a.push({t:'RESUME '+r2ResumeText(rs),c:'--orange',fn:()=>r2Resume(),p:0});}
-  if(R.phase==='choose'&&RM.canLandNow(R)&&!S.engaged)a.push({t:'LAND THE REROUTE NOW',c:'--orange',fn:()=>r2LandNow(),p:2});
   if(R.phase==='offers')a.push({t:'OPEN THE OFFERS',c:'--yellow',fn:()=>{R2.encHide=false;r2Enc();},p:1});
   if(R.phase==='event')a.push({t:evVerb(R),c:'--yellow',fn:()=>{R2.encHide=false;r2Enc();},p:1});
   if(R.phase==='refit'){a.push({t:'OPEN REQUISITION',c:'--yellow',fn:()=>{S.cargoTab='req';go('cargo');},p:1});a.push({t:R.sector>=5?'LEAVE THE GATE':'LEAVE THE GATE: SECTOR '+(R.sector+1),c:'--orange',fn:()=>r2LeaveGate(),p:2});}
@@ -411,7 +409,7 @@ function r2CardTags(c){
   if(c.type==='shop')L.push('THE SHOP: SPEND SALVAGE');
   if(c.type==='trace')L.push('KAEL LEFT SOMETHING. +6 DATA, THEN 2 SAFE PICKS, 2 RISKY');
   if(c.type==='anomaly')L.push({distress:'SOMEBODY NEEDS HELP',colony:'A SETTLEMENT IS CALLING',signal:'NO REGISTRY, NO ANSWER',person:'A HAIL FROM SOMEONE WHO KNOWS THE SHIP'}[c.kind]||'SOMETHING ODD: A CHOICE TO MAKE');
-  if(c.type==='gate')L.push('REPAIR, RESUPPLY, RAISE PART TIERS');
+  if(c.type==='gate')L.push('REPAIR, RESUPPLY, TEACH A PART');
   if(c.crossesMark)L.push(I.hunt?'CROSSES AN INTERCEPT MARK: '+r2U(I.hunt):'CROSSES AN INTERCEPT MARK');
   return L;
 }
@@ -547,13 +545,11 @@ function r2Contacts(){
 }
 function r2Hold(){
   const g=$('#hd-grid');if(!g)return;
-  const R=R2.R,sh=R.ship,cap=r2Stat('holdSlots',0);
-  g.innerHTML='';for(let i=0;i<Math.max(cap,1);i++){g.appendChild(el('i','hm'+(sh.hold[i]?' t-parts':'')));}
-  $('#hd-t').textContent=cap?'HOLD '+sh.hold.length+' OF '+cap:'CARGO BAY OFFLINE';
-  $('#hd-n').innerHTML='<span class="c-dil">LUM '+(Math.round(sh.lumite*10)/10)+'</span><span class="c-parts">SLV '+sh.salvage+'</span><span class="c-torp">TRP '+(Math.round(sh.torpedoes*10)/10)+'</span><span class="c-good">DAT '+R.data+'</span>';
+  const R=R2.R,sh=R.ship,cap=r2Stat('holdSlots',0),n=sh.hold.length,k=cap+'|'+sh.hold.map(h=>h.part).join();
+  $('#hd-t').textContent=cap?'SPARES '+n+' OF '+cap:'CARGO BAY KNOCKED OUT';
+  if(g.dataset.k!==k){g.dataset.k=k;g.innerHTML='';for(let i=0;i<Math.max(cap,n,1);i++){const h=sh.hold[i],c=el('i','hm'+(h?' t-parts':''));if(h){c.title=r2PName(h);c.appendChild(partPic(h.part,30));}g.appendChild(c);}}
+  $('#hd-n').textContent=!cap&&!n?'Nowhere to put a spare until it is mended.':n>=cap?'Full. Fit something, or sell it.':n?'Fit them in Engineering.':'Parts you find wait here.';
   const w=$('#hd-w');w.innerHTML='';
-  const warn=sh.hold.length>=cap&&cap>0?'HOLD FULL':(sh.lumite<3?'LUMITE LOW':'');
-  if(warn){const s=el('span','hw');s.textContent=warn;w.appendChild(s);}
   if(R.phase==='refit'||R.phase==='offers'){const b=el('button','mini');b.textContent='REQUISITION';b.addEventListener('click',()=>{SND.tap();S.cargoTab='req';go('cargo');});w.appendChild(b);}
 }
 function r2CommsPanel(){
@@ -631,7 +627,7 @@ function r2HomeTick(){
   const sh=R.ship,lc=Math.max(1,r2Stat('lumiteCap',10));
   const sp=$('#r-up');if(sp)sp.textContent=r2Time(R.secs);
   const set=(id,t)=>{const e=$('#'+id);if(e)e.textContent=t;};
-  set('r-out',Math.round(RC.dodgeChance(pf))+'%');set('r-eps',(Math.round((r2Stat('speed',0)+R.power.propulsion*0.2)*10)/10));set('r-deu',(Math.round(sh.lumite*10)/10)+' OF '+lc);set('r-am',Math.round(sh.torpedoes*10)/10);
+  set('r-out',Math.round(RC.dodgeChance(pf))+'%');set('r-eps',(Math.round((r2Stat('speed',0)+R.power.propulsion*0.2)*10)/10));set('r-deu',(Math.round(sh.lumite*10)/10)+' OF '+lc);set('r-am',msLinks(R)[1]);
   const vals=[R.power.propulsion,R.power.shields,R.power.sensors,R.power.weapons,sh.hull/sh.hullMax*100,sh.lumite/lc*100];
   vals.forEach((v,i)=>{const p=$('#gp'+i),f=$('#gf'+i);if(p)p.textContent=Math.round(v)+'%';if(f)f.style.height=clamp(v,0,100)+'%';});
   drawSpark();
@@ -745,7 +741,7 @@ function r2ResumeText(rs){
 /* watches the engine for things the feed must say: a Rearguard warning, a slip past it, a choice handed back */
 function r2Watch(quiet){
   const R=R2.R;if(!R||!R2.live)return;
-  if(R.partUps&&R.partUps.length&&!R2.voxGrab){const ups=R.partUps;R.partUps=[];r2VoxCard('PART LEVEL UP',ups.map(u=>{const p=r2Part(u.part),pk=p&&p.perks.find(k=>k.l===u.lv);return r2PName(u)+(pk?': '+pk.n+' UNLOCKED':'');}),'good');r2Snd('gain');}
+  if(R.partUps)R.partUps=[];if(typeof ydReadyWatch==='function')ydReadyWatch();   /* a part with an upgrade to pick says so (ui-yard.js) */
   const I=R.intercept;
   if(I&&!I.warned){I.warned=true;const E=RD.ENEMIES[I.foe];
     r2VoxCard('SECURITY: THE REARGUARD IS INBOUND',['A FAST ENERGY SIGNATURE IS CLOSING FROM AFT: '+(E?E.name:'KAEL\'S REARGUARD')+'.','THREAT '+Math.round(R.threat)+'%. IT REACHES YOU ON YOUR NEXT SCAN OR FOLD.','TIME TO GET READY: SET YOUR POWER NOW, OR ON YOUR FIRST TURN.'],'red');
@@ -802,4 +798,3 @@ function r2FightDock(host){
 }
 
 /* a queued reroute landed at once (Threshold Capacitor, a Mk III capacitor, or the Engineering officer), once per sector */
-function r2LandNow(){const R=R2.R,r=RM.landNow(R);if(!r.ok){r2Snd('err');return;}r2Bridge();r2Say('REROUTE LANDED AT ONCE. NEXT CHANCE: NEXT SECTOR');r2Voice('rerouteNow',{},{urgent:true});r2Snd('gain');r2Save();r2Render();}

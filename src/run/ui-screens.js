@@ -280,12 +280,6 @@ function r2RearPanel(root){
   b.appendChild(r2Note('THREAT RISES WITH SHIP TIME. THE REARGUARD INTERCEPTS YOU AT EACH MARK; BEATING ONE DROPS THREAT BY 35.'));
   root.appendChild(p);
 }
-R2V.comms=root=>{
-  r2CommsView(root);   /* channel and hails (ui-comms.js) */
-  const R=R2.R;
-  const q=r2P('PRICES','peach'),qb=r2Body(q);
-  qb.appendChild(r2KV([['REPAIR A PART',RM.repairCost(R)+' SALVAGE'],['SELL A PART','+'+(r2Stat('fullResale',0)?'5, 7 OR 9':'2, 3 OR 4')+' SALVAGE'],['GATE: HULL +50',(r2Stat('gateHullFree',0)?0:RM.repairCost(R))+' SALVAGE'],['GATE: +2 TORPEDOES','3 SALVAGE'],['GATE: +4 LUMITE','3 SALVAGE'],['GATE: RAISE A TIER','5 X CURRENT TIER'],['FOLD COST NOW',(Math.round(RM.foldCost(R)*100)/100)+' LUMITE']]));
-  root.appendChild(q);
-};
+R2V.comms=root=>r2CommsView(root);   /* channel and hails (ui-comms.js) */
 /* R2V.missions: the logs, orders and crew live in ui-log.js */
 
