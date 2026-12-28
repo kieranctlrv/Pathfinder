@@ -785,7 +785,7 @@ function r2HomeStage(){
   let st=$('#r2-hst');
   if(!fight){if(st&&!st.hidden){st.hidden=true;st.innerHTML='';st.dataset.k='';if(card)card.hidden=false;$$('#home .p-map [data-hv]').forEach(b=>b.hidden=false);setHomeView(S.homeView,true);}return false;}
   if(!st){st=el('div','r2-hst');st.id='r2-hst';hm.appendChild(st);}
-  st.hidden=false;$('#hmap').hidden=true;$('#hstars').hidden=true;$('#hvov').hidden=true;if(card)card.hidden=true;$$('#home .p-map [data-hv]').forEach(b=>b.hidden=true);
+  st.hidden=false;$('#hmap').hidden=true;$('#hstars').hidden=true;$('#hvov').hidden=true;{const cam=$('#hm-cam');if(cam&&!cam.hidden){cam.hidden=true;cam.dataset.k='';}}if(card)card.hidden=true;$$('#home .p-map [data-hv]').forEach(b=>b.hidden=true);
   const f=R.fight,v=RC.view(f);
   $('#hm-title').textContent=(f.meta&&f.meta.guardian?'GUARDIAN: ':f.meta&&f.meta.hunt!=null&&f.meta.hunt>=0?'INTERCEPT '+['I','II','III'][f.meta.hunt]+': ':'BATTLE STATIONS: ')+r2U(v.enemy.name);
   const k=[f.turn,R2.feedN,R2.busy,JSON.stringify(R2.sel||0),v.range,f.over,R2.feed.length,v.hull,v.enemy.hull].join('|');
