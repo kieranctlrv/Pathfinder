@@ -6,7 +6,7 @@ function r2Fx(e,f){
     case 'first':return {banner:e.who==='you'?'YOU MOVE FIRST':'THEY MOVE FIRST',who:e.who,ms:650};
     case 'hit':return {beam:'you',slot:e.slot,kin:!!e.kin,hitFoe:1,flashAt:e.kin?.6:.26,at:'foe',n:[a(e.screen,'SCREEN'),a(e.hull,'HULL')].filter(Boolean).concat(e.screen||e.hull?[]:['NO EFFECT']),d:{eh:e.hull,es:e.screen},ms:e.kin?1050:800};
     case 'miss':return {beam:'you',slot:e.slot,kin:!!e.kin,miss:1,at:'foe',n:['MISS'],ms:e.kin?1000:750};
-    case 'enemy':return e.atk?{beam:'foe',arc:e.arc,kin:/broadside/.test(e.atk),ms:620}:null;
+    case 'enemy':return e.atk?{beam:'foe',arc:e.arc,kin:((RD.ENEMIES[f.enemyId]||{}).attacks||[]).some(q=>q.id===e.atk&&q.kind==='kinetic'),ms:620}:null;
     case 'hitTaken':return {arc:e.arc,glow:1,hitYou:1,at:'arc',n:[a(e.screen,r2U(e.arc)),a(e.hull,'HULL')].filter(Boolean),d:{ph:e.hull,arc:e.arc,ap:e.screen/cap*100},ms:750};
     case 'dodge':return {at:'you',n:['EVADED'],ms:600};
     case 'enemyMiss':return {at:'you',n:['THEY MISS'],ms:600};

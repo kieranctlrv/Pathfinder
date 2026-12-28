@@ -335,7 +335,8 @@ function tlReadout(host,f,v,D,opt){
   const row=el('div','d'),add=(n1,t1,c)=>{const p=el('p',c||'');p.innerHTML='<b></b> <span></span>';p.children[0].textContent=r2U(n1);p.children[1].textContent=t1||'';p.title=t1||'';if(!n1)p.firstChild.remove();row.append(p,' ');},hz=v.hazard||typeof RM.hazard==='function'?(()=>{try{return RM.hazard(R2.R);}catch(_){return null;}})():null;
   if(T&&T.say)add('',T.say);
   if(E.next&&E.next.name&&!v.over&&!R2.busy)add(E.next.name+' IN '+E.next.in+(E.next.in===1?' TURN':' TURNS'));
-  if(hz&&(hz.name||hz.text))add(hz.name||'HAZARD',hz.next||hz.text,'hz');
+  if(hz&&(hz.name||hz.text))add(hz.name||'HAZARD',(hz.next&&(hz.next.text||(typeof hz.next==='string'&&hz.next)))||(home&&v.turn>2?'':hz.text),'hz');
+  if(v.strain&&!R2.busy)add('BOTH SHIPS RUNNING HOT','Hits land '+Math.round(v.strain*6)+'% harder.','hz');
   if(E.phaseName&&!R2.busy)add(E.phaseName);
   if(E.signature)add(E.signature.name,home?'':E.signature.text);
   (E.traits||[]).filter(Boolean).forEach(t=>add(t.name,home?'':t.t));
