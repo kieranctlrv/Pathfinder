@@ -316,20 +316,37 @@ P('med.deck.train','Training Ward','med.deck',0,[S('replaceLevel','a',1),S('casu
 
 /* ---- enemy catalogue (placeholder stats; no ordnance yet: lances and broadsides only) ---- */
 const ENEMIES = {
-  cutter: { id:'cutter', name:'Wrecker Cutter', faction:'Wreckers', role:'raider', sectors:[1,2], hull:70, screenPips:0, armourPips:0, speed:14, accuracy:75, dodge:15, weakSide:'aft',
+  cutter: { id:'cutter', name:'Wrecker Cutter', faction:'Wreckers', role:'raider', sectors:[1,1], hull:70, screenPips:0, armourPips:0, speed:14, accuracy:75, dodge:15, weakSide:'aft',
     attacks:[{id:'lance', dmg:24, kind:'energy', arcs:'any'}], intents:[{id:'strike',w:6,atk:'lance'},{id:'close',w:2},{id:'open',w:1}], parts:[{id:'engine',name:'Engine core'}] },
-  raider: { id:'raider', name:'Wrecker Raider', faction:'Wreckers', role:'raider', sectors:[1,3], hull:110, screenPips:1, armourPips:1, speed:11, accuracy:78, dodge:8, weakSide:'port',
+  raider: { id:'raider', name:'Wrecker Raider', faction:'Wreckers', role:'raider', sectors:[1,2], hull:110, screenPips:1, armourPips:1, speed:11, accuracy:78, dodge:8, weakSide:'port',
     attacks:[{id:'lance', dmg:28, kind:'energy', arcs:'any'},{id:'broadside', dmg:40, kind:'kinetic', arcs:'side'}], intents:[{id:'strike',w:4,atk:'lance'},{id:'broadside',w:4,atk:'broadside'},{id:'close',w:1},{id:'open',w:1}], parts:[{id:'screen',name:'Screen array'},{id:'engine',name:'Engine core'}] },
-  ironclad: { id:'ironclad', name:'Ironclad', faction:'Ninth Cordon', role:'line', sectors:[2,4], hull:130, screenPips:4, armourPips:4, speed:8, accuracy:80, dodge:0, weakSide:'stbd',
+  ironclad: { id:'ironclad', name:'Ironclad', faction:'Ninth Cordon', role:'line', sectors:[3,5], hull:130, screenPips:4, armourPips:4, speed:8, accuracy:80, dodge:0, weakSide:'stbd',
     attacks:[{id:'broadside', dmg:62, kind:'kinetic', arcs:'side'},{id:'lance', dmg:32, kind:'energy', arcs:'any'}], intents:[{id:'broadside',w:5,atk:'broadside'},{id:'strike',w:3,atk:'lance'},{id:'hold',w:2},{id:'repair',w:1}], parts:[{id:'screen',name:'Screen array'},{id:'belt',name:'Armour belt'},{id:'engine',name:'Engine core'}] },
   picket: { id:'picket', name:'Cordon Picket', faction:'Ninth Cordon', role:'scout', sectors:[1,5], hull:60, screenPips:0, armourPips:0, speed:14, accuracy:75, dodge:20, weakSide:'aft',
-    attacks:[{id:'lance', dmg:20, kind:'energy', arcs:'any'}], intents:[{id:'strike',w:6,atk:'lance'},{id:'close',w:2},{id:'open',w:2}], parts:[{id:'engine',name:'Engine core'}] },
-  lancer: { id:'lancer', name:'Cordon Lancer', faction:'Ninth Cordon', role:'hunter', sectors:[2,5], hull:100, screenPips:2, armourPips:1, speed:11, accuracy:82, dodge:5, weakSide:'port',
+    attacks:[{id:'lance', dmg:27, kind:'energy', arcs:'any'}], intents:[{id:'strike',w:6,atk:'lance'},{id:'close',w:2},{id:'open',w:2}], parts:[{id:'engine',name:'Engine core'}] },
+  lancer: { id:'lancer', name:'Cordon Lancer', faction:'Ninth Cordon', role:'hunter', sectors:[1,5], hull:100, screenPips:2, armourPips:1, speed:11, accuracy:82, dodge:5, weakSide:'port',
     attacks:[{id:'lance', dmg:34, kind:'energy', arcs:'any'}], intents:[{id:'strike',w:7,atk:'lance'},{id:'close',w:1},{id:'hold',w:1}], parts:[{id:'screen',name:'Screen array'},{id:'engine',name:'Engine core'}] },
-  screenship: { id:'screenship', name:'Cordon Screenship', faction:'Ninth Cordon', role:'escort', sectors:[1,5], hull:110, screenPips:5, armourPips:1, speed:9, accuracy:78, dodge:0, weakSide:'aft',
+  screenship: { id:'screenship', name:'Cordon Screenship', faction:'Ninth Cordon', role:'escort', sectors:[3,5], hull:110, screenPips:5, armourPips:1, speed:9, accuracy:78, dodge:0, weakSide:'aft',
     attacks:[{id:'lance', dmg:22, kind:'energy', arcs:'any'}], intents:[{id:'strike',w:4,atk:'lance'},{id:'repair',w:4},{id:'hold',w:1}], parts:[{id:'screen',name:'Screen array'},{id:'engine',name:'Engine core'}] },
-  kael: { id:'kael', name:'Warden Idris Kael', faction:'Ninth Cordon', role:'warden', sectors:[5,5], hull:220, screenPips:5, armourPips:3, speed:9, accuracy:85, dodge:5, weakSide:'aft',
-    attacks:[{id:'broadside', dmg:66, kind:'kinetic', arcs:'side'},{id:'lance', dmg:36, kind:'energy', arcs:'any'}], intents:[{id:'broadside',w:5,atk:'broadside'},{id:'strike',w:4,atk:'lance'},{id:'repair',w:2},{id:'hold',w:1}], parts:[{id:'screen',name:'Screen array'},{id:'belt',name:'Armour belt'},{id:'engine',name:'Engine core'}] },
+  /* ---- the wider cast: each asks a different question, answered with the tools the player already has ---- */
+  hook: { id:'hook', name:'Hook Ship', faction:'Wreckers', role:'boarder', sectors:[2,3], hull:100, screenPips:0, armourPips:2, speed:12, accuracy:78, dodge:5, weakSide:'aft', about:'Reels you in, then boards.', answer:'Brace the side it is coming for, or open the range to snap the line.',
+    attacks:[{id:'lance', dmg:26, kind:'energy', arcs:'any'}], intents:[{id:'strike',w:6,atk:'lance'},{id:'close',w:1}], rhythm:{ first:1, every:3, seq:['grapple','board'] }, parts:[{id:'belt',name:'Armour belt'},{id:'engine',name:'Engine core'}] },
+  corsair: { id:'corsair', name:'Toll Corsair', faction:'Fringe', role:'toll', sectors:[2,4], hull:125, screenPips:2, armourPips:1, speed:12, accuracy:80, dodge:8, weakSide:'port', toll:1, about:'Names a price before it opens fire.', answer:'Pay it if the hull is thin. Refuse it if you are fit.',
+    attacks:[{id:'broadside', dmg:37, kind:'kinetic', arcs:'side'},{id:'lance', dmg:30, kind:'energy', arcs:'any'}], intents:[{id:'broadside',w:4,atk:'broadside'},{id:'strike',w:4,atk:'lance'},{id:'open',w:1}], parts:[{id:'screen',name:'Screen array'},{id:'engine',name:'Engine core'}] },
+  veil: { id:'veil', name:'Veil Cruiser', faction:'Quiet Houses', role:'ambusher', sectors:[3,5], hull:115, screenPips:3, armourPips:0, speed:11, accuracy:84, dodge:5, weakSide:'aft', about:'Cloaks on a steady rhythm, then strikes from the dark.', answer:'Scan while it is cloaked, or brace. Keep a shot back for when it drops the veil.',
+    attacks:[{id:'lance', dmg:27, kind:'energy', arcs:'any'},{id:'ambush', dmg:62, kind:'energy', arcs:'any'}], intents:[{id:'strike',w:6,atk:'lance'},{id:'hold',w:1}], rhythm:{ first:1, every:2, seq:['cloak','ambush'] }, parts:[{id:'screen',name:'Screen array'},{id:'engine',name:'Engine core'}] },
+  snare: { id:'snare', name:'Snare Ship', faction:'Quiet Houses', role:'controller', sectors:[4,5], hull:120, screenPips:3, armourPips:1, speed:10, accuracy:84, dodge:0, weakSide:'stbd', about:'Pins one of your shield arcs, then works on it.', answer:'Open the range to break the lock, or finish it before the arc gives.',
+    attacks:[{id:'lance', dmg:32, kind:'energy', arcs:'any'}], intents:[{id:'strike',w:7,atk:'lance'},{id:'close',w:1},{id:'repair',w:1}], rhythm:{ first:1, every:3, seq:['lock'] }, parts:[{id:'screen',name:'Screen array'},{id:'engine',name:'Engine core'}] },
+  swarm: { id:'swarm', name:'Lathe Swarm', faction:'Lathe', role:'swarm', sectors:[4,5], hull:150, screenPips:0, armourPips:0, speed:15, accuracy:88, dodge:0, weakSide:'fore', drones:12, about:'A cloud of cutters. It hits as hard as it has drones left.', answer:'Torpedoes and spread launchers thin it fastest. A lance only picks off a few.',
+    attacks:[{id:'cut', dmg:48, kind:'kinetic', arcs:'any'}], intents:[{id:'swarm',w:6,atk:'cut'},{id:'rebuild',w:2}], parts:[{id:'engine',name:'Lathe node'}] },
+  /* Kael in three phases, one hull bar. A phase never ends early: a hit that would carry past a mark stops on it, and he loses his move while he re-forms */
+  kael: { id:'kael', name:'Warden Idris Kael', faction:'Ninth Cordon', role:'warden', sectors:[5,5], hull:275, screenPips:5, armourPips:2, speed:9, accuracy:85, dodge:0, weakSide:'aft', about:'Three fights on one hull.', answer:'Lances for the screens, torpedoes for the armour, then everything you have left.',
+    attacks:[{id:'broadside', dmg:50, kind:'kinetic', arcs:'side'},{id:'lance', dmg:34, kind:'energy', arcs:'any'}], intents:[{id:'strike',w:5,atk:'lance'},{id:'repair',w:2},{id:'hold',w:1}],
+    phases:[
+      { at:1, name:'Screens up', text:'Kael keeps his screens high and picks his shots. Lances strip screens.', screen:5, armour:2, speed:9, dodge:0, take:1, intents:[{id:'strike',w:5,atk:'lance'},{id:'repair',w:2},{id:'hold',w:1}], rhythm:{ first:3, every:4, seq:['longshot'] } },
+      { at:0.66, name:'Armour and broadsides', text:'His screens are gone. He turns his armour to you and runs out the guns. Torpedoes break armour, and his guns only bear on your sides.', screen:0, armour:5, speed:8, dodge:0, take:1, intents:[{id:'broadside',w:5,atk:'broadside'},{id:'strike',w:2,atk:'lance'},{id:'close',w:1}], rhythm:{ first:2, every:3, seq:['fullside'] } },
+      { at:0.33, name:'Drive exposed', text:'The armour is off and his drive is burning in the open. Every hit lands harder, his and yours.', screen:0, armour:0, speed:13, dodge:10, take:1.25, intents:[{id:'strike',w:6,atk:'lance'},{id:'broadside',w:2,atk:'broadside'},{id:'open',w:1}], rhythm:{ first:1, every:3, seq:['charge','lastlight'] } }],
+    parts:[{id:'screen',name:'Screen array'},{id:'belt',name:'Armour belt'},{id:'engine',name:'Engine core'}] },
 };
 
 /* enemy traits (step 7b): each reshapes an archetype the same way everywhere. Fights pick them by progress, never by luck of the roll alone */
@@ -342,7 +359,45 @@ const TRAITS = {
   ghost:     { id:'ghost',     name:'Ghosted',   t:'Its next move stays read one turn less.', mod:{ scanCut:1, dodge:5 } },
   boarders:  { id:'boarders',  name:'Boarding',  t:'Hits on your hull put your crew at risk.', mod:{ boarders:6 } }
 };
-const api = { S, H, DEPT, CHANNELS, SLOTS, PARTS, ENEMIES, TRAITS };
+
+/* what an enemy can pick, beyond the plain moves. open: shown without a scan. heavy: worth a brace. slow: resolves after your action, so an answer
+   picked this turn always counts. atk/mul: which attack it uses and how much harder it lands. tell: what the player reads before choosing ({arc} fills in) */
+const INTENTS = {
+  strike:{ name:'Strike' }, broadside:{ name:'Broadside' }, close:{ name:'Close the range' }, open:{ name:'Open the range' }, hold:{ name:'Hold' }, repair:{ name:'Repair screens' }, swarm:{ name:'Swarm', line:'The swarm cuts at your {arc} side' },
+  grapple:{ name:'Grapple', line:'It fires a line and hauls itself closer' },
+  board:{ name:'Boarding run', open:1, heavy:1, slow:1, line:'The boarding party goes for your {arc} side', tell:'Boarding run on your {arc} side. Brace {arc}, or open the range to snap the line.' },
+  cloak:{ name:'Cloak', open:1, slow:1, line:'It cloaks', tell:'It cloaks at the end of this turn. Fire while you can see it.' },
+  ambush:{ name:'Ambush', heavy:1, slow:1, atk:'ambush', line:'It strikes at your {arc} side', tell:'Cloaked. Most shots will miss, and it strikes this turn. Scan to find it, or brace.' },
+  lock:{ name:'Arc lock', open:1, slow:1, line:'It reaches for your {arc} arc', tell:'It is about to pin your {arc} arc for two turns. Out at long range it cannot reach.' },
+  rebuild:{ name:'Rebuild', line:'The swarm cuts itself new drones' },
+  fullside:{ name:'Full broadside', open:1, heavy:1, slow:1, atk:'broadside', mul:1.5, line:'Every gun fires at your {arc} side', tell:'Every gun is running out on your {arc} side. Brace {arc}.' },
+  longshot:{ name:'Aimed shot', open:1, heavy:1, slow:1, atk:'lance', mul:1.5, line:'The aimed shot goes for your {arc} arc', tell:'He is lining up a careful shot at your {arc} arc. Brace {arc}.' },
+  shutters:{ name:'Shutters', open:1, line:'It sits behind its shutters', tell:'Its shutters are closed: your hits do half damage this turn. A good turn to scan, repair or move.' },
+  relay:{ name:'Relay screens', open:1, slow:1, line:'The relay spins up', tell:'It is charging its relay to raise its screen again. Do 30 damage this turn and the relay fails.' },
+  charge:{ name:'Drive light', open:1, slow:1, line:'His drive light builds', tell:'His drive is overloading. Next turn it all comes out through one lance.' },
+  lastlight:{ name:'Last light', open:1, heavy:1, slow:1, atk:'lance', mul:1.9, line:'The overload fires at your {arc} arc', tell:'The overload is aimed at your {arc} arc. Brace {arc}.' },
+  reform:{ name:'Re-forming', open:1, line:'He spends the turn re-forming', tell:'He is changing his footing and will not fire this turn.' }
+};
+/* one signature per sector guardian (1 to 4): stated on arrival, and on a rhythm you can count */
+const SIGNATURES = {
+  1: { id:'fullside', name:'Full broadside', text:'Every fourth turn it runs out every gun on one side, and shows you which.', rhythm:{ first:2, every:3, seq:['fullside'] } },
+  2: { id:'longlance', name:'Long lance', text:'Its lance hits 40% harder at long range, and it keeps opening the gap. Get in close.', rhythm:{ first:1, every:3, seq:['open'] }, longMul:1.4 },
+  3: { id:'shutters', name:'Shutters', text:'Every fourth turn it closes its shutters and takes half damage. Save your best shot.', rhythm:{ first:2, every:3, seq:['shutters'] } },
+  4: { id:'relay', name:'Relay screens', text:'Once, at half hull, it spins up a relay to raise its screen again. Hit it hard that turn to stop it.', at:0.5, seq:['relay'], stop:30 }
+};
+/* sector hazards, keyed by sector number (sector 1 has none). They bind both sides and follow a rule you can plan around.
+   fx.stats: ordinary stat effects, read by fights and the map alike. closeEnergy, turret, shear: rules in run-core */
+const HAZARDS = {
+  2: { id:'debris', name:'Debris field', text:'Wreckage soaks up energy fire at close range: lances do 40% less there, yours and theirs. Torpedoes and broadsides punch through. Salvage finds run 25% richer.',
+    fx:{ closeEnergy:0.6, stats:[S('salvageMul','m',1.25)] } },
+  3: { id:'ionfog', name:'Ion fog', text:'Shields and screens hold only 60% of their charge, for everyone. Scans reach a little less far, and an enemy read lasts one turn less.',
+    fx:{ stats:[S('screenCap','m',0.6), S('enemyScreenCap','m',0.6), S('scanTurns','a',-1), S('role.reach','m',0.88)] } },
+  4: { id:'deadlanes', name:'Gate turrets', text:'The old gate turrets still work. In each fight they fire twice, at both ships, and you can see which of your arcs they have picked. Folds cost 20% more lumite.',
+    fx:{ turret:{ turns:[2,4], dmg:30 }, stats:[S('foldCost','m',1.2)] } },
+  5: { id:'shear', name:'Gravity shear', text:'Every third turn of a fight the shear drags both ships one range band in or out. The turn before, you can see which way.',
+    fx:{ shear:3 } }
+};
+const api = { S, H, DEPT, CHANNELS, SLOTS, PARTS, ENEMIES, TRAITS, INTENTS, SIGNATURES, HAZARDS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RunData = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 

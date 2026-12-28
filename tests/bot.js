@@ -47,12 +47,14 @@ function play(seed, opt) {
   const R = M.newRun({ seed, crew }), out = { seed, fights: [], mix: {}, secs: 0, secSector: {}, order: [], quiet: 0 };
   const add = s => { out.secs += s; out.secSector[R.sector] = (out.secSector[R.sector] || 0) + s; };
   const note = t => { const m = out.mix[R.sector] = out.mix[R.sector] || {}; m[t] = (m[t] || 0) + 1; };
-  let g = 0, seenFight = null, dirs = [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], ds = 0, hint = null;
+  let g = 0, seenFight = null, dirs = [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], ds = 0, hint = null, scanned = 0;
   while (!R.over && g++ < 6000) {
     if (opt.step) opt.step(R);
     if (R.phase === 'choose') {
       manage(R);
-      if (!R.cards.some(c => c.found)) { const r = M.scan(R, { dir: hint || dirs[ds++ % 6], mode: hint && hint.focus ? 'focus' : 'sweep' }); hint = r && r.hint || null; if (!(r && r.intercept)) { add(T.scan); note('scan'); } continue; }
+      const seen = R.cards.filter(c => c.found).length, fixed = R.cards.some(c => c.type === 'gate' || c.type === 'guardian');
+      if (!seen || (seen < 2 && !fixed && scanned !== R.sector * 10 + R.passage)) { scanned = R.sector * 10 + R.passage;   /* one look round for a choice, then go */
+         const r = M.scan(R, { dir: hint || dirs[ds++ % 6], mode: hint && hint.focus ? 'focus' : 'sweep' }); hint = r && r.hint || null; if (!(r && r.intercept)) { add(T.scan); note('scan'); } continue; }
       let best = -1, bs = -1e9;
       R.cards.forEach((c, i) => {
         if (!c.found || R.ship.lumite + 1e-9 < c.fuel * M.foldFuelMult(2)) return;
@@ -91,7 +93,7 @@ function play(seed, opt) {
     } else if (R.phase === 'refit') {
       manage(R); while (R.ship.hull < R.ship.hullMax * 0.9 && M.refit(R, 'hull').ok) { }
       if (R.ship.lumite < 7) M.refit(R, 'lumite'); while (R.ship.torpedoes < 6 && M.refit(R, 'torpedoes').ok) { }
-      ['sec.w1', 'sec.w2', 'sec.w3', 'sec.w4', 'eng.shield', 'eng.hull', 'sci.array'].forEach(s => { if (R.ship.salvage > 12) M.refit(R, 'tier', s); });
+      ['sec.w1', 'sec.w2', 'sec.w3', 'sec.w4', 'eng.shield', 'eng.hull', 'sci.array'].forEach(s => { if (R.ship.salvage > 16) M.refit(R, 'tier', s); });
       M.leaveGate(R);
     } else break;
   }

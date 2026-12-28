@@ -1,7 +1,7 @@
 
 /* Pathfinder Watchstation v0.2 - Run structure (R2a). Plain JSON state, seeded, no timers, no DOM.
-   charter "The Hunt": 5 sectors x 7 passages. Passages 1-5 choose between 2-3 cards, 6 is the guardian slot,
-   7 is the refit gate (sector 5: passage 6 is the showdown and ends the Run). Threat rises only on a Fold. */
+   charter "The Hunt": 5 sectors, each with its own list of beats (PLANS): an arrival, a build-up, a choice of risk, a shop,
+   the guardian, and the refit gate (sector 5 ends on the showdown with Kael). Threat follows ship time. */
 (function (root) {
 'use strict';
 const D = (typeof require !== 'undefined') ? require('./run-data.js') : root.RunData;
@@ -14,25 +14,46 @@ const SECTORS = [
   { n: 4, name: 'The Dead Lanes', weights: { contact: 4, wreck: 3, outpost: 1, anomaly: 3 } },
   { n: 5, name: 'The Sill',       weights: { contact: 5, wreck: 2, outpost: 0, anomaly: 3 } },
 ];
-const PASSAGES = 7, GUARDIAN = 6, GATE = 7, TRACE = 3, SHOP_AT = 4;
+/* ---- the shape of each sector: one beat per passage ----
+   first: the opening fight is on offer, beside something else   quiet: no hostile contact   open: drawn from the sector's weights
+   trace: Kael was here   risk: a dangerous contact or a quieter way round   shop, guardian, gate: as named.
+   A Run remembers which plan it was started on (R.plan), so older saves keep their seven even passages. */
+const PLANS = {
+  1: [['open', 'open', 'trace', 'shop', 'open', 'guardian', 'gate'], ['open', 'open', 'trace', 'shop', 'open', 'guardian', 'gate'], ['open', 'open', 'trace', 'shop', 'open', 'guardian', 'gate'], ['open', 'open', 'trace', 'shop', 'open', 'guardian', 'gate'], ['open', 'open', 'trace', 'shop', 'open', 'guardian']],
+  2: [['first', 'open', 'trace', 'shop', 'guardian', 'gate'],
+      ['quiet', 'open', 'trace', 'risk', 'shop', 'guardian', 'gate'],
+      ['open', 'trace', 'open', 'quiet', 'risk', 'shop', 'guardian', 'gate'],
+      ['quiet', 'risk', 'open', 'trace', 'open', 'shop', 'guardian', 'gate'],
+      ['open', 'trace', 'risk', 'shop', 'guardian']] };
+const PLAN = 2;
+const planOf = (R, n) => PLANS[(R && R.plan) || (R ? 1 : PLAN)][(n || (R && R.sector) || 1) - 1];
+const passages = (R, n) => planOf(R, n).length, beatAt = (R, p, n) => planOf(R, n)[(p || R.passage) - 1] || null;
+const atBeat = (R, b, n) => planOf(R, n).indexOf(b) + 1;      // the passage a beat falls on, 0 if the sector has none
+const guardianAt = (R, n) => atBeat(R, 'guardian', n), gateAt = (R, n) => atBeat(R, 'gate', n), traceAt = (R, n) => atBeat(R, 'trace', n), shopAt = (R, n) => atBeat(R, 'shop', n);
+const hazard = R => (R && D.HAZARDS[R.sector]) || null;
+const PASSAGES = 7, GUARDIAN = 6, GATE = 7, TRACE = 3;   /* the old even plan, kept for anything that still reads them: use passages(R), guardianAt(R), gateAt(R) */
 const MARKS = [25, 50, 75], HUNT_FOE = ['picket', 'lancer', 'ironclad'];
 const GUARDIANS = { 1: 'raider', 2: 'lancer', 3: 'ironclad', 4: 'screenship', 5: 'kael' };
 /* ---- difficulty (step 7b): one curve and one dial. Enemies grow a little each passage; roles set how hard a fight is meant to be;
    traits change how a fight plays, by progress, not by luck. DIFFICULTY.dial scales everything (1 = standard) ---- */
-const DIFFICULTY = { dial: 1.1, hpPerPassage: 0.008, dmgPerPassage: 0.012,
+const DIFFICULTY = { dial: 1.4, dmgDial: 1.3, hard: { hp: 1.12, dmg: 1.1 }, hpPerPassage: 0.029, dmgPerPassage: 0.013,   /* dial: hull, dmgDial: damage */
   role: { contact: { hp: 1, dmg: 1 }, intercept: { hp: 1, dmg: 1 }, guardian: { hp: 1.2, dmg: 1.05 } },
   traitsAt: [[0, 0], [8, 1], [22, 2]],   /* [passages travelled, traits] for contacts and intercepts */
-  guardianTraits: { 1: ['armoured'], 2: ['marksman'], 3: ['marksman'], 4: ['heavy', 'menders'], 5: [] },
+  guardianTraits: { 1: ['armoured'], 2: ['marksman'], 3: [], 4: ['heavy', 'menders'], 5: [] },
+  guardianMul: { 3: { hp: 0.95, dmg: 0.8 }, 4: { hp: 1.15, dmg: 1.7 } },   /* the fourth is a screenship: small guns made big for the job */
   traitPool: { cutter: ['fast', 'heavy', 'boarders'], picket: ['fast', 'ghost', 'marksman'], raider: ['armoured', 'heavy', 'boarders', 'fast'], lancer: ['marksman', 'ghost', 'fast'],
-    screenship: ['menders', 'marksman', 'ghost'], ironclad: ['heavy', 'menders', 'boarders'], kael: ['heavy'] } };
+    screenship: ['menders', 'marksman', 'ghost'], ironclad: ['heavy', 'menders', 'boarders'], kael: [],
+    hook: ['armoured', 'fast', 'heavy'], corsair: ['heavy', 'marksman', 'armoured'], veil: ['fast', 'marksman', 'menders'], snare: ['marksman', 'menders', 'heavy'], swarm: ['fast', 'heavy'] } };
 const GUARDIAN_SCALE = { hp: 1.25, dmg: 1.1 };
 const FOLD_THREAT = 8, HUNT_DROP = 35, FOLD_FUEL = 1;
 /* ---- time (core loop step 1): ship time is the cost; threat follows it ----
    Active time (folds, later scans) adds THREAT_PER_HOUR per ship-hour; idle time on station adds a fifth of that.
    Combat, comms, offers, events and the gate stop the clock (the UI only calls passTime when time runs). */
-const THREAT_PER_HOUR = 5, IDLE_THREAT = 0.2, SECTOR_THREAT = 0.3, SECTOR_START = 8, SECTOR_CARRY = 0;   /* each sector after the first, the Rearguard closes 20% faster */   /* 5 per ship-hour: a passage's scans plus its fold land near the old 8 per fold */
+const THREAT_PER_HOUR = 8, IDLE_THREAT = 0.2, SECTOR_THREAT = 0.3, SECTOR_START = 8, SECTOR_CARRY = 0;   /* each sector after the first, the Rearguard closes 20% faster */   /* 8 per ship-hour of real fold and scan time brings the Rearguard about once in the early sectors, once or twice later */
 const DEFENCE = { propulsion: 20, shields: 60, sensors: 10, weapons: 10 };
-const CONTACTS = { 1: ['cutter', 'raider', 'picket'], 2: ['raider', 'picket', 'lancer', 'cutter'], 3: ['raider', 'lancer', 'ironclad', 'screenship'], 4: ['lancer', 'ironclad', 'screenship', 'raider'], 5: ['lancer', 'ironclad', 'screenship'] };
+/* each sector's own cast. The Rearguard is Kael's: it sends Cordon ships, heavier with each intercept (sector 1 hires a Wrecker) */
+const CONTACTS = { 1: ['cutter', 'picket', 'raider'], 2: ['hook', 'corsair', 'raider'], 3: ['veil', 'lancer', 'corsair', 'hook'], 4: ['swarm', 'snare', 'screenship', 'corsair'], 5: ['ironclad', 'veil', 'snare', 'swarm'] };
+const REARGUARD = { 1: ['picket', 'picket', 'raider'], 2: ['picket', 'lancer', 'lancer'], 3: ['lancer', 'screenship', 'ironclad'], 4: ['lancer', 'ironclad', 'ironclad'], 5: ['lancer', 'screenship', 'ironclad'] };
 const slotById = id => D.SLOTS.find(s => s.id === id), partById = id => D.PARTS.find(p => p.id === id);
 
 /* ---- anomalies (R0 encounters): label + numbers only, no flavour text ---- */
@@ -63,7 +84,7 @@ function wpick(R, items, wf) { const tot = items.reduce((a, i) => a + wf(i), 0);
 function log(R, t, d) { const e = Object.assign({ t, s: R.sector, p: R.passage }, d || {}); R.log.push(e); if (R.log.length > 300) R.log.shift(); return e; }
 
 /* ---- stats from the ship, with no fight running (same resolver the combat core uses) ---- */
-function pseudoFight(R) { return { ship: R.ship, officers: R.officers, power: R.power, boosts: [], flags: {}, enemy: {}, weapons: {} }; }
+function pseudoFight(R) { return { ship: R.ship, officers: R.officers, power: R.power, boosts: [], flags: {}, enemy: {}, weapons: {}, hz: (hazard(R) || {}).id }; }
 const stat = (R, key, base) => C.stat(pseudoFight(R), key, base);
 
 /* ---- core loop step 6: every part gains a scan or time role, and officers add small rule-changing perks ----
@@ -114,7 +135,7 @@ function perk(R, id) { const p = OPERK.find(q => q.id === id); if (!p) return fa
 function newRun(opts) {
   opts = opts || {};
   const seed = String(opts.seed || 'PATHFINDER').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'PATHFINDER';
-  const R = { v: VERSION, charter: 'hunt', seed, rng: hashStr(seed + ':run2') || 1, secs: 0, shipMin: 0, pendPower: null, sector: 1, passage: 0, threat: 0, marks: 0,
+  const R = { v: VERSION, plan: PLAN, charter: 'hunt', seed, rng: hashStr(seed + ':run2') || 1, secs: 0, shipMin: 0, pendPower: null, sector: 1, passage: 0, threat: 0, marks: 0,
     ship: C.newShip(), officers: C.newOfficers(), power: { propulsion: 25, shields: 25, sensors: 25, weapons: 25 },
     origin: [0, 0, 0], pos: [0, 0, 0], trail: [[0, 0, 0]], world: [],
     phase: 'choose', cards: [], cur: null, fight: null, offers: null, event: null, over: null, why: '', score: 0, traces: 0,
@@ -128,7 +149,7 @@ function newRun(opts) {
 }
 
 /* ---- cards (the 2-3 choices after each passage) ---- */
-function contactFoe(R) { const L = CONTACTS[R.sector]; return pick(R, L); }
+function contactFoe(R) { const L = CONTACTS[R.sector], seen = R.foes || [], fresh = L.filter(x => seen.indexOf(x) < 0), fair = R.flags['toll' + R.sector] ? fresh.filter(x => !D.ENEMIES[x].toll) : fresh; return pick(R, fair.length ? fair : L); }   /* not one of the last two you met, and one toll a sector */
 function foldCost(R, base) {
   let c = (base || FOLD_FUEL) * stat(R, 'foldCost', 1) + stat(R, 'foldLumite', 0);
   if (!R.flags['fold' + R.sector] && stat(R, 'firstFoldLumite', 0)) c += stat(R, 'firstFoldLumite', 0);
@@ -166,39 +187,45 @@ function nextCards(R) {
   const carried = R.passage > 0 ? archive(R) : [];
   R.passage++;
   if (R.passage > 1) R.partUps = (R.partUps || []).concat(C.partGain(R.ship, null, 1, R.officers));   /* each passage served teaches every fitted part a little */
-  if (R.passage > PASSAGES || (R.sector === 5 && R.passage > GUARDIAN)) return;
+  if (R.passage > passages(R)) return;
   const sec = SECTORS[R.sector - 1], cards = [];
   const mk = (type, extra) => Object.assign({ type, fuel: foldCost(R), threat: threatCost(R, FOLD_THREAT) }, extra || {});
-  if (R.passage === GATE) cards.push({ type: 'gate', fuel: foldCost(R), threat: 0 });
-  else if (R.passage === GUARDIAN) cards.push(mk('guardian', { foe: GUARDIANS[R.sector] }));
+  const beat = beatAt(R), K = R.kinds || [], stale = K.length > 1 && K[K.length - 1] === K[K.length - 2] ? K[K.length - 1] : null;   /* the same kind of place never three times running */
+  if (beat === 'gate') cards.push({ type: 'gate', fuel: foldCost(R), threat: 0 });
+  else if (beat === 'guardian') cards.push(mk('guardian', { foe: GUARDIANS[R.sector] }));
   else {
-    const shop = R.passage === SHOP_AT, n = shop ? 2 : 2 + (rnd(R) < 0.45 ? 1 : 0), used = {};
-    if (R.breather || (R.fightStreak || 0) >= 2) used.contact = 1;   /* pacing (step 7b): never three fights running, and a breather after a guardian or intercept */
+    const used = {}, hot = (hard) => cards.push(mk('contact', { foe: contactFoe(R), threat: threatCost(R, FOLD_THREAT + 4), fuel: foldCost(R, 1), hard: hard ? 1 : undefined }));
+    let n = beat === 'shop' || beat === 'risk' ? 1 : 2 + (rnd(R) < 0.45 ? 1 : 0);
+    if (R.breather || (R.fightStreak || 0) >= 2 || beat === 'quiet' || beat === 'risk') used.contact = 1;   /* pacing (step 7b): never three fights running, and a breather after a guardian or intercept */
+    if (stale) used[stale] = 1;
     R.breather = 0;
-    if (R.passage === TRACE) { cards.push(mk('trace', { threat: threatCost(R, FOLD_THREAT - 2), fuel: foldCost(R, 1) })); used.trace = 1; }
+    if (beat === 'trace') { cards.push(mk('trace', { threat: threatCost(R, FOLD_THREAT - 2), fuel: foldCost(R, 1) })); n = Math.max(1, n - 1) + 1; }
+    if (beat === 'first' && !used.contact) { hot(); used.contact = 1; }
+    if (beat === 'risk' && stale !== 'contact') { hot(true); n++; }
     let guard = 0;
     while (cards.length < n && guard++ < 50) {
       const kinds = Object.keys(sec.weights).filter(k => sec.weights[k] > 0 && !used[k]);
       if (!kinds.length) break;
       const k = wpick(R, kinds, x => sec.weights[x]); used[k] = 1;
-      if (k === 'contact') cards.push(mk('contact', { foe: contactFoe(R), threat: threatCost(R, FOLD_THREAT + 4), fuel: foldCost(R, 1) }));
+      if (k === 'contact') hot();
       else if (k === 'wreck') cards.push(mk('wreck', { threat: threatCost(R, FOLD_THREAT - 3), fuel: foldCost(R, 1) }));
       else if (k === 'outpost') cards.push(mk('outpost', { threat: threatCost(R, FOLD_THREAT - 4), fuel: foldCost(R, 1) }));
       else cards.push(mk('anomaly', { ev: pick(R, ANOMALIES.filter(a => R.sector >= a.sectors[0] && R.sector <= a.sectors[1])).id, threat: threatCost(R, FOLD_THREAT), fuel: foldCost(R, 1) }));
     }
   }
-  if (R.passage === SHOP_AT) cards.push(mk('shop', { threat: threatCost(R, FOLD_THREAT - 5), fuel: foldCost(R, 1) }));
+  if (beat === 'shop') cards.push(mk('shop', { threat: threatCost(R, FOLD_THREAT - 5), fuel: foldCost(R, 1) }));
   cards.forEach(c => { c.crossesMark = c.type !== 'gate' && wouldCross(R, c.threat); });
   placeCards(R, cards); R.emptyScans = 0; R.scanMarks = []; R.hintIx = null;
-  carried.forEach(c => cards.push(c));
+  carried.forEach(c => { if (c.type !== stale && !(c.type === 'contact' && (R.fightStreak || 0) >= 2)) cards.push(c); });
+  if (R.passage > 1 && !cards.some(c => c.found)) { const near = cards.filter(c => c.p && c.d <= 4.5).sort((x, y) => x.d - y.d)[0]; if (near) { near.found = true; near.auto = 1; } }   /* dropping out of the fold, the ship already hears whatever is closest: go there, or scan for a choice */
   R.cards = cards; R.phase = 'choose'; R.cur = null;
 }
 function wouldCross(R, add) { const t = R.threat + add; return MARKS.some((m, i) => i >= R.marks && t >= m) || t >= 100; }
 /* what Comms tells you before a hunt: type, then weak side */
 function cardIntel(R, c) {
-  const out = { type: c.type, crossesMark: c.crossesMark };
+  const out = { type: c.type, crossesMark: c.crossesMark, hard: !!c.hard };
   if (c.type === 'contact' || c.type === 'guardian') { if (stat(R, 'huntIntelType', 0) > 0) { out.foe = D.ENEMIES[c.foe].name; if (stat(R, 'huntIntelSide', 0) > 0) out.weakSide = D.ENEMIES[c.foe].weakSide; } }
-  if (c.crossesMark && stat(R, 'huntIntelType', 0) > 0) { const idx = Math.min(2, Math.max(R.marks, MARKS.findIndex((m, i) => i >= R.marks && R.threat + c.threat >= m))); out.hunt = D.ENEMIES[HUNT_FOE[idx < 0 ? 2 : idx]].name; }
+  if (c.crossesMark && stat(R, 'huntIntelType', 0) > 0) { const idx = Math.min(2, Math.max(R.marks, MARKS.findIndex((m, i) => i >= R.marks && R.threat + c.threat >= m))); out.hunt = D.ENEMIES[interceptFoe(R, idx < 0 ? 2 : idx)].name; }
   return out;
 }
 
@@ -224,20 +251,21 @@ function fold(R, ix, opts) {
   if (hunt !== null) { R.cur.then = c; return arriveHunt(R, hunt); }
   return arrive(R, c);
 }
-function scale(R, guardian, hunt, foe) {
+function scale(R, guardian, hunt, foe, hard) {
   const pl = progress(R), d = (R.diff || DIFFICULTY.dial), rl = DIFFICULTY.role[guardian ? 'guardian' : hunt != null ? 'intercept' : 'contact'];
   let traits = [];
   if (guardian) traits = (DIFFICULTY.guardianTraits[R.sector] || []).slice();
-  else { let n = 0; DIFFICULTY.traitsAt.forEach(t => { if (pl >= t[0]) n = t[1]; }); const pool = (DIFFICULTY.traitPool[foe] || []).slice(); while (traits.length < n && pool.length) traits.push(pool.splice(Math.floor(rnd(R) * pool.length), 1)[0]); }
+  else { let n = 0; DIFFICULTY.traitsAt.forEach(t => { if (pl >= t[0]) n = t[1]; }); if (hard) n = Math.min(2, n + 1); const pool = (DIFFICULTY.traitPool[foe] || []).slice(); while (traits.length < n && pool.length) traits.push(pool.splice(Math.floor(rnd(R) * pool.length), 1)[0]); }
   const hullMul = traits.reduce((a, t) => a * ((D.TRAITS[t] && D.TRAITS[t].mod.hullMul) || 1), 1);
   const name = traits.length ? traits.map(t => D.TRAITS[t].name).join(' ') + ' ' + D.ENEMIES[foe].name : null;
-  return { hp: (1 + DIFFICULTY.hpPerPassage * pl) * rl.hp * d * hullMul, dmg: (1 + DIFFICULTY.dmgPerPassage * pl) * rl.dmg * d, traits, name };
+  const hd = hard ? DIFFICULTY.hard : (guardian && DIFFICULTY.guardianMul[R.sector]) || { hp: 1, dmg: 1 };
+  return { hp: (1 + DIFFICULTY.hpPerPassage * pl) * rl.hp * d * hullMul * hd.hp, dmg: (1 + DIFFICULTY.dmgPerPassage * pl) * rl.dmg * (R.diffDmg || DIFFICULTY.dmgDial) * hd.dmg, traits, name, hz: (hazard(R) || {}).id, sig: guardian && D.SIGNATURES[R.sector] ? R.sector : null };
 }
-function startFight(R, foe, guardian, hunt) {      /* red alert keeps your routing (step 5); a queued reroute lands at the first round */
+function startFight(R, foe, guardian, hunt, hard) {      /* red alert keeps your routing (step 5); a queued reroute lands at the first round */
   R.fightStreak = (R.fightStreak || 0) + 1;
-  const sc = scale(R, guardian, hunt, foe);
+  const sc = scale(R, guardian, hunt, foe, hard); R.foes = (R.foes || []).concat([foe]).slice(-2);
   R.fight = C.start(R.ship, R.officers, foe, Math.floor(rnd(R) * 4294967295) + 1, R.power, sc);
-  R.fight.meta = { guardian: !!guardian, hunt: hunt === undefined ? null : hunt, hull0: R.ship.hull };
+  R.fight.meta = { guardian: !!guardian, hunt: hunt === undefined ? null : hunt, hull0: R.ship.hull, hard: !!hard };
   if (perk(R, 'calmCrew')) R.fight.flags.calmCrew = 1;
   if (role(R, 'fastReroute', 0) > 0 || stat(R, 'fastReroute', 0) > 0 || perk(R, 'fastReroute')) R.fight.flags.fastRR = 1;   /* one more Overcharge */
   R.stats.fights++; R.phase = 'fight'; emit(R, 'fight.start', { foe, guardian: !!guardian });
@@ -246,7 +274,9 @@ function startFight(R, foe, guardian, hunt) {      /* red alert keeps your routi
 }
 function arriveHunt(R, idx) { R.stats.hunts++; return startFight(R, HUNT_FOE[idx], false, idx); }
 function arrive(R, c) {
-  if (c.type === 'contact') return startFight(R, c.foe, false);
+  R.kinds = (R.kinds || []).concat([c.type]).slice(-2);
+  if (c.type === 'contact' && D.ENEMIES[c.foe].toll) return tollStop(R, c);
+  if (c.type === 'contact') return startFight(R, c.foe, false, undefined, c.hard);
   if (c.type === 'guardian') return startFight(R, c.foe, true);
   emit(R, 'node.arrive', { card: c }); R.fightStreak = 0;
   if (c.type === 'wreck') { R.offers = nodeOptions(R, 'wreck'); R.phase = 'offers'; return { ok: true, phase: 'offers' }; }
@@ -256,6 +286,22 @@ function arrive(R, c) {
   if (c.type === 'anomaly') { R.event = ANOMALIES.find(a => a.id === c.ev); R.phase = 'event'; return { ok: true, phase: 'event' }; }
   if (c.type === 'gate') { R.phase = 'refit'; return { ok: true, phase: 'refit' }; }
   return { ok: false };
+}
+
+/* the Toll Corsair names its price first: salvage, or the ship's logs. Pay and it lets you by; refuse and it is an ordinary fight */
+function tollStop(R, c) {
+  const sal = 6 + 3 * R.sector, dat = 8 + 4 * R.sector; R.flags['toll' + R.sector] = 1;
+  R.event = { id: 'toll', toll: 1, foe: c.foe, hard: c.hard ? 1 : 0, name: 'The toll', text: 'A Toll Corsair sits across the lane with its guns run out. It names a price and waits. Its captain would honestly rather be paid.',
+    choices: [{ label: 'Pay in salvage', cost: { salvage: sal }, reward: {} }, { label: 'Hand over the logs', cost: { data: dat }, reward: {} }, { label: 'Refuse, and fight', cost: {}, reward: {}, fight: 1 }] };
+  R.phase = 'event'; log(R, 'tollAsked', { salvage: sal, data: dat }); return { ok: true, phase: 'event', toll: true };
+}
+function tollChoice(R, ix) {
+  const E = R.event, ch = E.choices[ix]; if (!ch) return { ok: false, why: 'no such choice' };
+  if (ch.fight) { R.event = null; log(R, 'tollRefused', {}); return startFight(R, E.foe, false, undefined, E.hard); }
+  if ((ch.cost.salvage || 0) > R.ship.salvage) return { ok: false, why: 'not enough salvage' };
+  if ((ch.cost.data || 0) > R.data) return { ok: false, why: 'not enough data' };
+  R.ship.salvage -= ch.cost.salvage || 0; R.data -= ch.cost.data || 0; R.stats.dataEarned = Math.max(0, R.stats.dataEarned - (ch.cost.data || 0)); R.stats.tolls = (R.stats.tolls || 0) + 1;
+  log(R, 'tollPaid', { cost: ch.cost }); R.fightStreak = 0; R.event = null; return Object.assign({ ok: true, bad: false, toll: 'paid' }, advance(R));
 }
 
 /* ---- fight resolution ---- */
@@ -276,7 +322,7 @@ function resolveFight(R) {
   if (meta.guardian && R.sector === 5) { endRun(R, 'won', 'KAEL IS BEATEN. THE TRAIL ENDS HERE.'); return { ok: true, result: 'won' }; }
   emit(R, 'fight.win', { guardian: !!meta.guardian, hunt: meta.hunt });
   if (meta.guardian) emit(R, 'guardian.kill', {});
-  R.offers = combatDrop(R, !!meta.guardian, meta.hunt !== null && meta.hunt !== undefined);
+  R.offers = combatDrop(R, !!meta.guardian, meta.hunt !== null && meta.hunt !== undefined, meta.hard);
   if (meta.guardian) {
     const unlock = R.sector === 1 ? 'sec.w3' : R.sector === 2 ? 'sec.w4' : null;
     if (unlock && R.ship.unlocked.indexOf(unlock) < 0) { R.ship.unlocked.push(unlock); log(R, 'unlock', { slot: unlock }); }
@@ -288,7 +334,7 @@ function resolveFight(R) {
 /* ---- loot: a dice roll that gets better with progress ----
    score = d100 + progress bonus (1.5 per passage travelled) + a bump for guardians/hunts.  grade: scrap < common < good < rare < prize */
 const GRADES = ['scrap', 'common', 'good', 'rare', 'prize'], GRADE_AT = [0, 35, 60, 85, 110];
-function progress(R) { return (R.sector - 1) * PASSAGES + Math.min(R.passage, PASSAGES); }
+function progress(R) { let n = 0; for (let i = 1; i < R.sector; i++) n += passages(R, i); return n + Math.min(R.passage, passages(R)); }
 function lootBonus(R) { return Math.round(progress(R) * 1.5); }
 function gradeOf(score) { let g = 0; GRADE_AT.forEach((t, i) => { if (score >= t) g = i; }); return GRADES[g]; }
 function rollGrade(R, adj) { const score = Math.floor(rnd(R) * 100) + 1 + lootBonus(R) + (adj || 0); return gradeOf(score); }
@@ -319,8 +365,8 @@ function dropOf(R, grade, not) {
 }
 function stampOffers(list, prefix) { list.forEach((o, i) => { o.id = prefix + i; }); return list; }
 /* winning a fight: one free drop, applied at once */
-function combatDrop(R, guardian, hunt) {
-  let g = rollGrade(R, guardian ? 25 : hunt ? 10 : 0); if (guardian && GRADES.indexOf(g) < 3) g = 'rare';
+function combatDrop(R, guardian, hunt, hard) {
+  let g = rollGrade(R, guardian ? 25 : hard ? 30 : hunt ? 10 : 0); if (guardian && GRADES.indexOf(g) < 3) g = 'rare';
   const of = dropOf(R, g); of.id = 'f0';
   const ctx = emit(R, 'loot.drop', { drop: of, source: guardian ? 'guardian' : 'fight' }); const d = ctx.drop || of;
   const O = { free: [d], paid: [], taken: true, auto: true, grade: d.grade, source: guardian ? 'guardian' : 'fight' };
@@ -385,7 +431,7 @@ function applyRisk(R, k) {
   if (k.type === 'hull') { const floor = Math.ceil(R.ship.hullMax * 0.1); R.ship.hull = Math.max(Math.min(R.ship.hull, floor), R.ship.hull - k.amount); }
   else if (k.type === 'threat') R.threat = Math.min(100, R.threat + k.amount);
   else if (k.type === 'lumite') R.ship.lumite = Math.max(0, R.ship.lumite - k.amount);
-  else if (k.type === 'part') { const live = Object.keys(R.ship.fitted).filter(x => !R.ship.offline[x]); if (live.length) { k.slot = pick(R, live); R.ship.offline[k.slot] = true; } }
+  else if (k.type === 'part') { const up = Object.keys(R.ship.fitted).filter(x => !R.ship.offline[x]), guns = up.filter(x => /^sec\.w/.test(x)), live = up.filter(x => !(guns.length === 1 && guns[0] === x));   /* never the last weapon */ if (live.length) { k.slot = pick(R, live); R.ship.offline[k.slot] = { frac: 0, t: 0, first: false }; } }
   return k;
 }
 function claim(R, offerId) {
@@ -412,11 +458,12 @@ function leave(R) {            // leave an offers / event / trace screen and mov
 function advance(R) {
   if (R.over) return { ok: false };
   R.cur = null; R.offers = null; R.event = null;
-  if (R.passage >= (R.sector === 5 ? GUARDIAN : PASSAGES)) return { ok: true, phase: R.phase };
+  if (R.passage >= passages(R)) return { ok: true, phase: R.phase };
   nextCards(R); return { ok: true, phase: 'choose' };
 }
 function eventChoice(R, ix) {
   if (R.phase !== 'event' || !R.event) return { ok: false, why: 'no event' };
+  if (R.event.toll) return tollChoice(R, ix);
   const ch = R.event.choices[ix]; if (!ch) return { ok: false, why: 'no such choice' };
   const cost = ch.cost || {};
   if ((cost.lumite || 0) > R.ship.lumite) return { ok: false, why: 'not enough lumite' };
@@ -518,8 +565,8 @@ function passTime(R, minutes, idle) {
 }
 /* ---- intercepts (core loop step 5): a crossed threat mark sends the Rearguard. It shows as a fast blip aft,
    and reaches you on your next scan or fold. That action waits until the fight is over and is then offered again. ---- */
-/* the Rearguard sends what this sector's pickets and hunters fly; the third intercept sends the heaviest of them (step 7b) */
-function interceptFoe(R, idx) { const pool = CONTACTS[R.sector] || ['picket']; const byHull = pool.slice().sort((a, b) => D.ENEMIES[a].hull - D.ENEMIES[b].hull); return byHull[Math.min(byHull.length - 1, idx)]; }
+/* the Rearguard sends Kael's own ships, and the third intercept sends the heaviest of them (step 7b) */
+function interceptFoe(R, idx) { const L = REARGUARD[R.sector] || REARGUARD[1]; return L[Math.max(0, Math.min(L.length - 1, idx))]; }
 function checkMarks(R) {
   if (R.over || R.intercept) return null;
   let idx = -1; MARKS.forEach((m, i) => { if (i >= R.marks && R.threat >= m) idx = i; });
@@ -573,7 +620,7 @@ function placeCards(R, cards) {
     placed.push(p);
     c.p = p.map(x => Math.round(x * 100) / 100); c.d = Math.round(Math.hypot(p[0], p[1], p[2]) * 100) / 100;
     c.fuel = Math.round(c.fuel * Math.max(0.5, Math.min(1.8, c.d / 5)) * 100) / 100;   /* lumite follows distance */
-    const auto = c.type === 'gate' || c.type === 'guardian';   /* Navigation fixes the gate (and its guardian) at passages 6 and 7 */
+    const auto = c.type === 'gate' || c.type === 'guardian';   /* Navigation fixes the gate (and its guardian) for the last passages of a sector */
     c.found = auto; c.id = auto;
   });
 }
@@ -616,17 +663,19 @@ function scan(R, opts) {
   if (hits.some(h => h.ix === R.hintIx)) R.hintIx = null;
   R.lastScan = dir;
   if (R.emptyScans >= (perk(R, 'quickHint') ? 1 : 2)) { const left = R.cards.map((c, i) => ({ c, i })).filter(o => o.c.p && !o.c.found).sort((a, b) => a.c.d - b.c.d)[0]; if (left) { hint = unit(left.c.p); R.hintIx = left.i; if (left.c.d > scanReach(R, 'sweep')) hint.focus = true; } }
-  const gateReading = mode === 'focus' && R.gateDir && R.passage < 6 && angDeg(dir, R.gateDir) <= SCAN_HALF.focus;
+  const gateReading = mode === 'focus' && R.gateDir && R.passage < guardianAt(R) && angDeg(dir, R.gateDir) <= SCAN_HALF.focus;
   R.stats.scans = (R.stats.scans || 0) + 1;
   log(R, 'scan', { mode, found: hits.length });
   emit(R, 'scan.done', { hits, mode });
   return { ok: true, mode, hits, empty: !hits.length, hint, gateReading, turnDeg: pv.turnDeg, turnMin: pv.turnMin, scanMin: pv.scanMin, reach: pv.reach };
 }
 function foldFuelMult(factor) { if (!(factor > 0)) return 1; return Math.max(0.25, Math.min(2.5, Math.pow(factor / 5, 1.5))); }
+/* ship minutes a fold takes: distance over fold speed (the UI's transit runs on the same curve, so real seconds are about minutes / 0.41) */
+function foldMinutes(R, d, factor) { return 410.9 * d / (Math.pow(Math.max(1, factor || 5), 10 / 3) * role(R, 'foldSpeed', 1)); }
 function save(R) { return JSON.stringify(R); }
-function restore(s) { const R = JSON.parse(s); if (R.v !== VERSION) throw new Error('old save'); if (!(R.shipMin >= 0)) R.shipMin = (R.secs || 0) / 4; if (R.pendPower === undefined) R.pendPower = null; if (R.phase === 'choose' && R.cards && R.cards.some(c => !c.p)) { placeCards(R, R.cards); R.cards.forEach(c => { c.found = true; c.id = true; }); } return R; }
+function restore(s) { const R = JSON.parse(s); if (R.v !== VERSION) throw new Error('old save'); if (!(R.shipMin >= 0)) R.shipMin = (R.secs || 0) / 4; if (R.pendPower === undefined) R.pendPower = null; if (R.fight) { R.ship = R.fight.ship; R.officers = R.fight.officers; R.power = R.fight.power; }   /* one ship again, not two copies */ if (R.phase === 'choose' && R.cards && R.cards.some(c => !c.p)) { placeCards(R, R.cards); R.cards.forEach(c => { c.found = true; c.id = true; }); } return R; }
 
-const api = { canLandNow, landNow, ROLE, OPERK, role, partRoles, roleLines, perk, meetIntercept, checkMarks, scan, scanPreview, scanReach, scanMinutes, SCAN_HALF, passTime, applyPending, foldFuelMult, THREAT_PER_HOUR, SECTOR_THREAT, IDLE_THREAT, DEFENCE, combatDrop, on, emit, HOOKS, GRADES, lootBonus, rollGrade, dropOf, nodeOptions, shopStock, reroll, rerollCost, VERSION, SECTORS, PASSAGES, GUARDIAN, GATE, TRACE, MARKS, HUNT_FOE, GUARDIANS, CONTACTS, ANOMALIES, newRun, cardIntel, fold, resolveFight, claim, leave, eventChoice, fitFromHold, sellFromHold, repairPart, refit, leaveGate, setPower, save, restore, stat, endRun, repairCost, foldCost };
+const api = { PLANS, planOf, passages, beatAt, guardianAt, gateAt, traceAt, shopAt, hazard, foldMinutes, interceptFoe, REARGUARD, DIFFICULTY, canLandNow, landNow, ROLE, OPERK, role, partRoles, roleLines, perk, meetIntercept, checkMarks, scan, scanPreview, scanReach, scanMinutes, SCAN_HALF, passTime, applyPending, foldFuelMult, THREAT_PER_HOUR, SECTOR_THREAT, IDLE_THREAT, DEFENCE, combatDrop, on, emit, HOOKS, GRADES, lootBonus, rollGrade, dropOf, nodeOptions, shopStock, reroll, rerollCost, VERSION, SECTORS, PASSAGES, GUARDIAN, GATE, TRACE, MARKS, HUNT_FOE, GUARDIANS, CONTACTS, ANOMALIES, newRun, cardIntel, fold, resolveFight, claim, leave, eventChoice, fitFromHold, sellFromHold, repairPart, refit, leaveGate, setPower, save, restore, stat, endRun, repairCost, foldCost };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RunMap = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
