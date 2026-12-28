@@ -4,12 +4,22 @@ A small bot plays real fights through the real buttons, so the end screens show 
 
     python3 build.py && python3 tests/shell.py [quick]      screenshots land in tests/shots/shell_*.png
 """
-import os, sys
+import functools, http.server, os, re, sys, threading
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-URL = "file://" + os.path.join(ROOT, "dist", "index.html")
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+# served over http: file:// pages can lose their storage on a reload
+SERVER = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=os.path.join(ROOT, "dist")))
+threading.Thread(target=SERVER.serve_forever, daemon=True).start()
+URL = "http://127.0.0.1:%d/index.html" % SERVER.server_port
 SHOTS = os.path.join(ROOT, "tests", "shots")
-SIZES = [(1280, 800), (1366, 768), (1600, 900), (1920, 1080)]
+SIZES = [(1280, 800), (1500, 900), (1623, 781), (1920, 1080)]
 QUICK = "quick" in sys.argv
 BOT = """(o)=>{ // travels until the Run ends. o.win: a very sturdy ship. o.stop: end the Run in this sector
   const R=__R2.R,M=RunMap,C=RunCore;let n=0;
@@ -19,7 +29,7 @@ BOT = """(o)=>{ // travels until the Run ends. o.win: a very sturdy ship. o.stop
       R.ship.lumite=10;let i=R.cards.findIndex(c=>c.type==='gate'||c.type==='guardian');if(i<0)i=n%R.cards.length;R.cards[i].found=R.cards[i].id=true;const f=M.fold(R,i);if(f&&f.ok===false&&!f.intercept)return 'stuck '+f.why; }
     else if(R.phase==='fight'){
       const f=R.fight;if(o.win)f.ship.hull=f.ship.hullMax; let g=0;
-      __R2.render();while(!f.over&&g++<300){const v=C.view(f),w=v.weapons.filter(x=>x.ready);f.ship.torpedoes=Math.max(f.ship.torpedoes,3);if(o.win)f.ship.hull=Math.max(f.ship.hull,120);C.act(f,w.length?{type:'fire',slot:w[g%w.length].slot}:{type:'brace',arc:'fore'});}
+      __R2.render();while(!f.over&&g++<300){const v=C.view(f),w=v.weapons.filter(x=>x.ready);if(o.win)f.ship.hull=Math.max(f.ship.hull,120);C.act(f,w.length?{type:'fire',slot:w[g%w.length].slot}:{type:'brace',arc:'fore'});}
       __R2.busy=false;__R2.render();if(!click(/CLAIM THE FIELD|^CONTINUE$/))return 'no button';
     }
     else if(R.phase==='offers'){const F=(R.offers.free||[]).find(x=>!x.risk);if(F&&!R.offers.auto&&!R.offers.taken)M.claim(R,F.id);M.leave(R);}
@@ -54,6 +64,34 @@ def main():
 
         run = "window.__NOLAUNCH__=1;window.__MODE__='run';window.__FRESH__=1;window.__RUNOPT__={seed:'%s'};"
         au = lambda pg: pg.evaluate("()=>__R2.t.audio.state()")
+
+        # saves from other builds: an old Campaign save and an old Run must not break anything, and the Campaign one must not change
+        camp = '{"v":2,"mode":"campaign","ts":5,"visited":{"tau":1},"evid":{},"ending":null}'
+        ctx = b.new_context(viewport={"width": 1280, "height": 800})
+        pg = page((1280, 800), ctx=ctx)
+        pg.evaluate("c=>{localStorage.setItem('lcars-slot-campaign',c);localStorage.setItem('lcars-save',c);localStorage.setItem('lcars-slot-run',JSON.stringify({v:3,mode:'run',ts:9,run2:{v:2,seed:'OLD',sector:2,stats:{},ship:{}}}));"
+                    "localStorage.setItem('lcars-profile',JSON.stringify({v:1,runs:4,wins:1,best:500,crew:{cm:7},endings:{a:1}}));sessionStorage.setItem('pf-lc-back','1');}", camp)
+        pg.reload(); pg.wait_for_timeout(900)
+        txt = pg.evaluate("()=>document.querySelector('#launch').innerText")
+        check("older Pathfinder" in txt and "CONTINUE" not in txt, "a Run from an older version is refused in plain words"); shot(pg, "old_save")
+        check(not re.search("campaign|endless|wreckers story", txt, re.I), "the launch screen never mentions the Campaign")
+        for name in ["CHOOSE A SHIP|FLY A SEED", "THE CREW", "SERVICE RECORD", "LIBRARY", "HOW TO PLAY", "SETTINGS"]:
+            pg.evaluate("r=>[...document.querySelectorAll('.lx-menu button')].find(b=>new RegExp(r).test(b.textContent)).click()", name); pg.wait_for_timeout(350)
+            shot(pg, "launch_" + name.split("|")[0].lower().replace(" ", "_"))
+            t = pg.evaluate("()=>document.querySelector('.lx-page').innerText")
+            check(len(t) > 40 and not re.search(r"campaign|\bNaN\b|undefined|\bMk [I1]|object Object", t, re.I), "launch page opens clean: " + name)
+        n = pg.evaluate("()=>(RunData.SHIPS||[]).length")
+        if n > 1:
+            pg.evaluate("()=>[...document.querySelectorAll('.lx-menu button')].find(b=>/CHOOSE A SHIP/.test(b.textContent)).click()"); pg.wait_for_timeout(200)
+            pick = pg.evaluate("()=>{const b=[...document.querySelectorAll('.lx-sc')];b[1].click();return b[1].dataset.ship}"); pg.wait_for_timeout(200)
+            pg.evaluate("()=>document.querySelector('.lx-go').click()"); pg.wait_for_timeout(1500)
+            check(pg.evaluate("()=>__R2.R.shipId") == pick, "the Run starts in the ship that was picked: %s" % pick)
+            check(pg.evaluate("()=>localStorage.getItem('pf-ship')") == pick, "and the choice is remembered")
+        else:
+            pg.evaluate("()=>document.querySelector('.lx-b.go').click()"); pg.wait_for_timeout(1500)
+        check(pg.evaluate("()=>localStorage.getItem('lcars-slot-campaign')") == camp and pg.evaluate("()=>localStorage.getItem('lcars-save')") == camp, "the Campaign save is byte for byte as it was")
+        check(pg.evaluate("()=>JSON.parse(localStorage.getItem('lcars-profile')).crew.cm") == 7, "commendations survive")
+        ctx.close()
 
         # launch: title to a Run by keyboard alone, first time ever
         pg = page((1280, 800))
@@ -129,17 +167,22 @@ def main():
             check(au(pg)["cur"] == want, "sector piece: " + want)
         check("rear" in heard("R.threat=26;M.checkMarks(R);", 1200), "intercept warning sounds")
         check(au(pg)["lay"]["tens"] == 1, "tension is up with the Rearguard inbound")
-        check("fix" in heard("R.ship.offline={'sci.array':{t:1}};", 300) + heard("R.ship.offline={};"), "a repair sounds")
-        check("fit" in heard("R.ship.fitted['sec.w1'].tier=2;"), "a fitted part sounds")
+        check("fix" in heard("R.ship.offline={sensors:{t:1}};", 300) + heard("R.ship.offline={};"), "a repair sounds")
+        check("fit" in heard("R.ship.fitted.w1.part='w.arc';"), "a fitted part sounds")
+        heard("R.ship.fitted.shields.part='sh.storm';", 1300)
+        check(pg.evaluate("()=>(__R2.R.vox||[]).some(v=>v.k==='off'&&/Storm/i.test(v.t))"), "somebody mentions a new link")
         check("rank" in heard("R.officers.science.level++;"), "a promotion sounds")
         heard("R.intercept=null;const c=R.cards.find(c=>c.type!=='contact')||R.cards[0];c.type='shop';c.found=c.id=true;M.fold(R,R.cards.indexOf(c),{noIntercept:true});R.ship.salvage=90;__R2.render();", 6500)
         check(au(pg)["cur"] == "port", "trader piece: %s" % au(pg)["cur"])
         check("buy" in heard("const o=R.offers.paid.find(o=>!o.sold);M.claim(R,o.id);"), "buying sounds")
-        for part, snd in [("w.lance", "wLance"), ("w.pulse", "wPulse"), ("w.heavy", "wHeavy"), ("w.torp", "wTorp"), ("w.spread", "wSpread"), ("w.guided", "wGuided")]:
-            h = heard("R.phase='choose';R.fight=null;R.offers=null;R.ship.hull=200;R.ship.fitted['sec.w1'].part='%s';R.ship.torpedoes=9;R.cur={type:'contact'};const e=C.start(R.ship,R.officers,'raider',5,R.power,{});R.fight=e;R.phase='fight';__R2.sel={type:'fire',slot:'sec.w1'};__R2.busy=false;__R2.render();" % part, 150)
-            pg.evaluate("()=>{window.__FASTFEED__=0;__N.length=0;__R2.sel={type:'fire',slot:'sec.w1'};}"); pg.keyboard.press(" "); pg.wait_for_timeout(5200)
+        for part, snd in [("w.lance", "wLance"), ("w.heavy", "wHeavy"), ("w.torp", "wTorp"), ("w.arc", "wArc"), ("w.scorch", "wScorch"), ("w.needle", "wNeedle"), ("w.ion", "wIon"), ("w.burn", "wBurn"), ("w.seek", "wSeek"), ("w.flak", "wFlak")]:
+            heard("R.phase='choose';R.fight=null;R.offers=null;R.ship.hull=200;R.ship.offline={};R.ship.fitted.w1={part:'%s',xp:0,up:null};R.cur={type:'contact'};const e=C.start(R.ship,R.officers,'raider',5,R.power,{});e.enemy.hull=e.enemy.hullMax=900;R.fight=e;R.phase='fight';__R2.sel={type:'fire',slot:'w1'};__R2.busy=false;__R2.render();" % part, 150)
+            pg.evaluate("()=>{window.__FASTFEED__=0;__N.length=0;__R2.sel={type:'fire',slot:'w1'};}"); pg.keyboard.press(" "); pg.wait_for_timeout(4200)
             h = pg.evaluate("()=>[...new Set(__N)]")
             check(snd in h, "%s fires with its own sound; the round had %s" % (part, h))
+            pg.evaluate("()=>{__R2.busy=false;}")
+        h = heard("const W=R.fight.weapons.w2;if(W.tubes){W.tubes.n=0;}__R2.render();", 400) + heard("const W=R.fight.weapons.w2;if(W.tubes){W.tubes.n=1;}__R2.render();", 400)
+        check("tubeReady" in h, "a reloaded tube thumps: %s" % h)
         heard("R.fight.enemyId='kael';", 4000)
         check(au(pg)["cur"] == "kael", "Kael's piece")
         heard("R.fight.enemy.phase=3;", 600); check(au(pg)["lay"]["ph3"] == 1, "Kael's music follows his phases")
@@ -164,8 +207,8 @@ def main():
                 pg.wait_for_timeout(1900)
                 over = pg.evaluate("()=>[__R2.R.over,__R2.R.sector,__R2.R.stats.won,(__R2.R.lostCrew||[]).length,__R2.R.log.length]")
                 check(over[0] == ("won" if name == "win" else "lost") and pg.locator("#endrun").count() == 1, "%s at %s: %s, bot said %s" % (name, vp, over, r))
-                fit = pg.evaluate("()=>{const o=document.querySelector('.er-in'),b=o.querySelector('.er-btn').getBoundingClientRect();return [o.scrollHeight-o.clientHeight,Math.round(innerHeight-b.bottom),[...o.querySelectorAll('.er-cols .pb')].map(p=>p.scrollHeight-p.clientHeight)]}")
-                check(fit[0] <= 0 and fit[1] >= 0, "   fits: overflow, room under the buttons, panel scroll = %s" % fit)
+                fit = pg.evaluate("()=>{const o=document.querySelector('.er-in');if(!o)return [99,-99,[]];const b=o.querySelector('.er-btn').getBoundingClientRect();return [o.scrollHeight-o.clientHeight,Math.round(innerHeight-b.bottom),[...o.querySelectorAll('.er-cols .pb,.er-how')].map(p=>p.scrollHeight-p.clientHeight)]}")
+                check(fit[0] <= 1 and fit[1] >= 0 and max(fit[2] or [0]) <= 3, "   fits with nothing to scroll: overflow, room under the buttons, panel scroll = %s" % fit)
                 shot(pg, name)
                 if vp == SIZES[0] and name == "loss":
                     check(au(pg)["want"] == "loss", "the loss piece plays")

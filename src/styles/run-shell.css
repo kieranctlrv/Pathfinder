@@ -196,3 +196,6 @@ body.skin-pixel #side{padding-top:12px}
 #view.ml .cap-e p{font-size:calc(21px*var(--ts,1));line-height:1.2;max-width:84ch}#view.ml .cap-e h5{font-family:var(--fonth);font-size:calc(13px*var(--ts,1))}
 #view .kv{font-size:calc(18px*var(--ts,1))}
 body.skin-pixel .lg-f .mini,body.skin-pixel .ph .mini{font-size:calc(12px*var(--ts,1))}
+body{font-variant-ligatures:none}
+body.skin-pixel .post .post-pk li{opacity:.85}
+@media (max-width:1400px){#home .dc-hint{display:none}#home .dc span{white-space:pre-line!important}.p-res .gauges .gp{font-size:calc(14px*var(--ts,1));letter-spacing:-.04em}}

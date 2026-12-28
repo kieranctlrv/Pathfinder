@@ -232,7 +232,7 @@ function r2Skin(){
   [['DODGE','r-out'],['SPEED','r-eps'],['LUMITE','r-deu'],['LINKS','r-am']].forEach((x,i)=>{if(li[i])li[i].innerHTML='<i></i>'+x[0]+' <b id="'+x[1]+'"></b>';});
   const gl=$$('.gauges .gl');if(gl[4])gl[4].textContent='HULL';if(gl[5])gl[5].textContent='LUM';
   $$('#presets .btn').forEach(b=>{b.textContent=R2_PRE[b.dataset.pre]||b.textContent;b.style.setProperty('--bc','var(--'+R2_PCOL[b.textContent]+')');});
-  const wl=$$('.wp-r span');if(wl[0])wl[0].textContent='ETA';if(wl[1])wl[1].textContent='COST';if(wl[2])wl[2].textContent='LUMITE FOR';
+  const wl=$$('.wp-r span');if(wl[0])wl[0].textContent='ETA';if(wl[1])wl[1].textContent='COST';if(wl[2])wl[2].textContent='RANGE';
   const wt=$('.p-warp .ph h3');if(wt)wt.textContent='FOLD FIELD';
   const ttl=$('.ttl p');if(ttl)ttl.innerHTML='CNS PATHFINDER CN-4417, SEED <span id="sd"></span>';
   if(typeof ydHomePower==='function')ydHomePower();   /* the four power gauges become sliding blocks (ui-yard.js) */

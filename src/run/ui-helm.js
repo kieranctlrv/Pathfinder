@@ -12,8 +12,8 @@ function r2Post(host,d,line){
   host.innerHTML='<div class="post-who"><b></b><span></span></div><p class="post-say"></p><ul class="post-pk"></ul>';
   host.querySelector('b').textContent=RD.DEPT[d];
   host.querySelector('span').textContent=up?R2_RSHORT[lv]+' '+(of?of.nm.toUpperCase():'')+(o.vet?' ★':''):'UNMANNED';
-  host.querySelector('.post-say').textContent=up?(line||''):'NO ONE HOLDS THIS POST. ITS PERKS ARE OFF.';
-  const ul=host.querySelector('ul');pk.forEach(p=>{const li=el('li',p.on?'on':'');li.textContent=p.t;ul.appendChild(li);});
+  host.querySelector('.post-say').textContent=up?(line||''):'Nobody holds this post. What they knew is off until somebody does.';
+  const ul=host.querySelector('ul');pk.forEach(p=>{const li=el('li',p.on?'on':'');li.textContent=p.on?capUp(p.t.toLowerCase()).replace(/\bly\b/g,'LY'):capRank(p.l)+': '+p.t.toLowerCase().replace(/\bly\b/g,'LY');ul.appendChild(li);});
 }
 
 /* ---- geometry: how far a jump moves you along the line to the gate ---- */
