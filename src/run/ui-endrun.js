@@ -12,14 +12,15 @@ function erNote(R,f){
     else if(e.t==='hitTaken'){if(e.hull>=x.hull){x.arc=e.arc;x.atk=atk;x.src=e.src;x.bare=!e.screen;}x.hull+=e.hull||0;}
     else if(e.t==='offline')x.parts.push((RC.slotById(e.slot)||{}).name||e.slot);
     else if(e.t==='hit'&&(e.hull||0)>0){if((e.hull||0)>=(x.best||0)){x.best=e.hull;x.slot=(r2Part((f.ship.fitted[e.slot]||{}).part)||{}).name||null;}x.dealt+=e.hull;}});
-  R.endNote={foe:(f.enemy&&f.enemy.name)||((RD.ENEMIES[f.enemyId]||{}).name)||'the enemy',id:f.enemyId,turns:f.turn,result:f.over,sector:R.sector,passage:R.passage,guardian:!!(f.meta&&f.meta.guardian),hunt:f.meta&&f.meta.hunt!=null&&f.meta.hunt>=0?f.meta.hunt:null,rows:Object.keys(T).map(k=>T[k]).filter(x=>x.hull||x.dealt)};
+  R.endNote={foe:(f.enemy&&f.enemy.name)||((RD.ENEMIES[f.enemyId]||{}).name)||'the enemy',id:f.enemyId,turns:f.turn,result:f.over,sector:R.sector,passage:R.passage,guardian:!!(f.meta&&f.meta.guardian),hunt:f.meta&&f.meta.hunt!=null&&f.meta.hunt>=0?f.meta.hunt:null,rows:Object.keys(T).map(k=>{const x=T[k];if(x.dealt||f.log.some(e=>e.turn===x.t&&e.t==='burn')){const d=cfDealt(f,f.log.filter(e=>(e.turn||1)===x.t));x.dealt=d.hull;x.say=cfDealtSay(d);}return x;})   /* every weapon with its own shots (ui-cfkit.js) */
+    .filter(x=>x.hull||x.dealt)};
 }
 const ER_SIDE={fore:'bow',aft:'stern',port:'port side',stbd:'starboard side'};
 function erTurns(R){
   const N=R.endNote;if(!N||!N.rows||!N.rows.length)return [];const won=R.over==='won',k=won?'dealt':'hull';
   const top=N.rows.filter(x=>x[k]>0).sort((a,b)=>b[k]-a[k]).slice(0,3).sort((a,b)=>a.t-b.t);
   return top.map(x=>{
-    if(won)return ['TURN '+x.t,(x.slot?'The '+x.slot+' got through':'We got through')+' for '+Math.round(x.dealt)+' hull.'+(x.t===N.turns?' That was the last of it.':'')];
+    if(won)return ['TURN '+x.t,(x.say||'We got through for '+Math.round(x.dealt)+' hull.')+(x.t===N.turns?' That was the last of it.':'')];
     const how=x.src==='turret'?'Gate turret fire':x.atk?(/broadside/.test(x.atk)?'A broadside':/lance/.test(x.atk)?'A lance':(/^[aeiou]/.test(x.atk)?'An ':'A ')+String(x.atk).replace(/_/g,' ')):'A hit';
     return ['TURN '+x.t,how+' into the '+(ER_SIDE[x.arc]||'hull')+', '+Math.round(x.hull)+' hull.'+(x.bare?' That screen was already down.':'')+(x.parts.length?' It took the '+x.parts[0]+' with it.':'')];
   });

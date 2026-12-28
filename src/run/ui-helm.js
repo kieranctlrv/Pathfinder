@@ -51,7 +51,7 @@ function r2HelmView(root){
       '<div id="hl-dest"></div></div></section>';
   $$('[data-hm]',root).forEach(b=>b.addEventListener('click',()=>{S.helmMode=b.dataset.hm;SND.tap();upd();}));
   $('#hl-sl',root).addEventListener('input',e=>{const v=setWarp(+e.target.value);e.target.value=v;upd();});
-  $('#hl-go',root).addEventListener('click',()=>{const ix=hlSel();if(ix<0)return;goTo('c'+ix,true);r2Render();upd();});
+  $('#hl-go',root).addEventListener('click',()=>{const ix=hlSel();if(ix<0)return;goTo('c'+ix,true);r2Render();if(curView==='helm')upd();});   /* an intercept may have opened Tactical */
   $('#hl-stop',root).addEventListener('click',()=>{disengage();r2Render();upd();});
   const upd=()=>{
     const R=R2.R;if(!R)return;
