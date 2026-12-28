@@ -11,6 +11,10 @@ const thTab=n=>$('.tab[data-go="'+n+'"]');
 const thMap=R=>R.phase==='choose'&&curView==='home'&&!S.engaged&&!SP.anim;
 const thFight=R=>R.phase==='fight'&&R.fight&&!R.fight.over&&!R2.busy&&curView==='tactical';
 const thCards=R=>R.cards.filter(c=>c.found);
+const thYard=R=>R.phase==='choose'&&curView==='engineering'&&!S.engaged&&!!window.RunParts;
+const thFitKey=R=>Object.keys(R.ship.fitted).map(k=>(R.ship.fitted[k]||{}).part).join();
+const thReady=R=>Object.keys(R.ship.fitted).find(k=>{const f=R.ship.fitted[k];return f&&f.up==null&&f.xp>=1&&!R.ship.offline[k]&&RunParts.byId[f.part];});
+const thTubes=f=>Object.keys(f.weapons||{}).some(k=>{const T=f.weapons[k].tubes;return T&&T.n<T.max;});
 const TIPS=[
   /* finding somewhere to go */
   {id:'scan',who:'science',t:'We can only fold to what we can see. Run a scan, captain, and whatever is out there goes on the map.',
@@ -33,12 +37,18 @@ const TIPS=[
   {id:'lumite',who:'engineering',t:'Lumite is getting low. A gentler fold factor stretches it, and traders, wrecks and the gate all carry more.',
     at:()=>$('.tb-r[data-k="lum"]'),when:R=>R.phase==='choose'&&!S.engaged&&R.ship.lumite<4},
   /* the ship */
-  {id:'power',who:'engineering',t:'I can move power about for free while nobody is shooting. Sensors see further, propulsion folds faster, shields and weapons are for company.',
-    at:()=>curView==='home'?$('#presets'):thTab('engineering'),when:R=>thMap(R)&&(R.stats.folds||0)>=1&&!R.intercept,done:R=>TCH.mark.power!=null&&TCH.mark.power!==JSON.stringify(R.power)},
-  {id:'hold',who:'operations',t:'There is a part sitting in the hold, and it does nothing in a crate. Open Cargo to fit it.',
-    at:()=>thTab('cargo'),when:R=>R.phase==='choose'&&!S.engaged&&curView!=='cargo'&&R.ship.hold.length>0,done:()=>curView==='cargo'},
-  {id:'offline',who:'engineering',t:'Something broke in that fight and it stays broken until we fix it. Structure, in Engineering. It costs a little salvage.',
-    at:()=>thTab('engineering'),when:R=>R.phase==='choose'&&!S.engaged&&Object.keys(R.ship.offline).length>0,done:R=>!Object.keys(R.ship.offline).length},
+  {id:'power',who:'engineering',t:'Slide the power about as much as you like while nobody is shooting. Sensors see further, propulsion folds faster, and the other two are for company.',
+    at:()=>curView==='home'?($('#gauges')||$('#presets')):thTab('engineering'),when:R=>thMap(R)&&(R.stats.folds||0)>=1&&!R.intercept,done:R=>TCH.mark.power!=null&&TCH.mark.power!==JSON.stringify(R.power)},
+  {id:'fit',who:'operations',t:'There is a spare in the hold, and it does nothing in a crate. Engineering can put it on the ship.',
+    at:()=>thTab('engineering'),when:R=>R.phase==='choose'&&!S.engaged&&curView!=='engineering'&&R.ship.hold.length>0,done:()=>curView==='engineering'},
+  {id:'yard',side:'up',who:'engineering',t:'Pick a spare and the slots it fits light up green. Or drag it straight onto the ship. Whatever comes out goes in the hold, so nothing is lost by trying.',
+    at:()=>$('#yd-hold'),when:R=>thYard(R)&&R.ship.hold.length>0,done:R=>TCH.mark.fit!==thFitKey(R)},
+  {id:'teams',side:'left',who:'engineering',t:'Parts come in teams. Two from one team link up and do something extra, and three do it properly. This is where to keep count.',
+    at:()=>$('#yd-links'),when:R=>thYard(R)&&Object.keys(RunParts.teams(R.ship.fitted,{})).length>0||thYard(R)&&R.ship.hold.some(h=>(RunParts.byId[h.part]||{}).team)},
+  {id:'ready',who:'engineering',t:'That part has learned something on the job. Pick one of its two upgrades whenever you like. It keeps the one you choose.',
+    at:()=>$('#view .yd-t.rdy')||(curView!=='engineering'?thTab('engineering'):$('#yd-al')),when:R=>R.phase==='choose'&&!S.engaged&&!!thReady(R),done:R=>!thReady(R)},
+  {id:'broken',who:'engineering',t:'Something got knocked out, and any link it was part of went with it. I can mend it in Engineering for a little salvage.',
+    at:()=>curView==='engineering'?$('#yd-al'):thTab('engineering'),when:R=>R.phase==='choose'&&!S.engaged&&Object.keys(R.ship.offline).length>0,done:R=>!Object.keys(R.ship.offline).length},
   {id:'rank',who:'medical',t:'Somebody earned a promotion. A higher rank brings a new knack for the station, and the parts in their care learn faster.',
     at:()=>curView==='home'?$('.p-crew'):null,when:R=>R.phase==='choose'&&!S.engaged&&(R.stats.promos||0)>0},
   /* a first fight, a turn at a time */
@@ -48,8 +58,14 @@ const TIPS=[
     at:()=>thBtn('#view .r2-tr .btn',/SCAN/),when:R=>thFight(R)&&R.fight.turn>=2&&!RC.view(R.fight).enemy.intent&&!!(TL.sc&&TL.sc.tell&&TL.sc.tell.hit),done:R=>R.fight&&!!RC.view(R.fight).enemy.intent},
   {id:'fbrace',side:'down',who:'engineering',t:'Now we know where that shot is going. Brace that side and we shrug off a good part of it.',
     at:()=>thBtn('#view .r2-tr .btn',/BRACE/),when:R=>{if(!thFight(R))return false;const i=RC.view(R.fight).enemy.intent;return !!(i&&i.arc);},done:()=>!!(R2.sel&&R2.sel.type==='brace')},
-  {id:'fscreen',who:'security',t:'Their screen comes down fastest to lances. Once it is gone, torpedoes are what gets through armour.',
+  {id:'screens',who:'security',t:'Lances take their screen down. Torpedoes want bare hull, so it often pays to keep one back until the screen is gone.',
     at:()=>$('#view .tl-es'),when:R=>{if(!thFight(R)||R.fight.turn<2)return false;const e=RC.view(R.fight).enemy;return e.screenPips>0||e.armour>0;}},
+  {id:'tubes',who:'security',t:'That tube reloads by itself in a few turns, and every fight starts with them full. There is nothing to save them for but a better moment.',
+    at:()=>$('#view .r2-wl'),when:R=>thFight(R)&&thTubes(R.fight)},
+  {id:'fire',side:'down',who:'security',t:'Fire hurts them at the end of every turn, screen or no screen. The next few turns can be about staying in one piece.',
+    at:()=>$('#view .tl-es'),when:R=>thFight(R)&&!!(R.fight.enemy.burn&&R.fight.enemy.burn.turns>0)},
+  {id:'knock',side:'down',who:'engineering',t:'They knocked a part out. A turn on repairs brings it back now, or it can wait for salvage after the fight.',
+    at:()=>thBtn('#view .r2-tr .btn',/REPAIR/)||$('#view .r2-tr'),when:R=>thFight(R)&&Object.keys(R.fight.ship.offline||{}).length>0},
   {id:'frange',who:'operations',t:'Distance matters. Lances like it long, torpedoes like it close, and I can move us either way.',
     at:()=>$('#view .r2-rg'),when:R=>thFight(R)&&R.fight.turn>=3},
   {id:'forder',who:null,t:'Officer orders are free, once each per fight. They do not use your turn, and nobody gets a prize for saving them.',
@@ -57,11 +73,11 @@ const TIPS=[
   /* places */
   {id:'shop',who:'operations',t:'Traders take salvage. The clock stops while we are docked, so read everything twice if you like.',
     at:()=>$('#enc .choices'),when:R=>R.phase==='offers'&&!$('#enc').hidden&&!!R.offers&&!!(R.offers.shop||R.offers.trader),done:R=>R.phase!=='offers'},
-  {id:'loot',who:'operations',t:'One thing comes with us and the rest stays. The safe ones are safe. The others tend to be better, and they cost what they say.',
+  {id:'loot',who:'operations',t:'One thing comes with us and the rest stays. Look for a part on a team you already fly. The risky ones tend to be better, and they cost what they say.',
     at:()=>$('#enc .choices'),when:R=>R.phase==='offers'&&!$('#enc').hidden&&!!R.offers&&!R.offers.auto&&!R.offers.shop&&!R.offers.trader&&!R.offers.taken,done:R=>R.phase!=='offers'||!R.offers||!!R.offers.taken},
   {id:'event',who:null,t:'Ship time is stopped. Each answer shows what it costs, what it pays and what could go wrong. Take as long as you want.',
     at:()=>$('#enc .choices'),when:R=>R.phase==='event'&&!$('#enc').hidden,done:R=>R.phase!=='event'},
-  {id:'gate',who:'engineering',t:'A proper dock at last. Hull first, then supplies, then raise a part to a better mark. Past the gate the threat starts low again.',
+  {id:'dock',who:'engineering',t:'A proper dock at last. Hull first, then lumite, then have them teach a part a thing or two. Past the gate the threat starts low again.',
     at:()=>$('#enc .choices'),when:R=>R.phase==='refit'&&!$('#enc').hidden,done:R=>R.phase!=='refit'},
   {id:'hail',side:'right',who:null,t:'Someone is calling. Answering is free, and you can let it ring if you would rather.',
     at:()=>{const b=$$('.hail-ask').find(x=>x.offsetParent);return b||$('.hail-card.live .mini');},when:R=>!!(R.hails&&R.hails.length&&hailLive(R.hails[R.hails.length-1]))&&!HP.h&&R.phase!=='fight',done:()=>!!HP.h}
@@ -82,7 +98,7 @@ function thShow(d,R,a){
     $('.th-no',TCH.el).addEventListener('click',()=>{SND.back();thOff(true);});
   }
   const o=d.who&&r2Officer(d.who);
-  TCH.on=d;TCH.t0=performance.now();TCH.mark.power=JSON.stringify(R.power);
+  TCH.on=d;TCH.t0=performance.now();TCH.mark.power=JSON.stringify(R.power);TCH.mark.fit=thFitKey(R);
   $('b',TCH.el).textContent=d.who?R2_DEPT[d.who]+(o&&o.alive?' · '+o.nm.toUpperCase():''):'SHIP\'S COMPUTER';
   TCH.el.style.setProperty('--tc','var(--'+(d.who?{engineering:'orange',operations:'peach',science:'blue',security:'salmon',medical:'lav'}[d.who]:'peri')+')');
   $('p',TCH.el).textContent=thText(d,R);TCH.el.hidden=false;TCH.fr.hidden=false;
@@ -110,7 +126,7 @@ function thTick(){
   if(quiet||now<TCH.next)return;
   for(const d of TIPS){
     if(TCH.seen[d.id])continue;let a=null;
-    try{if(!d.when(R))continue;if(d.done&&d.id!=='power'&&d.done(R))continue;a=d.at(R);}catch(e){continue;}
+    try{if(!d.when(R))continue;if(d.done&&!/^(power|yard)$/.test(d.id)&&d.done(R))continue;a=d.at(R);}catch(e){continue;}
     if(!thVis(a))continue;
     thShow(d,R,a);return;
   }
@@ -132,8 +148,9 @@ const HOWTO=[
   ['THE VOYAGE','Five sectors, a handful of passages in each. Every passage: scan, pick somewhere, fold there, deal with what you find. A guardian holds the way out, and the gate behind it repairs and refits. Kael waits at the end of the fifth.'],
   ['TIME IS THE COST','Scans and folds spend ship time, and ship time brings the Rearguard closer. At 25, 50 and 75 percent threat they catch you. Fights, talks, traders and pausing stop the clock.'],
   ['LUMITE','Fold fuel. Distance and fold factor both raise the price. If there is none left and nothing in reach, the voyage is over.'],
-  ['FIGHTS','One action each per turn: fire, scan, move, brace, repair. Lances strip screens and torpedoes break armour. Scan to read their next move, then brace the side they aim at. Officer orders are free.'],
-  ['THE SHIP','Parts wait in the hold until you fit them. Fitted parts learn as you travel. Something offline stays offline until you repair it. Move power freely outside a fight.'],
+  ['FIGHTS','One action each per turn: fire, scan, move, brace, repair. Lances strip screens, torpedoes want bare hull. Tubes are full at the start of a fight and reload by themselves. Scan to read their next move, then brace the side they aim at. Officer orders are free.'],
+  ['THE SHIP','Twelve parts, and spares in the hold. Swap them in Engineering any time nobody is shooting. A part that does its job earns one upgrade, picked from two. Power slides about freely.'],
+  ['TEAMS','Storm, Ember, Ghost and Bulwark. Two working parts from one team link up for a bonus, and a third brings a second one. A knocked-out part does not count.'],
   ['THE CREW','Officers gain rank by fighting and can be lost. A Run ends for good, but it earns commendations to train the next crew.']
 ];
 const HOWKEYS=[['ANYWHERE',[['P or Esc','Pause'],['Q','Close a tip'],['Tab, Enter','Move between buttons, press one']]],
