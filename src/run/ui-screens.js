@@ -40,7 +40,6 @@ function r2GateButtons(host){
   const pay=c=>[c?c+' salvage':'Free',c&&sh.salvage<c?'lock':c?'risk':'gain'];
   OFW.n=0;ofHead(host,'REPAIR AND RESUPPLY');
   ofRow(host,{t:'Repair hull +50',icon:ofIcon('hull'),tags:sh.hull>=sh.hullMax?[['Hull is full','info']]:[pay(free?0:rc)],lock:sh.hull>=sh.hullMax||(!free&&sh.salvage<rc),fn:()=>r2Do(RM.refit(R,'hull')),col:'orange'});
-  if(sh.torpedoes!=null)ofRow(host,{t:'+2 torpedoes',icon:ofIcon('trp'),tags:[pay(3)],lock:sh.salvage<3,fn:()=>r2Do(RM.refit(R,'torpedoes')),col:'orange'});
   ofRow(host,{t:'+4 lumite',icon:ofIcon('lum'),tags:[pay(3)],lock:sh.salvage<3,fn:()=>r2Do(RM.refit(R,'lumite')),col:'orange'});
   /* the dock also mends what is knocked out, and opens the yard */
   const bad=YP.SLOTS.filter(q=>sh.fitted[q.id]&&sh.offline[q.id]),up=YP.SLOTS.filter(q=>sh.fitted[q.id]&&!sh.offline[q.id]&&yx.ready(sh.fitted[q.id])),k=yx.cost();

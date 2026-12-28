@@ -8,7 +8,7 @@ const TR_ROWS=150;
 
 /* a throwaway fight from the ship as it is now: the numbers a real fight would start with */
 function trFight(){
-  const R=R2.R,k=JSON.stringify([R.sector,R.power,R.ship.fitted,R.ship.unlocked,Math.round(R.ship.hull),R.ship.torpedoes,Object.keys(R.officers).map(d=>[R.officers[d].level,R.officers[d].alive])]);
+  const R=R2.R,k=JSON.stringify([R.sector,R.power,R.ship.fitted,R.ship.unlocked,Math.round(R.ship.hull),Object.keys(R.officers).map(d=>[R.officers[d].level,R.officers[d].alive])]);
   if(k!==TR.key||!TR.f){TR.key=k;try{const cl=o=>JSON.parse(JSON.stringify(o));TR.f=RC.start(cl(R.ship),cl(R.officers),Object.keys(RD.ENEMIES)[0],1,cl(R.power),{hz:(RM.hazard(R)||{}).id});}catch(_){TR.f=null;}}
   return TR.f;
 }
@@ -78,7 +78,7 @@ function r2TacDraw(dt){
   /* bottom line: hull, torpedoes, dodge, speed */
   {const y=H-30*d,hp=R.ship.hull/R.ship.hullMax,bw=Math.min(W*.32,260*d);X.font=cfont(12*d);X.fillStyle='rgba(148,176,194,.9)';X.fillText('HULL',14*d,y);const bx=14*d+X.measureText('HULL ').width;
    X.fillStyle='rgba(148,176,194,.15)';X.fillRect(bx,y+3*d,bw,8*d);X.fillStyle=hp<.5?'#ef7d57':'#a7f070';X.fillRect(bx,y+3*d,bw*clamp(hp,0,1),8*d);
-   X.fillStyle='rgba(244,244,244,.9)';X.fillText(Math.round(R.ship.hull)+' / '+R.ship.hullMax+'   TORPEDOES '+Math.floor(R.ship.torpedoes+1e-6)+'   DODGE '+Math.round(RC.dodgeChance(f))+'%   SPEED '+(Math.round(RC.playerSpeed(f)*10)/10),bx+bw+12*d,y);}
+   X.fillStyle='rgba(244,244,244,.9)';X.fillText(Math.round(R.ship.hull)+' / '+R.ship.hullMax+'   DODGE '+Math.round(RC.dodgeChance(f))+'%   SPEED '+(Math.round(RC.playerSpeed(f)*10)/10),bx+bw+12*d,y);}
   X.fillStyle='rgba(0,0,0,.1)';for(let yy=0;yy<H;yy+=3*d)X.fillRect(0,yy,W,1*d);
   X.textBaseline='alphabetic';
 }

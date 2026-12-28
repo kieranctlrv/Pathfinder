@@ -404,7 +404,6 @@ function r2CardTags(c){
   if(I.hard)L.push('DANGEROUS: ONE STEP TOUGHER, BETTER SALVAGE');
   if(I.foe&&(RD.ENEMIES[c.foe]||{}).toll)L.push('IT MAY TAKE A TOLL INSTEAD OF A FIGHT');
   if(c.type==='guardian'){L.push(I.foe?'GUARDIAN: '+r2U(I.foe):'SECTOR GUARDIAN');L.push(R.sector===5?'ENDS THE RUN IF BEATEN':'REWARD: PICK 1 OF 3+ PARTS');if(R.sector===1)L.push('UNLOCKS WEAPON SLOT 3');if(R.sector===2)L.push('UNLOCKS WEAPON SLOT 4');}
-  if(I.weakSide)L.push('WEAK SIDE: '+r2U(I.weakSide));
   if(c.type==='wreck')L.push('LOOT: 2 SAFE PICKS, 2 RISKY');
   if(c.type==='outpost')L.push('A TRADER: SPEND SALVAGE');
   if(c.type==='shop')L.push('THE SHOP: SPEND SALVAGE');
