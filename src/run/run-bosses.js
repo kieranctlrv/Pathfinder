@@ -24,7 +24,7 @@ function fill(t, b) {
   return String(t == null ? '' : t).replace(/\{(boss|he|him|his|He|His|hunter|Hunter)\}/g, (m, k) => k === 'boss' ? b.short : k === 'hunter' ? b.hunter : k === 'Hunter' ? cap(b.hunter) : k === 'He' ? cap(b.he) : k === 'His' ? cap(b.his) : b[k]);
 }
 /* which way you went with the things it left behind: the key you chose most, or 'none' */
-function leaning(R) { const c = {}; (R.keys || R.kael || []).forEach(k => { c[k] = (c[k] || 0) + 1; }); return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || 'none'; }
+function leaning(R) { const c = {}, O = of(R).hail.open; (R.keys || R.kael || []).forEach(k => { if (O[k]) c[k] = (c[k] || 0) + 1; }); return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || 'none'; }
 const has = (R, k) => (R.keys || R.kael || []).indexOf(k) >= 0;
 /* the last hail, from b.hail {open:{key:[...],none:[...]}, cas:[...], close:[...]}. n: any whole number, stable for a Run */
 function lastHail(R, n) {

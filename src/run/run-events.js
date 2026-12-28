@@ -609,7 +609,7 @@ const NODES = { anomaly: 'anomaly', distress: 'distress', colony: 'colony', sign
 const KIND_W = { 1: { anomaly: 2, distress: 3, colony: 4, signal: 2, person: 4 }, 2: { anomaly: 3, distress: 4, colony: 3, signal: 3, person: 4 }, 3: { anomaly: 4, distress: 3, colony: 3, signal: 4, person: 4 },
   4: { anomaly: 4, distress: 3, colony: 2, signal: 4, person: 4 }, 5: { anomaly: 4, distress: 3, colony: 2, signal: 3, person: 3 } };
 const WEIGHT = 1.6;              /* on the sector's 'anomaly' weight, which now stands for every kind of encounter */
-const BOSS_SHARE = 0.55;
+const BOSS_SHARE = 0.47;
 const PERSON_MAX = 2;            /* conversations in one Run */
 const MUL = 0.12;                /* salvage and data, both ways, grow this much per sector after the first */
 const FOES = { wrecker: ['cutter', 'raider', 'raider', 'raider', 'raider'], cordon: ['picket', 'lancer', 'lancer', 'ironclad', 'ironclad'], toll: ['corsair', 'corsair', 'corsair', 'corsair', 'corsair'] };
@@ -630,7 +630,7 @@ function pickEvent(R, rnd) {
   plain.forEach(k => { pool[k] = all(k).filter(e => seen.indexOf(e.id) < 0); });
   pool.person = met.length >= PERSON_MAX ? [] : Object.keys(PEOPLE).filter(w => met.indexOf(w) < 0 && inSector(PEOPLE[w], s)).map(w => personEvent(R, w)).filter(e => e && here.indexOf(e.id) < 0);
   /* about half of what you meet belongs to this hunt, as long as it has something new to say here */
-  const own = plain.filter(k => pool[k].some(e => e.boss)); if (own.length && rnd() < BOSS_SHARE) { plain.concat('person').forEach(k => { pool[k] = own.indexOf(k) >= 0 ? pool[k].filter(e => e.boss) : []; }); }
+  const own = plain.filter(k => pool[k].some(e => e.boss)); if (own.length && rnd() < BOSS_SHARE) { plain.concat('person').forEach(k => { pool[k] = own.indexOf(k) >= 0 ? pool[k].filter(e => e.boss) : []; }); } else plain.forEach(k => { pool[k] = pool[k].filter(e => !e.boss); });
   let kinds = Object.keys(pool).filter(k => pool[k].length);
   if (!kinds.length) { R.evSeen = []; plain.forEach(k => { pool[k] = all(k); }); kinds = plain.filter(k => pool[k].length); }
   const W = KIND_W[s] || KIND_W[5], late = !met.length && s >= 3 ? 2.5 : 1;   /* nobody met by the Murk: make a familiar voice likelier */

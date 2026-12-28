@@ -730,7 +730,7 @@ function r2FoldCard(ix){
 }
 function r2LeaveGate(){
   const R=R2.R,r=RM.leaveGate(R);r2Snd('warpUp');
-  if(r&&r.ok!==false){R2.last='SECTOR ENTRY';R2.encHide=false;r2Vox({k:'div',t:'SECTOR '+R.sector+' OF 5 \u00b7 '+r2U(r2Sec().name)});r2Say('SECTOR '+R.sector+': '+r2U(r2Sec().name));{const hz=RM.hazard(R);if(hz)r2VoxCard('HAZARD: '+hz.name,[hz.text],'red');}r2Voice('sectorEnter',{sector:r2Sec().name});evKaelEnter(R);if(curView==='cargo')go('home');}
+  if(r&&r.ok!==false){R2.last='SECTOR ENTRY';R2.encHide=false;r2Vox({k:'div',t:'SECTOR '+R.sector+' OF 5 \u00b7 '+r2U(r2Sec().name)});r2Say('SECTOR '+R.sector+': '+r2U(r2Sec().name));{const hz=RM.hazard(R);if(hz)r2VoxCard('HAZARD: '+hz.name,[hz.text],'red');}r2Voice('sectorEnter',{sector:r2Sec().name});evBossEnter(R);if(curView==='cargo')go('home');}
   r2Do(r);if(r&&r.ok!==false)secShow();
 }
 

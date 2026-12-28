@@ -41,7 +41,7 @@ EV.EVENTS.forEach(e => {
       if (c.need && c.need.dept && DEPT.indexOf(c.need.dept) < 0) fail(cid, 'need'); if (c.need && c.need.slot && !D.SLOTS.some(s => s.id === c.need.slot)) fail(cid, 'need slot');
       if (c.say) { if (DEPT.indexOf(c.say[0]) < 0) fail(cid, 'say'); text(cid, c.say[1], 3, 26); }
       if (e.kind === 'person' && !(c.rel >= -1 && c.rel <= 2)) fail(cid, 'rel'); if (e.kind === 'person' && e.beat && !c.later) fail(cid, 'no later line'); if (c.later) { text(cid, c.later, 5, 34); once(cid, c.later); }
-      if (e.kind === 'kael' && ['answer', 'study', 'close'].indexOf(c.key) < 0) fail(cid, 'kael key');
+      if (e.kind === 'kael' && e.boss === 'kael' && ['answer', 'study', 'close'].indexOf(c.key) < 0) fail(cid, 'kael key');
     });
     /* a poor, battered ship with a green crew must still have a way out */
     for (let s = e.sectors[0]; s <= e.sectors[1]; s++) { const R = M.newRun({ seed: 'POOR' }); R.sector = s; R.ship.salvage = R.ship.lumite = 0; R.data = 0; R.ship.hull = 1; if (!L.some(c => !M.eventLock(R, c))) fail(id, 'no way out when broke'); }
@@ -108,7 +108,7 @@ for (let i = 0; i < N; i++) {
   here = here.filter(id => EV.byId(id));   /* a corsair's toll is the engine's own, not an encounter */
   if (new Set(here).size !== here.length) fail('run ' + i, 'repeated an event: ' + here.join(' '));
   const p = here.filter(id => EV.byId(id).kind === 'person').length; ppl.push(p); per.push(here.filter(id => EV.byId(id).kind !== 'kael').length); if (p > 3) fail('run ' + i, p + ' people');
-  if (JSON.stringify(EV.kaelHail(R, i * 7 + 3)).indexOf('null') >= 0) fail('kael', 'hail');
+  if (JSON.stringify(require('../src/run/run-bosses.js').lastHail(R, i * 7 + 3)).indexOf('null') >= 0) fail('kael', 'hail');
   store = { people: R.people, recent: store.recent.concat(R.evSeen).slice(-60) };
 }
 EV.EVENTS.forEach(e => { if (!seen[e.id]) fail(e.id, 'never came up in ' + N + ' Runs'); });

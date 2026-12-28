@@ -85,7 +85,7 @@ function copyText(t,ta){
 
 /* ---- the screen ---- */
 function renderLaunch(){
-  const L=$('#launch');if(!L)return;const S0=lcRun(),R=S0.r;
+  const L=$('#launch');if(!L)return;const S0=lcRun(),R=S0.r;bossArtIn();
   L.classList.add('lx');
   if(!LC.bg||!LC.bg.isConnected){L.innerHTML='';LC.bg=el('canvas','lx-bg');LC.bg.setAttribute('aria-hidden','true');L.appendChild(LC.bg);lcSky(R?R.sector:1);}
   const was=$('.lx-in',L);if(was)was.remove();

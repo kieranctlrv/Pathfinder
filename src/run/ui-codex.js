@@ -63,10 +63,11 @@ const CDX_SEC_T={1:'The busy edge of the Concord. Traders, lane buoys, and a few
 function cdxHazards(){const H=cdxObj(RD.HAZARDS),seen={};return Object.keys(H).map(k=>Object.assign({sec:+k||null},H[k])).filter(h=>h.id&&!seen[h.id]&&(seen[h.id]=1));}
 function cdxLists(){
   const D=cdxData(),ev=cdxEvents(),who=e=>e.kind==='person'||e.kind==='kael',L={};
-  L.foe=Object.keys(RD.ENEMIES).map(k=>({id:k,name:RD.ENEMIES[k].name,sub:RD.ENEMIES[k].faction}));
+  L.foe=Object.keys(RD.ENEMIES).filter(k=>!bossFoe(k)).map(k=>({id:k,name:RD.ENEMIES[k].name,sub:RD.ENEMIES[k].faction}));
   const P=window.RunParts||{PARTS:[],TEAMS:{},SLOTS:[]};
   L.part=[];[null].concat(Object.keys(P.TEAMS)).forEach(t=>P.PARTS.filter(p=>p.team===t).forEach(p=>L.part.push({id:p.id,name:p.name,p,grp:t?r2U(P.TEAMS[t].name):'STANDARD',sub:cdxFits(p)})));
   L.team=Object.keys(P.TEAMS).map(t=>({id:t,name:P.TEAMS[t].name,team:P.TEAMS[t]}));
+  L.boss=RB.LIST.map(b=>({id:b.id,name:b.name,boss:b,sub:bossRec(b.id).w?'Beaten':'Still out there'}));
   L.how=CDX_HOW.map(h=>Object.assign({},h));
   L.ship=lcShips().map(s=>({id:s.id,name:s.name,ship:s}));
   L.place=RM.SECTORS.map(s=>({id:'s'+s.n,name:s.name,sub:'Sector '+s.n,sec:s.n,t:CDX_SEC_T[s.n]||'',grp:'SECTORS'}))
@@ -89,8 +90,8 @@ const CDX_HOW=[
   {id:'knock',name:'Knocked out',icon:'knock',t:['A hard hit on a bare side can knock out the part behind it. It does nothing until it is mended.','Repair it in a fight and lose the turn, or wait and pay salvage in Engineering afterwards.','Sickbay mends one for free each sector.']}
 ];
 const cdxFits=p=>p.slot==='weapon'?'Any weapon mount':(((window.RunParts||{}).SLOTS||[]).find(s=>s.id===p.slot)||{}).name||'';
-const CDX_SEC=[['part','PARTS','part'],['team','TEAMS',''],['how','HOW THINGS WORK',''],['ship','SHIPS',''],['foe','ENEMIES','foe'],['place','PLACES','place'],['ev','ENCOUNTERS','ev'],['who','PEOPLE','ev'],['haz','HAZARDS','haz'],['ms','MILESTONES','ms']];
-const cdxHas=(k,id)=>!k?{open:1}:Object.prototype.hasOwnProperty.call(cdxData()[k],id)?cdxData()[k][id]:null;
+const CDX_SEC=[['part','PARTS','part'],['team','TEAMS',''],['how','HOW THINGS WORK',''],['ship','SHIPS',''],['boss','THE HUNTED','boss'],['foe','ENEMIES','foe'],['place','PLACES','place'],['ev','ENCOUNTERS','ev'],['who','PEOPLE','ev'],['haz','HAZARDS','haz'],['ms','MILESTONES','ms']];
+const cdxHas=(k,id)=>!k?{open:1}:k==='boss'?(bossRec(id).n?{open:1,n:bossRec(id).n}:null):Object.prototype.hasOwnProperty.call(cdxData()[k],id)?cdxData()[k][id]:null;
 
 /* ---- in words: what an enemy does, from its entry in RunData.ENEMIES. Habits, never numbers, and not its weak side ---- */
 const CDX_HABIT={close:'It likes to come in close.',open:'It keeps its distance when it can.',repair:'It stops shooting to mend its screen.',hold:'Now and then it waits to see what you do.',
@@ -152,6 +153,7 @@ function cdxPic(k,o,big){
   else if(k==='part'){w.style.setProperty('--tc',TEAM_COL[o.p.team]||'var(--frame)');w.appendChild(partPic(o.id,big?120:60));}
   else if(k==='team'){const P=window.RunParts;P.PARTS.filter(p=>p.team===o.id).slice(0,big?6:3).forEach(p=>w.appendChild(partPic(p.id,big?46:42)));}
   else if(k==='how')w.appendChild(cdxIconCv(CDX_ICON[o.icon],'#ffcd75'));
+  else if(k==='boss'){const c=el('canvas','r2-art');c.width=128;c.height=80;c.dataset.art=o.boss.foe;c.setAttribute('aria-hidden','true');w.appendChild(c);}
   else if(k==='ship'){const c=shipCv(shipFit(o.ship),150,54);w.appendChild(c);if(R2.live)shipDraw(c,shipFit(o.ship),0);}
   else if(k==='haz')w.appendChild(cdxIconCv(CDX_ICON.haze,'#ffcd75'));
   else if(k==='ms')w.appendChild(cdxIconCv(CDX_ICON.medal,'#ffcd75'));
@@ -226,6 +228,7 @@ function cdxDetail(b,k,o,e){
   else if(k==='team'){const T=o.team;say(T.about,'big');head('TWO PARTS LINKED');say(T.two);head('THREE PARTS LINKED');say(T.three);head('PARTS');
     const g=el('div','cx-mem');RunParts.PARTS.filter(p=>p.team===o.id).forEach(p=>{const c=el('button','cx-m');c.type='button';c.appendChild(partPic(p.id,36));const t=el('span');t.appendChild(Object.assign(el('b'),{textContent:p.name}));t.appendChild(Object.assign(el('small'),{textContent:p.does}));c.appendChild(t);c.addEventListener('click',()=>{SND.tap();CDX.tab='part';CDX.sel.part=p.id;if($('#launch').hidden)remountView('library');else renderLaunch();});g.appendChild(c);});b.appendChild(g);}
   else if(k==='how')o.t.forEach(t=>say(t));
+  else if(k==='boss'){const b=o.boss,q=bossRec(b.id),def=RD.ENEMIES[b.foe]||{};say(b.about,'big');head('ON THE WAY');say(RB.fill('{Hunter} will be behind you the whole time.',b));head('THE LAST FIGHT');say(b.entrance);if(q.w)(def.phases||[]).forEach((p,i)=>say((i+1)+'. '+p.name+'. '+p.text));head('YOUR RECORD');say('Hunted '+q.n+' time'+(q.n===1?'':'s')+', beaten '+q.w+'.'+(q.w?' You can choose this hunt when you start a Run.':' Beat '+b.him+' once and you can choose this hunt.'));}
   else if(k==='ship'){const s=o.ship,F=shipFit(s),std=RunParts.START;say(s.about,'big');const dn=s.down||s.downside||s.cost;if(dn){head('THE CATCH');say(dn);}
     head('STARTS WITH');const d=Object.keys(F).filter(q=>RunParts.byId[F[q]]&&F[q]!==std[q]);if(!d.length)say('Standard parts throughout. The plain ship, and a good one.');d.forEach(q=>cdxPair(b,RunParts.byId[F[q]].name,RunParts.byId[F[q]].does));}
   else if(k==='place'){b.appendChild(r2KV([['TIMES VISITED',e.n]].concat(o.sec?[]:[['FIRST FOUND',r2U(sec(e.s))]])));say(o.t);}
