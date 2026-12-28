@@ -13,6 +13,7 @@
   ],
   "scripts": [
     [
+      "src/run/run-parts.js",
       "src/run/run-data.js"
     ],
     [
