@@ -149,77 +149,7 @@ function r2HelmCard(root){
   const d=el('dl','kv');rows.forEach(r=>{d.appendChild(Object.assign(el('dt'),{textContent:r[0]}));const dd=el('dd');dd.textContent=r[1];if(/NOT ENOUGH/.test(r[1]))dd.className='bad';d.appendChild(dd);});card.appendChild(d);
 }
 R2V.science=root=>r2SciView(root);   /* the scan bay lives in ui-science.js */
-function r2PowerSet(ch,v){
-  const R=R2.R,pf=r2Pseudo(),cap=c=>Math.floor(RC.ceiling(pf,c));
-  v=clamp(Math.round(v),0,cap(ch));
-  const others=R2_CH.filter(c=>c!==ch),p={};p[ch]=v;others.forEach(c=>p[c]=0);
-  let left=100-v,free=others.slice();
-  for(let guard=0;guard<6&&left>0&&free.length;guard++){
-    const tot=free.reduce((a,c)=>a+(R.power[c]||1),0);let given=0;
-    free.forEach(c=>{const add=Math.min(cap(c)-p[c],Math.floor(left*(R.power[c]||1)/tot));p[c]+=add;given+=add;});
-    left-=given;free=free.filter(c=>p[c]<cap(c));
-    if(given===0){for(const c of free){if(left<=0)break;const add=Math.min(cap(c)-p[c],left);p[c]+=add;left-=add;}break;}
-  }
-  if(left>0)return {ok:false,why:'THE OTHER CHANNELS CANNOT TAKE THAT MUCH'};
-  return RM.setPower(R,p);
-}
-function r2PowUpd(root){
-  const R=R2.R,pf=r2Pseudo();
-  const bar=$('#pbar',root);if(bar)bar.innerHTML=R2_CH.map(c=>'<span style="--sc:var(--'+R2_CHC[c]+');flex-grow:'+Math.max(R.power[c],1)+'">'+(R.power[c]>=8?R.power[c]:'')+'</span>').join('');
-  R2_CH.forEach(c=>{const i=$('input[data-k="'+c+'"]',root),b=$('b[data-v="'+c+'"]',root);if(i){i.value=R.power[c];i.style.setProperty('--p',(R.power[c]/Math.max(1,+i.max)*100)+'%');}if(b)b.textContent=R.power[c]+' / '+Math.floor(RC.ceiling(pf,c));});
-  const fx=$('#pw-fx',root);if(fx)fx.innerHTML='<dt>DODGE CHANCE</dt><dd>'+Math.round(RC.dodgeChance(pf))+'%</dd><dt>SPEED</dt><dd>'+(Math.round((r2Stat('speed',0)+R.power.propulsion*0.2)*10)/10)+'</dd><dt>HULL</dt><dd>'+Math.round(R.ship.hull)+' OF '+R.ship.hullMax+'</dd><dt>TORPEDOES</dt><dd>'+(Math.round(R.ship.torpedoes*10)/10)+'</dd><dt>HOLD</dt><dd>'+R.ship.hold.length+' OF '+r2Stat('holdSlots',0)+'</dd>';
-}
-function r2EngTabs(root,cur){
-  const ph=root.querySelector('.ph');
-  const w=el('div','rowbtn');w.style.gap='4px';
-  [['power','POWER'],['structure','STRUCTURE']].forEach(i=>{const b=el('button','mini'+(i[0]===cur?' on':''));b.textContent=i[1];b.addEventListener('click',()=>{S.engTab=i[0];SND.tap();remountView('engineering');});w.appendChild(b);});
-  ph.insertBefore(w,ph.firstChild);
-}
-R2V.engineering=root=>{
-  const R=R2.R,pf=r2Pseudo();
-  if(S.engTab==='structure'){
-    root.style.gridTemplateColumns='minmax(0,1.5fr) minmax(0,1.2fr)';
-    root.innerHTML='<section class="panel" style="--pc:var(--peach)"><div class="ph"><h3>SHIP STRUCTURE</h3></div><div class="pb" style="display:flex;flex-direction:column;gap:6px"><div class="e3" id="e3-host"></div><div class="dimrow"><span>SENTINEL CLASS</span><span>HULL <b>'+Math.round(R.ship.hull)+' OF '+R.ship.hullMax+'</b></span></div></div></section>';
-    r2EngTabs(root,'structure');
-    e3Mount($('#e3-host',root));
-    const sy=r2P('SYSTEMS','peri'),sb=r2Body(sy);
-    Object.keys(RD.DEPT).forEach(d=>{
-      const col=el('div','list'),o=R.officers[d];
-      {const of=r2Officer(d);col.appendChild(Object.assign(el('h4'),{textContent:R2_DEPT[d]+'  •  '+(o.alive?R2_RANK[clamp(o.level,0,3)]+' '+of.nm.toUpperCase():'STATION UNMANNED')}));
-       const pk=r2PerkList(d);if(pk.length){const pp=el('p','r2-oprk');pk.forEach(k=>{const sp=el('span',k.on?'on':'');sp.textContent=(k.on?'◆ ':'◇ ')+k.t+(k.on?'':' (LEVEL '+k.l+')');pp.appendChild(sp);});col.appendChild(pp);}}
-      RD.SLOTS.filter(s=>s.department===d).forEach(s=>{
-        const f=R.ship.fitted[s.id],locked=!f&&R.ship.unlocked.indexOf(s.id)<0&&s.unlock!=='start';
-        const row=el('button','row'+(R2.openSlot===s.id?' sel':''));row.dataset.slot=s.id;row.style.setProperty('--rcol',R.ship.offline[s.id]?'var(--salmon)':'var(--blue)');
-        row.innerHTML='<span></span><span></span><span></span>';
-        row.children[0].textContent=r2U(s.name);
-        if(locked){row.children[1].textContent=s.unlock==='guardian1'?'LOCKED: SECTOR 1 GUARDIAN':'LOCKED: SECTOR 2 GUARDIAN';row.disabled=true;}
-        else if(!f)row.children[1].textContent='EMPTY';
-        else{const pp=r2Part(f.part);row.children[1].textContent=r2U(pp?pp.name:f.part)+' MK '+R2_MK[f.tier-1];row.children[2].textContent=R.ship.offline[s.id]?'OFFLINE':'LV '+(f.lv||0)+' '+'◆'.repeat(f.lv||0)+'◇'.repeat(Math.max(0,3-(f.lv||0)));}
-        if(f)row.addEventListener('click',()=>{R2.openSlot=R2.openSlot===s.id?null:s.id;r2Snd('tap');remountView('engineering');});
-        col.appendChild(row);
-        if(f&&R.ship.offline[s.id]){const c=RM.repairCost(R);col.appendChild(r2Btn('REPAIR '+r2U(s.name)+': '+c+' SALVAGE','salmon',()=>r2Do(RM.repairPart(R,s.id),'REPAIRED'),R.ship.salvage<c&&!(r2Stat('freeRepairPerSector',0)&&!R.flags['freeRepair'+R.sector]),'sm'));}
-        if(f&&R2.openSlot===s.id){const dt=el('div','r2-detail');r2RoleLines(s.id).forEach(t=>{const q=el('p','role');q.textContent='▸ '+t;dt.appendChild(q);});{const q=el('p','role');q.textContent='▸ '+r2PartLv(f);dt.appendChild(q);}r2PerkLines(f).forEach((t,i)=>{const pk=r2Part(f.part).perks[i],on=(f.lv||0)>=pk.l;const q=el('p',on?'on':'');q.textContent=(on?'◆ ':'◇ ')+t[0];dt.appendChild(q);});col.appendChild(dt);}
-      });
-      sb.appendChild(col);
-    });
-    root.appendChild(sy);return;
-  }
-  root.innerHTML='<section class="panel" style="--pc:var(--salmon)"><div class="ph"><h3>POWER DISTRIBUTION</h3></div><div class="pb vcol"><div class="pbar" id="pbar"></div>'+
-    R2_CH.map(c=>'<label class="srow" style="--rc:var(--'+R2_CHC[c]+')"><span>'+r2U(c)+'</span><input type="range" min="0" max="'+Math.floor(RC.ceiling(pf,c))+'" step="1" data-k="'+c+'" aria-label="'+c+' power"><b data-v="'+c+'">0</b></label>').join('')+
-    '<div class="rowbtn" id="pw-now"></div><div class="rowbtn" id="pw-pre"></div><p class="note">FOUR CHANNELS SHARE 100 POINTS. EACH HAS A CEILING SET BY YOUR PARTS. CHANGES LAND AT ONCE. IN A FIGHT, SET IT ON YOUR TURN BEFORE YOU ACT; OVERCHARGE ADDS A SURGE ON TOP.</p></div></section>'+
-    '<section class="panel" style="--pc:var(--peach)"><div class="ph"><h3>SYSTEM EFFECTS</h3></div><div class="pb vcol"><dl class="kv" id="pw-fx"></dl><div class="r2-ship" id="r2-ship"></div></div></section>';
-  r2EngTabs(root,'power');
-  $('#r2-ship',root).innerHTML=shipSVG('top',{},{labels:false});
-  if(RM.canLandNow(R))$('#pw-now',root).appendChild(r2Btn('LAND THE QUEUED REROUTE NOW (ONCE THIS SECTOR)','orange',()=>r2LandNow()));
-  const pr=$('#pw-pre',root);
-  Object.keys(R2_PRESET).forEach(k=>pr.appendChild(r2Btn(k,k==='OFFENCE'?'salmon':k==='DEFENCE'?'lav':k==='SENSORS'?'blue':k==='SPEED'?'orange':'peri',()=>{const a=R2_PRESET[k],p={};R2_CH.forEach((c,i)=>p[c]=a[i]);const r=RM.setPower(R,p);if(!r.ok){r2Snd('err');r2Say(r.why,true);}else r2Snd('ok');r2Save();r2Render();})));
-  let lastBeep=0;
-  $$('input[type=range]',root).forEach(i=>{
-    i.addEventListener('input',()=>{const r=r2PowerSet(i.dataset.k,+i.value);if(!r.ok)r2Say(r.why,true);r2PowUpd(root);if(Date.now()-lastBeep>120){lastBeep=Date.now();SND.tap();}});
-    i.addEventListener('change',()=>{r2Save();r2Bridge();});
-  });
-  r2PowUpd(root);
-};
+/* R2V.engineering, the parts and the power blocks live in ui-yard.js */
 function r2HoldCards(hb,full){
   const R=R2.R,sh=R.ship;
   if(!full){if(!sh.hold.length)return;
