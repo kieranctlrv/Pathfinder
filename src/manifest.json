@@ -9,7 +9,8 @@
     "src/styles/skin-pixel.css",
     "src/styles/run-shell.css",
     "src/styles/combat.css",
-    "src/styles/polish.css"
+    "src/styles/polish.css",
+    "src/styles/yard.css"
   ],
   "scripts": [
     [
@@ -43,11 +44,12 @@
       "src/run/ui-hold.js",
       "src/run/ui-tactical.js",
       "src/run/ui-comms.js",
-      "src/run/ui-ship3d.js",
       "src/run/ui-events.js",
       "src/run/ui-offers.js",
       "src/run/ui-sector.js",
       "src/run/ui-screens.js",
+      "src/run/ui-particons.js",
+      "src/run/ui-yard.js",
       "src/run/ui-combat.js",
       "src/run/ui-combatfx.js",
       "src/run/ui-tells.js",

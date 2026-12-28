@@ -22,7 +22,6 @@ const r2PassN=r=>Math.min(Math.max(r.passage,1),RM.passages(r))+' OF '+RM.passag
 const r2Part=id=>RC.partById(id);
 const r2PName=h=>{const p=r2Part(h.part),u=p&&p.up&&p.up[h.up];return r2U(p?p.name:h.part)+(u?', '+r2U(u.name):'');};   /* a part, and its upgrade if it has one */
 /* a part's level line: LV, XP to the next level, and what teaches it */
-function r2PartLv(f){const lv=f.lv||0,xp=f.xp||0,nx=RC.PART_XP[lv],p=r2Part(f.part);return 'PART LEVEL '+lv+(lv<3?' · XP '+xp+' OF '+nx:' · MAX')+' · LEARNS FROM PASSAGES AND WON FIGHTS'+(p&&p.slot==='weapon'?', AND FROM ITS HITS':'');}
 const r2Time=s=>{s=Math.floor(s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':':'')+(h&&m<10?'0':'')+m+':'+(x<10?'0':'')+x;};
 const r2Pseudo=()=>({ship:R2.R.ship,officers:R2.R.officers,power:R2.R.power,boosts:[],flags:{},enemy:{},weapons:{}});
 const r2Stat=(k,b)=>RM.stat(R2.R,k,b);
@@ -287,7 +286,7 @@ function r2Render(){
   R2.lastPh=R.phase;
   r2HailCheck();   /* a hail when you arrive somewhere worth a voice (ui-comms.js) */
   r2Watch(true);
-  r2Bridge();r2Hdr();r2Res();
+  r2Bridge();r2Hdr();r2Res();pwSync();
   {const pf=$('.p-feed');if(pf){pf.hidden=false;$$('.p-actions,.p-contacts').forEach(x=>x.hidden=true);}const hm=$('#hdr-mid');if(hm)hm.hidden=true;document.body.classList.add('r2feed');}
   $$('.tab').forEach(t=>t.classList.toggle('glow',t.dataset.go==='tactical'&&R.phase==='fight'));
   try{lastChips='';acKey='';ctKey='';hdKey='';cmKey='';cwKey='';catKey='';renderChips();renderOps();}catch(e){}
@@ -393,7 +392,8 @@ function r2Actions(){
     if(known.length&&!S.engaged&&R.cards.some(c=>c.p&&!c.id))a.push({t:'SCAN AGAIN',c:'--blue',fn:()=>r2DoScan(),p:6});
     if(!can)a.push({t:'ACCEPT THE STRANDING',c:'--salmon',fn:()=>{RM.endRun(R,'lost','STRANDED. NO LUMITE LEFT TO FOLD.');r2Save();r2Render();},p:1});
   }
-  if(Object.keys(R.ship.offline).length)a.push({t:'REPAIR AN OFFLINE PART',c:'--orange',fn:()=>{S.engTab='structure';go('engineering');},p:2});
+  if(Object.keys(R.ship.offline).length)a.push({t:'REPAIR AN OFFLINE PART',c:'--orange',fn:()=>{const k=Object.keys(R.ship.offline)[0];if(ydSlot(k))YD.sel=k;go('engineering');},p:2});
+  {const k=R.phase!=='fight'&&Object.keys(R.ship.fitted).find(q=>ydP(R.ship.fitted[q])&&!R.ship.offline[q]&&yx.ready(R.ship.fitted[q]));if(k)a.push({t:'CHOOSE AN UPGRADE',c:'--yellow',fn:()=>{YD.sel=k;go('engineering');ydUpOpen(k);},p:2});}
   return a.sort((x,y)=>x.p-y.p).slice(0,5);
 }
 function r2CardTags(c){

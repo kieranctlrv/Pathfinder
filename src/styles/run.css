@@ -12,9 +12,7 @@
 .r2-pips{display:flex;gap:4px;flex:none}.r2-pips i{width:14px;height:8px;border-radius:4px;background:#26324f}.r2-pips i.on{background:var(--orange)}
 .cr.dead{opacity:.5}
 .r2-perks p{margin:0;font-size:calc(13px*var(--ts,1));color:var(--peri);line-height:1.15;text-transform:none;letter-spacing:.02em}.r2-perks p.on{color:var(--chalk)}
-.r2-detail{padding:2px 8px 6px}
 .r2-sys{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}.r2-sys h4{margin:0 0 2px;color:var(--orange);font-weight:400}
-.r2-ship{height:170px;flex:none}.r2-ship svg{width:100%;height:100%}
 .r2-cbs{min-height:190px;height:210px;flex:none}
 .r2-tl{display:flex;gap:6px;align-items:center;color:var(--lav);font-size:calc(14px*var(--ts,1));flex:none}.r2-tl i{font-style:normal;padding:0 10px;border-radius:10px;font-weight:700;color:var(--bg)}.r2-tl i.you{background:var(--blue)}.r2-tl i.enemy{background:var(--salmon)}.r2-tl em{margin-left:auto;font-style:normal;color:var(--salmon)}
 .r2-feed{max-height:calc(120px*var(--ts,1))}.r2-feed.live{border-color:var(--orange);cursor:pointer}
@@ -225,16 +223,6 @@ body.r2feed .fd-dock .btn{font-size:calc(19px*var(--ts,1));min-height:46px}
 #mc-hint .sp-scan[disabled]{opacity:.55}
 #mc-hint .sp-gap{margin-left:14px}
 /* Engineering > Structure: the ship in 3D */
-.e3{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
-.e3 .sp-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.e3 .sp-l{min-width:44px;color:var(--lav);font-size:calc(13px*var(--ts,1));letter-spacing:.14em}
-.e3-lg{display:flex;flex-wrap:wrap;gap:4px 10px;margin-left:auto}
-.e3-lg i{font-style:normal;font-size:calc(11px*var(--ts,1));letter-spacing:.12em;color:var(--dc)}
-.e3-lg i::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;border:2px solid var(--dc);margin-right:4px;vertical-align:-1px}
-.e3-wrap{position:relative;flex:1;min-height:300px;border-radius:10px;overflow:hidden}
-.e3-wrap canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;display:block}
-.e3-cap{margin:0;color:var(--chalk);font-size:calc(13px*var(--ts,1));letter-spacing:.08em;min-height:1.3em}
-@media (max-width:1000px){.e3-wrap{flex:none;height:280px;min-height:0}.e3-lg{margin-left:0}}
 /* step 5: combat alignment */
 .r2-fxl{position:absolute;inset:0;pointer-events:none}
 .r2-fxl svg{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -270,9 +258,6 @@ body.r2feed .fd-dock .btn{font-size:calc(19px*var(--ts,1));min-height:46px}
 .fd-off{margin:6px 0;padding:4px 0 4px 10px;border-left:3px solid var(--dc)}
 .fd-off b{display:block;font-weight:500;font-size:calc(12px*var(--ts,1));letter-spacing:.14em;color:var(--dc)}
 .fd-off p{margin:2px 0 0;color:var(--chalk,#e8e6f0);font-size:calc(16px*var(--ts,1));line-height:1.3;letter-spacing:.02em;text-transform:none}
-.r2-oprk{margin:0 0 4px;display:flex;flex-direction:column;gap:1px;font-size:calc(11px*var(--ts,1));letter-spacing:.08em;color:var(--lav);opacity:.75}
-.r2-oprk .on{color:var(--peach);opacity:1}
-.r2-detail p.role{color:var(--blue)}
 .lg-f{gap:4px;flex-wrap:wrap;align-items:center}
 .lg-sel{background:#05080f;color:var(--peach);border:1px solid var(--lav);font:inherit;font-size:calc(13px*var(--ts,1));padding:3px 6px;letter-spacing:.06em}
 .lg-stream{flex:1;min-height:0;overflow:auto;padding-right:6px;font-size:calc(14px*var(--ts,1))}
