@@ -293,6 +293,7 @@ function r2Render(){
   if(curView==='home')refreshHome();
   else if(curView!=='settings'&&curView!=='library'){const sc=r2KeepScroll(curView);remountView(curView);sc();refreshHome();}
   else refreshHome();
+  cutEntrance();cutBack();   /* Kael's and the guardians' entrance; the trip carrying on after an intercept (ui-cfcut.js) */
   r2Enc();r2HailPrompt($('#enc'));if(curView==='tactical'&&R.fight)r2HailPrompt($('#view'));   /* fight hails can be answered on the combat screen */
   const po=$('#r2-pause');if(po)po.remove();
   if(R2.pause)document.body.appendChild(pmEl());else PM.page='main';
@@ -655,7 +656,7 @@ function r2CanEngage(){
   const c=R.cards[+S.dest.id.slice(1)];if(!c)return false;
   if(c.p&&!c.found)return false;
   const cost=r2FoldCost(c,S.warpSet>=1?S.warpSet:Math.min(6,maxWarp()));
-  if(R.intercept&&R.ship.lumite+1e-9>=cost){if(r2MeetIntercept({kind:'fold',ix:+S.dest.id.slice(1),factor:S.warpSet>=1?S.warpSet:Math.min(6,maxWarp())}))return false;}
+  S.icArm=!!R.intercept&&R.ship.lumite+1e-9>=cost;   /* the Rearguard catches this fold on the way (r2Travel, ui-cfcut.js) */
   if(R.ship.lumite+1e-9<cost&&!(r2Stat('hullFold',0)>0&&!R.flags.hullFold)){r2Snd('err');r2Say('NOT ENOUGH LUMITE: THIS FOLD COSTS '+cost+' AT FOLD '+fmt(S.warpSet)+'. LOWER THE FACTOR',true);return false;}
   return true;
 }
@@ -678,6 +679,7 @@ function r2Travel(dt){
     RM.passTime(R,dt*R2_TRANSIT,false);r2Watch();r2Passive(dt);
     const tt=clamp(1-S.distLeft/Math.max(.01,S.distTotal),0,1);
     S.pos={x:S.from.x+(sd.x-S.from.x)*tt,y:S.from.y+(sd.y-S.from.y)*tt};
+    if(S.icArm&&tt>=CUT_AT){S.icArm=false;if(R.intercept&&r2MeetIntercept({kind:'fold',ix:+S.dest.id.slice(1),factor:S.warpSet>=1?S.warpSet:Math.min(6,maxWarp()),done:Math.round(tt*100)/100}))return;}
     if(S.distLeft<=0){const ix=+S.dest.id.slice(1);S.engaged=false;S.pos={x:sd.x,y:sd.y};S.dest=null;S.distLeft=0;S.distTotal=0;r2FoldCard(ix);return;}
   }
   refreshHome();if(viewUpd&&curView!=='library')viewUpd();
@@ -761,12 +763,12 @@ function r2MeetIntercept(resume){
   r2VoxCard('INTERCEPT '+['I','II','III'][r.idx]+': '+E.name,['KAEL\'S REARGUARD HAS CAUGHT UP. THREAT '+Math.round(R.threat)+'%.','YOUR '+r2ResumeText(resume)+' WAITS UNTIL THE FIGHT IS OVER.'],'red');
   R2.sel=null;R2.feed=[];R2.busy=false;R2.pop=null;
   r2Say('INTERCEPT '+['I','II','III'][r.idx]+': THE REARGUARD CLOSES IN',true);r2Voice('interceptStart',{},{urgent:true});
-  r2Snd('alert');r2Alert('red');r2Save();if(curView!=='tactical')go('tactical');r2Render();
+  r2Snd('alert');r2Alert('red');r2Save();if(curView!=='tactical')go('tactical');r2Render();cutIntercept(r.idx,R.fight.enemyId,E.name,resume);
   return true;
 }
 function r2Resume(){
   const R=R2.R,rs=R.resume;if(!rs||R.phase!=='choose')return;
-  if(rs.kind==='fold'){const c=R.cards[rs.ix];if(!c){R.resume=null;return r2Render();}if(rs.factor)S.warpSet=Math.min(rs.factor,Math.floor(maxWarp()*10)/10);S.homeSel='c'+rs.ix;goTo('c'+rs.ix,true);r2Render();}
+  if(rs.kind==='fold'){const c=R.cards[rs.ix];if(!c){R.resume=null;return r2Render();}if(rs.factor)S.warpSet=Math.min(rs.factor,Math.floor(maxWarp()*10)/10);S.homeSel='c'+rs.ix;const at=rs.done||0;if(goTo('c'+rs.ix,true)&&S.engaged&&at){S.distLeft=S.distTotal*(1-at);r2Say('CARRYING ON FROM WHERE THEY CUT US OFF');}r2Render();}   /* the first part of the way is behind us already */
   else{SP.aim=rs.dir?rs.dir.slice():null;SP.mode=rs.mode||'sweep';r2DoScan();}
 }
 /* Home in a fight: the same stage as Tactical, smaller, in place of the map */
@@ -774,6 +776,8 @@ function r2HomeStage(){
   const R=R2.R,hm=$('#home .hero-map'),card=$('#home .p-map .mapcard'),fight=!!(R&&R.phase==='fight'&&R.fight);
   if(!hm)return false;
   let st=$('#r2-hst');
+  /* only the screen being looked at draws a stage: a hidden one took the effects layer with it, and Tactical was left without ships (playtest 2026-12-27, 1a) */
+  if(fight&&curView!=='home'){if(st&&st.childElementCount){st.innerHTML='';st.dataset.k='';}return true;}
   if(!fight){if(st&&!st.hidden){st.hidden=true;st.innerHTML='';st.dataset.k='';if(card)card.hidden=false;$$('#home .p-map [data-hv]').forEach(b=>b.hidden=false);setHomeView(S.homeView,true);}return false;}
   if(!st){st=el('div','r2-hst');st.id='r2-hst';hm.appendChild(st);}
   st.hidden=false;$('#hmap').hidden=true;$('#hstars').hidden=true;$('#hvov').hidden=true;{const cam=$('#hm-cam');if(cam&&!cam.hidden){cam.hidden=true;cam.dataset.k='';}}if(card)card.hidden=true;$$('#home .p-map [data-hv]').forEach(b=>b.hidden=true);

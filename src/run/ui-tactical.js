@@ -14,7 +14,7 @@ function trFight(){
 }
 
 function r2TacReady(root){
-  const R=R2.R;root.classList.add('tr');
+  const R=R2.R;root.classList.remove('r2-tac');root.classList.add('tr');
   const lp=r2P('BATTLE STATIONS · STANDBY','coral');lp.classList.add('tr-ship');lp.querySelector('.pb').innerHTML='<canvas id="tr-cv" class="fill"></canvas>';root.appendChild(lp);
   const pp=r2P('SECURITY','coral'),pb=r2Body(pp),post=el('div');pb.appendChild(post);r2Post(post,'security',trSay(R));root.appendChild(pp);
   r2RearPanel(root);

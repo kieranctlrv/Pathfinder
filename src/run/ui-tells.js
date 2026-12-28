@@ -114,7 +114,7 @@ const TL_BROAD=-.7;   /* nose up and away, the near flank square on to us */
 
 /* ---- the scene: what the stage shows this render (called by cfFront) ---- */
 function tlScene(f,v,D,fx,ep,fsz){
-  if(TL.f!==f){TL.f=f;TL.foe=null;TL.broke=false;TL.lost=false;TL.wreck=[];TL.key='';TL.lun=null;TL.mite=[];TL.arcFx={};TL.yaw=0;TL.arcs0=null;TL.cur=null;}
+  if(TL.f!==f){TL.f=f;TL.foe=null;TL.broke=false;TL.lost=false;TL.wreck=[];TL.key='';TL.lun=null;TL.mite=[];TL.arcFx={};TL.yaw=0;CF.live=[];CF.decoy=null;CF.blink=CF.flare=-9;CFK.tube={};TL.arcs0=null;TL.cur=null;}
   const pre=R2.busy&&R2.pre?R2.pre:null,feed=R2.feed.slice(0,R2.feedN),moved=pre&&feed.some(l=>l.ev&&l.ev.t==='enemy'),now=pre?{lock:Object.assign({},pre.lock),phase:pre.phase,cloak:pre.cloak,drones:D.eh>=pre.eh?pre.drones:tlDrones(f,D.eh)}:{lock:tlLocks(f),phase:f.enemy.phase||0,cloak:tlCloaked(f),drones:tlDrones(f,D.eh)},firing=!!(pre&&fx&&fx.beam==='foe');
   if(pre)feed.forEach(l=>{const e=l.ev;if(!e||e.t!=='special')return;if(e.id==='cloak')now.cloak=true;else if(e.id==='decloak')now.cloak=false;else if(e.id==='phase')now.phase=e.phase||now.phase;else if(e.id==='lock')now.lock[e.arc]=1;else if(/^lock(Broken|Ends)$/.test(e.id))delete now.lock[e.arc];else if(e.n!=null&&/drone|rebuild/.test(e.id))now.drones=e.n;});
   const tell=pre?(moved&&!firing?null:pre.tell):tlTell(f,v),k=(tell?tell.k:'-')+'|'+(pre?pre.turn:v.turn);
@@ -124,10 +124,10 @@ function tlScene(f,v,D,fx,ep,fsz){
     aim:pre?!!(fx&&fx.beam==='foe'&&fx.arc===a.arc):!!(tell&&tell.arc===a.arc)};});
   if(TL.arcs0)Object.keys(arcs).forEach(a=>{if(arcs[a].p<=0&&TL.arcs0[a]>0)TL.arcFx[a]=CF.clk;});TL.arcs0={};Object.keys(arcs).forEach(a=>{TL.arcs0[a]=arcs[a].p;});
   const pips=D.es==null?v.enemy.screenPips:Math.ceil(D.es/RC.PIP),hit=fx&&fx.beam==='you'&&!fx.miss&&fx.d;
-  TL.sc={f,v,D,fx,tell,firing,arcs,cap:RC.stat(f,'screenCap',1),pips,pipsMax:Math.max(v.enemy.screenPipsMax,pips),pipsWas:hit&&fx.d.es?Math.ceil((D.es+fx.d.es)/RC.PIP):pips,
+  TL.sc={f,v,D,fx,tell,firing,arcs,cap:typeof RC.arcCap==='function'?RC.arcCap(f)/RC.ARC_CAP:RC.stat(f,'screenCap',1),pips,burn:D.burn,ko:v.offline.filter(q=>!pre||(pre.off||[]).indexOf(q)>=0||feed.some(l=>l.ev&&l.ev.t==='offline'&&l.ev.slot===q)),pipsMax:Math.max(v.enemy.screenPipsMax,pips),pipsWas:hit&&fx.d.es?Math.ceil((D.es+fx.d.es)/RC.PIP):pips,
     ep:[ep[0]/CF_U,ep[1]/CF_U],id:f.enemyId,fsz,cloak:now.cloak,found:now.cloak&&v.enemy.scanned>0,shut:!!f.enemy.hardened&&!pre,phase:now.phase||0,
     drones:now.drones,hp:D.eh/v.enemy.hullMax,php:D.ph/v.hullMax,dead:v.over==='won'&&D.eh<=0,gone:!!f.over&&f.over!=='lost'&&f.over!=='fled'&&f.enemy.hull>0&&!R2.busy,lost:v.over==='lost'&&D.ph<=0,busy:!!R2.busy};
-  if(fx&&R2.busy){const n=R2.feedN+'|'+(pre?pre.turn:0);if(TL.lunKey!==n){TL.lunKey=n;if(fx.beam)TL.lun={who:fx.beam,t:CF.clk,kin:!!fx.kin};if(/EVADED/.test((fx.n||[]).join(' ')))TL.lun={who:'dip',t:CF.clk};}}
+  if(fx&&R2.busy){const n=R2.feedN+'|'+(pre?pre.turn:0);if(TL.lunKey!==n){TL.lunKey=n;if(fx.beam)TL.lun={who:fx.beam,t:CF.clk,kin:!!fx.kin};if(fx.dip)TL.lun={who:'dip',t:CF.clk};}}
 }
 
 /* ---- pixel helpers ---- */
@@ -252,6 +252,29 @@ function tlWreck(x,dt){TL.wreck.forEach(q=>{q.t+=dt;const dr=Math.exp(-q.t*.5)*.
 /* flames and smoke on a hurt ship */
 function tlBurn(x,p,now,i,big){const n=big?3:2;for(let j=0;j<n;j++){const h=REDUCED?4:3+Math.abs(Math.sin(now*9+i*2+j*1.7))*(big?6:3),X=p[0]+(j-1)*2,c=['#b13e53','#ef7d57','#ffcd75'];for(let q=0;q<h;q++)tlR(x,X+(q>h*.6?0:0),p[1]-q,q<h*.5?2:1,1,c[Math.min(2,Math.floor((1-q/h)*3))]);}if(!REDUCED&&Math.random()<.05)cfSmoke([p[0]*CF_U,(p[1]-5)*CF_U]);}
 
+/* the ship is on fire: more flames, and taller ones, the hotter it burns. They sit on the picture itself, along its upper edge */
+function tlFire(x,X,Y,s,b,now,id){
+  const heat=cfHeat(b),n=heat+2,fl=now-CF.flare<.5&&!REDUCED?1.5:1,P=[];
+  if(s&&s.fr&&s.fr.idx){const fr=s.fr;if(!fr.top){fr.top=[];for(let i=0;i<s.W;i++)for(let j=0;j<s.H;j++)if(fr.idx[j*s.W+i]){let d=0;while(j+d<s.H&&fr.idx[(j+d)*s.W+i])d++;if(d>3)fr.top.push([i,j,d]);break;}}
+    const L=fr.top;for(let i=0;i<n&&L.length;i++){const q=L[Math.floor(((i*.618+.11)%1)*L.length)];P.push([X-s.W/2+s.W-1-q[0],Y-s.H/2+q[1]+2+(i%3)*q[2]*.28]);}}
+  else for(let i=0;i<n;i++)P.push([X+Math.cos(i*2.4)*tlW(id)*.3,Y+Math.sin(i*2.4)*tlW(id)*.15]);
+  P.forEach((p,i)=>{const a=REDUCED?.6:Math.abs(Math.sin(now*8+i*2.3)),h=Math.round((5+heat*1.5)*(.55+.45*a)*fl*(i%3===0?1.25:.9)),w=2+Math.min(3,Math.floor(heat/3));
+    tlR(x,p[0]-w-1,p[1]-1,w*2+3,3,'rgba(239,125,87,.45)');
+    for(let q=0;q<h;q++){const u=q/h,ww=Math.max(1,Math.round((w*2)*(1-u*u)*(q===0?.8:1))),sw=REDUCED?0:Math.round(Math.sin(now*11+i+q*.6)*u*2);tlR(x,p[0]-ww/2+sw,p[1]-q,ww,1,u<.28?'#fff1c2':u<.55?'#ffcd75':u<.8?'#ef7d57':'#b13e53');}
+    if(!REDUCED&&Math.random()<.02+heat*.012){cfRise([p[0]*CF_U,(p[1]-h)*CF_U],Math.random()<.4?'#ffcd75':'#ef7d57');if(Math.random()<.4)cfSmoke([p[0]*CF_U,(p[1]-h)*CF_U]);}});
+}
+/* a part that is out: a scorched, sparking hole where it sits */
+function tlOut(x,sl,ox,oy,now,i){
+  const p=cfAt(sl),X=p[0]/CF_U+ox,Y=p[1]/CF_U+oy;tlR(x,X-4,Y-3,8,6,'#0a0c1a');tlR(x,X-3,Y-4,6,8,'#0a0c1a');tlR(x,X-2,Y-2,4,4,REDUCED||Math.floor(now*3+i)%2?'#b13e53':'#5d2030');
+  if(!REDUCED){const k=(now*1.3+i*.37)%1;if(k<.12){tlR(x,X-1+Math.sin(now*50)*3,Y-3,2,2,'#ffffff');if(Math.random()<.3)cfSparks([X*CF_U,Y*CF_U],2,['#ffffff','#ffcd75'],.9,.3);}if(Math.random()<.05)cfSmoke([X*CF_U,Y*CF_U-6]);}
+}
+/* the decoy: our own outline, thin and flickering, thrown out to one side. It pops when they fall for it */
+function tlDecoy(x,now){
+  const D=CF.decoy,t=now-D.t,h=D.hit?now-D.hit:0;if(t>3||h>.35){CF.decoy=null;return;}
+  const s=mdCanvas(r2ArtDef('pf'),performance.now());if(!s)return;const p=cfDecoyAt(),u=Math.min(1,t/.25),X=R2_ST.cx/CF_U+(p[0]-R2_ST.cx)/CF_U*u,Y=R2_ST.cy/CF_U+(p[1]-R2_ST.cy)/CF_U*u,w=Math.round(s.width*.7),hh=Math.round(s.height*.7);
+  x.globalAlpha=h?Math.max(0,.6-h*1.8):(REDUCED||Math.floor(now*20)%3?.5:.25);x.drawImage(s,Math.round(X-w/2),Math.round(Y-hh/2),w,hh);x.globalAlpha=.7;for(let j=0;j<hh;j+=3)tlR(x,X-w/2+((j*7)%9),Y-hh/2+j,w*.9,1,'rgba(179,167,255,.25)');x.globalAlpha=1;
+}
+
 /* ---- the frame: called by cfDraw before the shots ---- */
 function tlDraw(x,now,dt){
   const sc=TL.sc;if(!sc||!CF.wrap||!document.contains(CF.wrap))return;
@@ -264,8 +287,11 @@ function tlDraw(x,now,dt){
   {const l=TL.lun,q=l?now-l.t:9;let px=S0.cx/CF_U,py=S0.cy/CF_U;if(!REDUCED){py+=Math.sin(now*.8)*.9;if(l&&l.who==='you'&&q<.45)px+=Math.sin(q/.45*Math.PI)*4;if(l&&l.who==='dip'&&q<.55)py-=Math.sin(q/.55*Math.PI)*10;}
    const hy=sc.fx&&sc.fx.hitYou,s=mdCanvas(r2ArtDef('pf'),performance.now());if(hy&&T<.25&&!REDUCED)px+=(Math.floor(T*40)%2?1:-1)*2;
    if(sc.lost&&!TL.lost&&s&&(!hy||T>.12)){TL.lost=true;const c=document.createElement('canvas');c.width=s.width;c.height=s.height;c.getContext('2d',{willReadFrequently:true}).drawImage(s,0,0);tlBreak(c,px,py,7,9);for(let i=0;i<7;i++)cfBoom([S0.cx+(Math.random()*260-130),S0.cy+(Math.random()*70-35)],1.1+Math.random(),i*.13);cfDebris([S0.cx,S0.cy],24);}
-   if(s&&!TL.lost){x.drawImage(s,Math.round(px-s.width/2),Math.round(py-s.height/2));if(hy&&T<.12&&sc.fx.d&&sc.fx.d.ph)tlTint(x,s,px,py,false,.8);
+   const bk=now-CF.blink;if(s&&!TL.lost&&bk<.7&&!REDUCED){for(let i=3;i>0;i--){x.globalAlpha=.2*(1-bk/.7);x.drawImage(s,Math.round(px-s.width/2-Math.sin(bk/.7*Math.PI)*i*12),Math.round(py-s.height/2-i*2));}x.globalAlpha=bk<.3?.45:1;}
+   if(s&&!TL.lost){x.drawImage(s,Math.round(px-s.width/2),Math.round(py-s.height/2));x.globalAlpha=1;if(hy&&T<.12&&sc.fx.d&&sc.fx.d.ph)tlTint(x,s,px,py,false,.8);
+     sc.ko.forEach((k,i)=>tlOut(x,k,px-S0.cx/CF_U,py-S0.cy/CF_U,now,i));
      if(sc.php<.35)[[-34,-3],[6,2]].slice(0,sc.php<.18?2:1).forEach((o,i)=>tlBurn(x,[px+o[0],py+o[1]],now,i,false));}}
+  if(CF.decoy)tlDecoy(x,now);
   /* the enemy */
   if(sc.dead&&!TL.broke&&!R2.busy&&!(ev&&T<1))tlKill();   /* the round was skipped, or the Run was loaded on a won fight */
   if(TL.broke)return;
@@ -280,6 +306,7 @@ function tlDraw(x,now,dt){
   const sEs=land?sc.pips:sc.pipsWas;tlScreen(x,X,Y,id,sEs,sc.pipsMax,tk==='repair'?1:0);
   /* the target line, only ever from a scan */
   if(sc.tell&&sc.tell.arc&&!sc.busy){const a=r2Pt(R2_ARCANG[sc.tell.arc],S0.rx+26,S0.ry+26);tlLine(x,[X+TL_DIR[0]*tlW(id)*.4,Y+TL_DIR[1]*tlW(id)*.28],[a[0]/CF_U,a[1]/CF_U],'#f0506e',1,8,REDUCED?0:now*16);}
+  if(sc.burn&&id==='swarm')tlFire(x,X,Y,null,sc.burn,now,id);
   const hot=sc.fx&&sc.fx.beam==='you'&&!sc.fx.miss&&land&&T-(sc.fx.flashAt||0)<.12;
   if(id==='swarm'){tlSwarm(x,X,Y,sc,now,tk,dt);if(tk&&tk!=='swarm')tlWind(x,tk,id,{yaw:0,k:tlW(id)*.625/3.9},X,Y,t,u,now);else if(tk)tlWind(x,'swarm',id,{yaw:0,k:tlW(id)*.625/3.9},X,Y,t,u,now);TL.guns=null;return;}
   /* heading: square on for a broadside, with a step in between */
@@ -298,6 +325,7 @@ function tlDraw(x,now,dt){
   if(hot&&!(sc.fx.d&&!sc.fx.d.eh))tlTint(x,TL.comp,X,Y,true,.85);
   const P=m=>{const q=tlP(s,m);return [X+q[0],Y+q[1]];};
   if(!sc.cloak){const fr=A.fires||[[-.6,.3,0]];if(id==='kael'?sc.hp<.5||sc.phase>1:sc.hp<.35)fr.slice(0,id==='kael'?(sc.hp<.25||sc.phase>2?4:sc.hp<.5?3:2):1).forEach((m,i)=>tlBurn(x,P(m),now,i,id==='kael'));}
+  if(sc.burn)tlFire(x,X,Y,s,sc.burn,now,id);
   if(tk&&!(sc.firing&&T>.1))tlWind(x,tk,id,s,X,Y,t,u,now);
   /* where its shots leave from (stage units), for the effects */
   const N=P(A.nose),G=A.guns||[-1.2,1.2,0,-.5,4];TL.guns={nose:[N[0]*CF_U,N[1]*CF_U],g:Array.from({length:6},(_,i)=>{const p=P([G[0]+(G[1]-G[0])*i/5,G[2],G[3]]);return [p[0]*CF_U,p[1]*CF_U];})};
@@ -320,19 +348,22 @@ function tlReadout(host,f,v,D,opt){
   const E=v.enemy,def=RD.ENEMIES[f.enemyId]||{},home=!!(opt&&opt.home),sc=TL.sc,T=sc?sc.tell:null,n=el('div','tl-es'+(home?' home':''));
   const pip=(a,m)=>m?'◆'.repeat(clamp(a,0,m))+'◇'.repeat(Math.max(0,m-Math.max(0,a))):'NONE',max=E.screenPipsMax,es=D.es==null?E.screenPips:Math.ceil(D.es/RC.PIP),am=Math.max(def.armourPips||0,E.armourMax||0,E.armour||0);
   const A=el('div','a');A.innerHTML='<h3></h3><small></small>';A.children[0].textContent=r2U(E.name||def.name);
-  const ph=sc&&sc.phase;A.children[1].textContent=r2U(def.faction||'')+' · SPEED '+v.speed.enemy+(f.enemyId==='swarm'?' · '+sc.drones+' DRONE'+(sc.drones===1?'':'S'):'')+(sc&&sc.cloak?' · CLOAKED':'');
-  if(ph){const b=el('b','tl-ph');b.textContent='PHASE '+ph+' OF '+(E.phases||3);A.appendChild(b);}n.appendChild(A);
+  const ph=sc&&sc.phase,kael=f.enemyId==='kael';A.children[1].textContent=(kael?'':r2U(def.faction||'')+' · ')+'SPEED '+v.speed.enemy+(f.enemyId==='swarm'?' · '+sc.drones+' DRONE'+(sc.drones===1?'':'S'):'')+(sc&&sc.cloak?' · CLOAKED':'');
+  if(kael)n.classList.add('kael');
+  if(ph){const b=el('b','tl-ph');b.textContent='PHASE '+ph+' OF '+(E.phases||3);A.children[1].prepend(b,' · ');}n.appendChild(A);
   const B=el('div','b');B.innerHTML='<div class="r2-bar"><span>HULL</span><div class="qb"><i></i></div><b></b></div><div class="r2-pp"><span>SCREEN</span><b class="sc"></b><span>ARMOUR</span><b class="ar"></b></div>';n.appendChild(B);
   B.querySelector('.ar').textContent=pip(E.armour||0,am);
+  (def.phases||[]).slice(1).forEach(q=>{const m=el('u');m.style.left=q.at*100+'%';B.querySelector('.qb').appendChild(m);});   /* where the next phase begins */
   const set=(eh,s)=>{B.querySelector('i').style.width=clamp(eh/E.hullMax*100,0,100)+'%';B.querySelector('.r2-bar b').textContent=Math.round(eh)+' / '+E.hullMax;B.querySelector('.sc').textContent=pip(s,max);};
   /* our shot is still in flight: the readout holds its old values until it lands */
-  {const cs=R2.busy&&R2.feedN>0?R2.feed[R2.feedN-1]:null,cx=cs&&cs.fx,left=cx&&cx.flashAt&&cx.d&&(cx.d.eh||cx.d.es)?(cx.flashAt*1000-(performance.now()-(R2.stepT||0)))/(R2.cff?4:1):0;
+  {const cs=R2.busy&&R2.feedN>0?R2.feed[R2.feedN-1]:null,cx=cs&&cs.fx,left=cx&&cx.flashAt&&cx.d&&(cx.d.eh||cx.d.es)?(cx.flashAt*1000-(performance.now()-(R2.stepT||0))*cfRate())/cfRate():0;
    if(left>30){set(Math.min(E.hullMax,D.eh+(cx.d.eh||0)),D.es==null?es:Math.ceil((D.es+(cx.d.es||0))/RC.PIP));setTimeout(()=>set(D.eh,es),left);}else set(D.eh,es);}
   const C=el('div','c'+(T&&T.arc?' read':'')+(T&&T.hit?' hit':''));
   if(T){C.appendChild(tlIconEl(T.k));const s=el('span');s.innerHTML='<b></b><small></small>';s.children[0].textContent=T.t;s.children[1].textContent=tlSub(T)+(T.turns>0&&T.read&&!R2.busy?' · READ FOR '+T.turns+' TURN'+(T.turns===1?'':'S'):'');C.appendChild(s);}
   else{const s=el('span');s.innerHTML='<b></b>';s.children[0].textContent=v.over&&!R2.busy?(v.over==='won'?'DESTROYED':'THE FIGHT IS OVER'):'THE ROUND PLAYS OUT';C.appendChild(s);}
   n.appendChild(C);
-  const row=el('div','d'),add=(n1,t1,c)=>{const p=el('p',c||'');p.innerHTML='<b></b> <span></span>';p.children[0].textContent=r2U(n1);p.children[1].textContent=t1||'';p.title=t1||'';if(!n1)p.firstChild.remove();row.append(p,' ');},hz=v.hazard||typeof RM.hazard==='function'?(()=>{try{return RM.hazard(R2.R);}catch(_){return null;}})():null;
+  const row=el('div','d'),add=(n1,t1,c)=>{const p=el('p',c||'');p.innerHTML='<b></b> <span></span>';p.children[0].textContent=r2U(n1);p.children[1].textContent=t1||'';p.title=t1||'';if(!n1)p.children[0].remove();row.append(p,' ');return p;},hz=v.hazard||typeof RM.hazard==='function'?(()=>{try{return RM.hazard(R2.R);}catch(_){return null;}})():null;
+  if(D.burn){const b=add('ON FIRE',D.burn.dmg+' A TURN, '+(D.burn.turns===1?'1 MORE TURN':D.burn.turns+' MORE TURNS'),'fire');b.prepend(cfFlameIc(cfHeat(D.burn)));}
   if(T&&T.say)add('',T.say);
   if(E.next&&E.next.name&&!v.over&&!R2.busy)add(E.next.name+' IN '+E.next.in+(E.next.in===1?' TURN':' TURNS'));
   if(hz&&(hz.name||hz.text))add(hz.name||'HAZARD',(hz.next&&(hz.next.text||(typeof hz.next==='string'&&hz.next)))||(home&&v.turn>2?'':hz.text),'hz');
@@ -343,6 +374,8 @@ function tlReadout(host,f,v,D,opt){
   n.appendChild(row);
   host.appendChild(n);
 }
+/* a small flame for words, taller the hotter it burns */
+function cfFlameIc(heat){const c=el('canvas','cf-fl');c.width=9;c.height=11;c.setAttribute('aria-hidden','true');const x=c.getContext('2d'),h=clamp(5+Math.floor(heat*.7),5,11);for(let q=0;q<h;q++){const u=q/h,w=Math.max(1,Math.round(7*(1-u*u)*(q?1:.7)));x.fillStyle=u<.3?'#fff1c2':u<.6?'#ffcd75':'#ef7d57';x.fillRect(Math.round((9-w)/2),10-q,w,1);}return c;}
 /* the words round our own arcs, for the stage SVG */
 function tlLabels(D,v){
   const S0=R2_ST,sc=TL.sc,out=[];[['fore',S0.cx+S0.rx+32,S0.cy+52,'start'],['aft',S0.cx-S0.rx-32,S0.cy+52,'end'],['port',S0.cx,S0.cy-S0.ry-60,'middle'],['stbd',S0.cx,S0.cy+S0.ry+50,'middle']].forEach(l=>{
@@ -351,9 +384,9 @@ function tlLabels(D,v){
   return out.join('');
 }
 
-/* ---- hold F to play a round at four times the speed, like a transit on the map ---- */
-function r2FeedWait(ms,fn){clearTimeout(R2.feedT);const w=window.__FASTFEED__?0:ms/(R2.cff?4:1);R2.feedFn=fn;R2.feedEnd=performance.now()+w;R2.feedT=setTimeout(fn,w);}
-function tlFast(on){on=!!on;if(!!R2.cff===on)return;const left=Math.max(0,(R2.feedEnd||0)-performance.now());R2.cff=on;if(R2.busy&&R2.feedFn){const w=on?left/4:left*4;R2.feedEnd=performance.now()+w;clearTimeout(R2.feedT);R2.feedT=setTimeout(R2.feedFn,w);}document.body.classList.toggle('r2-fast',on);}
+/* ---- the pace: cfRate() in ui-cfkit.js. Holding F plays a round at four times the speed, like a transit on the map ---- */
+function r2FeedWait(ms,fn){clearTimeout(R2.feedT);const w=window.__FASTFEED__?0:ms/cfRate();R2.feedFn=fn;R2.feedEnd=performance.now()+w;R2.feedT=setTimeout(fn,w);}
+function tlFast(on){on=!!on;if(!!R2.cff===on)return;const was=cfRate(),left=Math.max(0,(R2.feedEnd||0)-performance.now());R2.cff=on;if(R2.busy&&R2.feedFn){const w=left*was/cfRate();R2.feedEnd=performance.now()+w;clearTimeout(R2.feedT);R2.feedT=setTimeout(R2.feedFn,w);}cfPaceCss();document.body.classList.toggle('r2-fast',on);}
 document.addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&R2.live&&R2.busy&&!R2.pause&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const t=e.target&&e.target.tagName;if(t==='INPUT'||t==='TEXTAREA')return;tlFast(true);}});
 document.addEventListener('keyup',e=>{if(e.key==='f'||e.key==='F')tlFast(false);});
 ['pointerup','pointercancel','blur'].forEach(t=>window.addEventListener(t,()=>tlFast(false)));

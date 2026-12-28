@@ -42,7 +42,7 @@ function erNext(R){
   if(N.turns>=3&&!N.braces)return 'We never braced once. On a turn when a big one is coming, it is worth more than a shot.';
   if(bare>=2)return 'Most of it came through a side that was already down. Turning power to shields brings them back sooner.';
   if(L[0]===2)return 'One more part on the same team and that link would have paid its second bonus.';
-  if(N.left!=null&&N.left<=25)return 'They had '+Math.max(1,N.left)+' parts in a hundred of their hull left. That is one good turn.';
+  if(N.left!=null&&N.left<=25)return 'They had '+Math.max(1,N.left)+'% of their hull left. That is one good turn.';
   return 'Same ship, same crew, different road. It is a new sector every time.';
 }
 
