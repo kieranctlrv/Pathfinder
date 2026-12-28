@@ -190,6 +190,7 @@ const R2_FOESZ={cutter:.72,picket:.78,raider:.9,lancer:.95,screenship:1,ironclad
 const R2_WART={};
 function r2WorldArt(id){
   const R=R2.R;if(!R||!/^c\d$/.test(id))return null;const c=R.cards[+id.slice(1)];
+  if(c&&c.type==='anomaly'&&(!c.p||c.id)&&evArt(c.ev))return evArt(c.ev);   /* encounters: ui-events.js */
   if(!c||!c.foe||!(c.type==='contact'||c.type==='guardian')||(c.p&&!c.id))return null;
   const d=R2_ARTDEF[c.foe]||R2_ARTDEF.raider;
   return R2_WART[c.foe]||(R2_WART[c.foe]={id:id,art:{id:'R2-FOE-'+c.foe,model:MD(d.kit,d.params,d.skin,SHV),scene:{kind:'model'}}});

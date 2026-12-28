@@ -45,12 +45,11 @@ function hailMake(R){
       [hPick(['You\'re not Cordon. Good. Come alongside.','Pathfinder? Heard of you. Come in quiet.'],seed),safe+' crates on the pad are clean. The '+risky+' sealed ones might bite.','Take one and go before the pickets swing by.']};}
   if(t==='wreck'){const nm=hPick(['Sallow Reach','Kettle Nine','Long Patience','Dorrin\'s Lamp','Ninefold'],seed);
     return {kind:'beacon',species:'beacon',seed,who:'DISTRESS BEACON',lines:['This is the '+nm+'. Hull breach, all decks.','Repeating. Anyone receiving, the cargo is yours.','Tell the Cordon we never paid their toll.']};}
-  if(t==='trace')return {kind:'cordon',species:'human',seed,who:'RECORDED TRAFFIC',lines:['Rearguard log. Warden Kael passed this point.','Orders stand. Hold the gates, find the Pathfinder.']};
+  if((t==='trace'||t==='anomaly')&&R.phase!=='fight')return null;   /* the event window does the talking (ui-events.js) */
   if(t==='gate')return {kind:'machine',species:'machine',seed,who:'GATE CONTROL',lines:['Refit gate, sector '+R.sector+'. Repairs, supplies, upgrades. Salvage only.',R.sector<5?'Sector '+(R.sector+1)+' lies beyond. Clearance granted.':'No sector lies beyond. Clearance granted.']};
-  if(t==='anomaly'){const ev=R.event||{};return {kind:'anomaly',species:'none',seed,who:'UNKNOWN SIGNAL',lines:['A tone, repeating every few seconds. No one is speaking.',(ev.name?r2U(ev.name)+'. ':'')+'The source does not answer.']};}
-  if(t==='contact'||t==='guardian'||t==='intercept'){
+  if(t==='contact'||t==='guardian'||t==='intercept'||t==='anomaly'){
     const f=R.fight;if(!f)return null;const def=RD.ENEMIES[f.enemyId]||{},nm=f.enemy.name||def.name||'Contact',wreck=def.faction==='Wreckers';
-    if(f.enemyId==='kael')return {kind:'kael',species:'human',seed,who:'WARDEN IDRIS KAEL',lines:['Five sectors, Pathfinder. I\'ve read every report.','You should have stayed lost.','Come, then. Let\'s finish it.']};
+    if(f.enemyId==='kael')return {kind:'kael',species:'human',seed,who:'WARDEN IDRIS KAEL',lines:REV.kaelHail(R,hashStr(R.seed+':kael'))};
     if(t==='intercept'){const n=(R.marks||1);return {kind:'rear',species:'human',seed,who:'REARGUARD · '+r2U(nm),lines:[['Rearguard to Pathfinder. You were warned.','Second time, Pathfinder. There won\'t be many more.','Last warning. After this, the Warden comes himself.'][clamp(n-1,0,2)],'Cut your drive and stand by.']};}
     if(t==='guardian')return {kind:'cordon',species:'human',seed,who:'GATE WARDEN · '+r2U(nm),lines:['This gate is closed to you, Pathfinder.','Sector '+R.sector+' ends here. So do you.']};
     return wreck?{kind:'wrecker',species:'human',seed,who:r2U(nm),lines:[hPick(['Nice ship. We\'ll take it in pieces.','Look what drifted in.','That hull\'s worth more than your crew.'],seed),'Cut your drive and maybe we leave you the hull.']}
@@ -61,6 +60,7 @@ function hailMake(R){
 /* one hail per place: made when you arrive (called from r2Render) */
 function r2HailCheck(){
   const R=R2.R;if(!R||R.over||!R.cur)return;
+  evKaelPhase(R);
   const ok=R.phase==='offers'||R.phase==='event'||R.phase==='refit'||(R.phase==='fight'&&R.fight&&R.fight.turn<=1);if(!ok)return;
   const key=R.sector+'|'+R.passage+'|'+R.cur.type+'|'+(R.stats.fights||0);if(R.hailKey===key)return;R.hailKey=key;
   const h=hailMake(R);if(!h)return;
@@ -69,7 +69,7 @@ function r2HailCheck(){
   r2Vox({k:'hail',hid:h.id,t:'INCOMING HAIL',who:h.who});hbChirp();
 }
 const hailById=id=>(R2.R&&R2.R.hails||[]).find(h=>h.id===id);
-const hailLive=h=>h&&!h.ans&&R2.R&&h.key===R2.R.hailKey&&R2.R.phase!=='choose';
+const hailLive=h=>h&&!h.ans&&R2.R&&(h.tx||h.key===R2.R.hailKey&&R2.R.phase!=='choose');
 
 /* ---- where a hail plays: the open window, the Bridge viewer square, the combat stage, Helm's view, or Comms ---- */
 function hpHost(){
@@ -112,7 +112,7 @@ const HS_COL={trader:'255,205,117',outpost:'167,240,112',machine:'115,239,247',b
 function hsDraw(c,h,now,talk){
   fit(c);const d=c.dpr||1,W=c.width,H=c.height,LW=96,LH=72;   /* fixed frame, drawn centred at the canvas height so the figure keeps its shape */
   if(!HP.buf)HP.buf=document.createElement('canvas');if(HP.buf.width!==LW||HP.buf.height!==LH){HP.buf.width=LW;HP.buf.height=LH;}
-  const x=HP.buf.getContext('2d'),col=HS_COL[h.kind]||'148,176,194',rn=saRand(h.seed+7);
+  const x=HP.buf.getContext('2d'),col=h.col||HS_COL[h.kind]||'148,176,194',rn=saRand(h.seed+7);
   x.fillStyle='#07080f';x.fillRect(0,0,LW,LH);
   /* back light */
   const cx=LW/2,cy=LH*.48;for(let yy=0;yy<LH;yy++)for(let xx=0;xx<LW;xx++){const r=Math.hypot((xx-cx)/LW,(yy-cy)/LH)*2.2,a=Math.max(0,1-r);if(TT_BAYER[yy&3][xx&3]/16<a*a*.9){x.fillStyle='rgba('+col+','+(.18+a*.35).toFixed(2)+')';x.fillRect(xx,yy,1,1);}}
@@ -155,7 +155,7 @@ function r2HailCard(e){
   return n;
 }
 /* the prompt in the trade or event window */
-function r2HailPrompt(box){const R=R2.R,h=(R.hails||[]).slice(-1)[0];if(!hailLive(h)||!box)return;const ph=box.querySelector('.ph');if(!ph||ph.querySelector('.hail-ask'))return;
+function r2HailPrompt(box){const R=R2.R,h=(R.hails||[]).slice(-1)[0];if(!hailLive(h)||h.tx||!box)return;const ph=box.querySelector('.ph');if(!ph||ph.querySelector('.hail-ask'))return;
   const b=el('button','mini hail-ask');b.type='button';b.textContent='INCOMING HAIL · ANSWER';b.addEventListener('click',()=>r2HailAnswer(h.id));ph.insertBefore(b,ph.firstChild);}
 
 /* ---- quiet chatter on Comms: flavour that matches the Run ---- */

@@ -45,7 +45,7 @@ function r2Record(){
 function r2NodeName(c,ix,all){
   if(c.p&&!c.id)return spBlipName(c);
   let n=R2_TYPE[c.type];
-  if(c.type==='anomaly'){const a=RM.ANOMALIES.find(x=>x.id===c.ev);if(a)n=r2U(a.name);}
+  if(c.type==='anomaly'){const a=REV.byId(c.ev);if(a)return r2U(a.name);}
   const same=all.filter(x=>x.type===c.type).length;
   if(same>1)n+=' '+'ABC'[all.filter((x,i)=>x.type===c.type&&i<=ix).length-1];
   return n;
@@ -62,12 +62,12 @@ function r2Bridge(){
   const choose=R.phase==='choose'&&!R.over,cards=choose?R.cards:[];
   const POS={1:[17],2:[10,24],3:[7,17,27]},ys=POS[Math.min(3,Math.max(1,cards.length))]||[17];
   const nodes={};
-  const curName=R.cur?R2_TYPE[R.cur.type]:R2.last;
+  const curName=R.cur?r2TypeName(R.cur):R2.last;
   nodes.cur={id:'cur',type:R.cur?R2_NODE[R.cur.type]:'colony',layer:0,x:6,y:17,links:cards.map((c,i)=>'c'+i),name:curName,tag:'YOUR POSITION',rev:true,base:false,gate:false};
   cards.forEach((c,i)=>{
     if(c.p&&!c.found)return;   /* core loop step 3: only what a scan has found can be folded to */
     let x=22,y=ys[i]||17;if(c.p){const l=Math.hypot(c.p[0],c.p[1])||1;x=6+c.d*c.p[0]/l;y=17+c.d*c.p[1]/l;}
-    nodes['c'+i]={id:'c'+i,type:R2_NODE[c.type],layer:1,x,y,links:[],name:r2NodeName(c,i,cards),tag:c.p&&!c.id?'UNIDENTIFIED':R2_TYPE[c.type],rev:true,base:false,gate:false};});
+    nodes['c'+i]={id:'c'+i,type:R2_NODE[c.type],layer:1,x,y,links:[],name:r2NodeName(c,i,cards),tag:c.p&&!c.id?'UNIDENTIFIED':r2TypeName(c),rev:true,base:false,gate:false};});
   nodes.cur.links=nodes.cur.links.filter(k=>nodes[k]);
   const sec=r2Sec();
   nodes.goal={id:'goal',type:'gate',layer:2,x:35,y:17,links:[],name:r2U(sec.name),tag:R.passage>=6?'SECTOR GUARDIAN':'END OF SECTOR '+R.sector,rev:true,base:false,gate:true};
@@ -184,7 +184,7 @@ function r2Start(o){
   else{
     if(d)backupSlot('run');
     const seed=(o.run&&o.run.seed)||Math.random().toString(36).slice(2,8).toUpperCase();
-    R=RM.newRun({seed:seed,crew:crewForRun()});R2.last='SECTOR ENTRY';
+    R=RM.newRun(Object.assign({seed:seed,crew:crewForRun()},evCarry()));R2.last='SECTOR ENTRY';
   }
   R2.R=R;R2.busy=false;R2.sel=null;R2.pop=null;R2.pause=false;R2.live=true;R2.course=null;R2.encHide=false;R2.encKey='';
   S.alert='green';S.mode='run';
@@ -214,7 +214,7 @@ function r2Start(o){
   r2Save();go(R.phase==='fight'&&!R.over?'tactical':'home');r2Render();
 }
 function r2NewRun(seed){
-  const R=RM.newRun({seed:seed||Math.random().toString(36).slice(2,8).toUpperCase(),crew:crewForRun()});
+  const R=RM.newRun({seed:seed||Math.random().toString(36).slice(2,8).toUpperCase(),crew:crewForRun(),...evCarry()});
   R2.R=R;R2.busy=false;R2.sel=null;R2.pop=null;R2.pause=false;R2.course=null;R2.encHide=false;R2.encKey='';R2.last='SECTOR ENTRY';
   S.homeSel=null;S.logs=[];S.clog=[];r2Alert('green');r2Save();go('home');r2Render();
   r2Say('RUN STARTED. SEED '+R.seed+'.');
@@ -383,7 +383,7 @@ function r2PhaseText(){
   if(R.phase==='choose'&&R.intercept)return 'REARGUARD INBOUND, AFT. IT REACHES YOU ON YOUR NEXT SCAN OR FOLD.';
   if(R.phase==='choose'&&R.resume)return 'BACK ON STATION. '+r2ResumeText(R.resume)+' IS READY TO RESUME.';
   if(R.phase==='offers')return 'OFFERS ARE WAITING AT '+(R.cur?r2U(R2_TYPE[R.cur.type]):'THIS SITE')+'.';
-  if(R.phase==='event')return 'AN EVENT NEEDS A DECISION.';
+  if(R.phase==='event')return evWaits(R);
   if(R.phase==='refit')return 'THE REFIT GATE IS OPEN.';
   return 'CHOOSE THE NEXT PASSAGE.';
 }
@@ -399,7 +399,7 @@ function r2Actions(){
   if(R.phase==='choose'&&R.resume&&!S.engaged){const rs=R.resume;a.push({t:'RESUME '+r2ResumeText(rs),c:'--orange',fn:()=>r2Resume(),p:0});}
   if(R.phase==='choose'&&RM.canLandNow(R)&&!S.engaged)a.push({t:'LAND THE REROUTE NOW',c:'--orange',fn:()=>r2LandNow(),p:2});
   if(R.phase==='offers')a.push({t:'OPEN THE OFFERS',c:'--yellow',fn:()=>{R2.encHide=false;r2Enc();},p:1});
-  if(R.phase==='event')a.push({t:'RESPOND TO THE EVENT',c:'--yellow',fn:()=>{R2.encHide=false;r2Enc();},p:1});
+  if(R.phase==='event')a.push({t:evVerb(R),c:'--yellow',fn:()=>{R2.encHide=false;r2Enc();},p:1});
   if(R.phase==='refit'){a.push({t:'OPEN REQUISITION',c:'--yellow',fn:()=>{S.cargoTab='req';go('cargo');},p:1});a.push({t:R.sector>=5?'LEAVE THE GATE':'LEAVE THE GATE: SECTOR '+(R.sector+1),c:'--orange',fn:()=>r2LeaveGate(),p:2});}
   if(R.phase==='choose'){
     const can=R.cards.some(c=>R.ship.lumite+1e-9>=c.fuel*RM.foldFuelMult(2))||r2Stat('hullFold',0)>0;
@@ -421,8 +421,8 @@ function r2CardTags(c){
   if(c.type==='wreck')L.push('LOOT: 2 SAFE PICKS, 2 RISKY');
   if(c.type==='outpost')L.push('A TRADER: SPEND SALVAGE');
   if(c.type==='shop')L.push('THE SHOP: SPEND SALVAGE');
-  if(c.type==='trace')L.push('+6 DATA. 2 SAFE PICKS, 2 RISKY');
-  if(c.type==='anomaly'){const a=RM.ANOMALIES.find(x=>x.id===c.ev);if(a)L.push('A CHOICE WITH A COST OR A RISK');}
+  if(c.type==='trace')L.push('KAEL LEFT SOMETHING. +6 DATA, THEN 2 SAFE PICKS, 2 RISKY');
+  if(c.type==='anomaly')L.push({distress:'SOMEBODY NEEDS HELP',colony:'A SETTLEMENT IS CALLING',signal:'NO REGISTRY, NO ANSWER',person:'A HAIL FROM SOMEONE WHO KNOWS THE SHIP'}[c.kind]||'SOMETHING ODD: A CHOICE TO MAKE');
   if(c.type==='gate')L.push('REPAIR, RESUPPLY, RAISE PART TIERS');
   if(c.crossesMark)L.push(I.hunt?'CROSSES AN INTERCEPT MARK: '+r2U(I.hunt):'CROSSES AN INTERCEPT MARK');
   return L;
@@ -442,7 +442,7 @@ function r2HomeMap(){
     if(hint.dataset.r2!==t){hint.dataset.r2=t;hint.dataset.lg='';hint.dataset.sp='';hint.innerHTML=t;}}
   }else if(mode==='plan'){
     const ix=+sel.slice(1),c=R.cards[ix],isCourse=!!(S.dest&&S.dest.id===sel),wPlan=S.warpSet>=1?S.warpSet:Math.min(6,maxWarp()),short=R.ship.lumite+1e-9<r2FoldCost(c,wPlan)&&!(r2Stat('hullFold',0)>0&&!R.flags.hullFold);
-    {const nm=r2NodeName(c,ix,R.cards);$('#mc-name').textContent=nm===R2_TYPE[c.type]?nm:nm+', '+R2_TYPE[c.type];}
+    {const nm=r2NodeName(c,ix,R.cards);$('#mc-name').textContent=nm===R2_TYPE[c.type]?nm:nm+', '+r2TypeName(c);}
     const d=distTo(sel),w=S.warpSet>=1?S.warpSet:Math.min(6,maxWarp()),eta=d/Math.max(.001,r2V(w));
     const rows=[['DISTANCE',fmt(d)+' LY',false],['ETA AT FOLD '+fmt(w),fmtEta(eta),false],['LUMITE COST AT FOLD '+fmt(w),r2FoldCost(c,w)+' OF '+(Math.round(R.ship.lumite*10)/10),short],['SHIP TIME',(isFinite(eta)?Math.max(1,Math.round(eta*R2_TRANSIT)):'--')+' MIN (THREAT NOW '+Math.round(R.threat)+'%)',false]];
     r2CardTags(c).forEach(t=>rows.push([t.split(':')[0],t.indexOf(':')>0?t.slice(t.indexOf(':')+1).trim():'',/INTERCEPT MARK/.test(t)]));
@@ -597,11 +597,11 @@ function r2IntelPanel(flick){
   const cards=R.phase==='choose'&&!R.over?R.cards:[];
   d.innerHTML='';
   const add=(k,v)=>{const w=el('div'),t=el('dt'),x=el('dd');t.textContent=k;x.textContent=v;w.appendChild(t);w.appendChild(x);d.appendChild(w);};
-  if(!cards.length){add('PLACE',R.cur?R2_TYPE[R.cur.type]:R2.last);add('STATE',r2PhaseText().replace(/\.$/,''));add('SECTOR',r2U(r2Sec().name));}
+  if(!cards.length){add('PLACE',R.cur?r2TypeName(R.cur):R2.last);add('STATE',r2PhaseText().replace(/\.$/,''));add('SECTOR',r2U(r2Sec().name));}
   else{
     S.catIdx=clamp(S.catIdx||0,0,cards.length-1);
     const c=cards[S.catIdx],I=RM.cardIntel(R,c);
-    add('NAME',r2NodeName(c,S.catIdx,cards));add('TYPE',R2_TYPE[c.type]);add('FOLD',(Math.round(c.fuel*100)/100)+' LUMITE');
+    add('NAME',r2NodeName(c,S.catIdx,cards));add('TYPE',r2TypeName(c));add('FOLD',(Math.round(c.fuel*100)/100)+' LUMITE');
     if(c.type==='contact'||c.type==='guardian')add('FOE',I.foe?r2U(I.foe):'UNKNOWN');
   }
   if(flick&&!REDUCED){d.classList.remove('flick');void d.offsetWidth;d.classList.add('flick');}
@@ -706,7 +706,7 @@ function r2FuelLine(){
 function r2FoldCard(ix){
   const R=R2.R;if(R.phase!=='choose')return false;
   const c=R.cards[ix];if(!c)return false;
-  R2.msgs=[];const label=R2_TYPE[c.type];
+  R2.msgs=[];const label=r2TypeName(c);
   const pass0=R.sector*10+R.passage;
   const r=RM.fold(R,ix,{factor:S.warpSet||S.warpEff,noIntercept:true});
   if(r&&r.ok!==false&&c.p)R2.at={pass:pass0,p:c.p.slice()};
@@ -722,7 +722,7 @@ function r2FoldCard(ix){
    else if(R.phase==='refit')r2ArriveCard('GATE REACHED','REFIT GATE · SECTOR '+R.sector,'gold');
    else r2ArriveCard('ARRIVED',r2NodeName(c,ix,R.cards)===label?label:r2NodeName(c,ix,R.cards)+' · '+label,'');
    if(R.ship.lumite<2&&R.phase!=='refit')r2Say('LUMITE LOW: '+(Math.round(R.ship.lumite*10)/10)+' LEFT',true);
-   if(!(R.ship.lumite<1.5&&r2Voice('lumiteLow')))r2Voice('arrive_'+c.type,{foe:E?E.name:(c.foe&&RD.ENEMIES[c.foe]?RD.ENEMIES[c.foe].name:'a warship')});}
+   if(!(R.ship.lumite<1.5&&r2Voice('lumiteLow')))r2Voice('arrive_'+(c.kind||c.type),{foe:E?E.name:(c.foe&&RD.ENEMIES[c.foe]?RD.ENEMIES[c.foe].name:'a warship')});}
   r2Snd('warpUp');
   if(R.phase==='fight'){
     R2.sel=null;R2.feed=[];R2.busy=false;R2.pop=null;const m=R.fight.meta||{};
@@ -732,12 +732,12 @@ function r2FoldCard(ix){
     R2.defer=true;
   }
   r2Save();r2Render();
-  if(R2.defer){const nm=R2_TYPE[(R.cur&&R.cur.type)||'wreck']||'THE SITE';toast('ARRIVED AT '+nm+'.',[{t:R.phase==='refit'?'OPEN THE GATE':R.phase==='event'?'INVESTIGATE':'INVESTIGATE',fn:()=>{R2.encHide=false;r2Enc();}}],SND.arrive);}
+  if(R2.defer){const nm=(R.cur&&r2TypeName(R.cur))||'THE SITE';toast('ARRIVED AT '+nm+'.',[{t:R.phase==='refit'?'OPEN THE GATE':R.phase==='event'?evVerb(R):'INVESTIGATE',fn:()=>{R2.encHide=false;r2Enc();}}],SND.arrive);}
   return true;
 }
 function r2LeaveGate(){
   const R=R2.R,r=RM.leaveGate(R);r2Snd('warpUp');
-  if(r&&r.ok!==false){R2.last='SECTOR ENTRY';R2.encHide=false;r2Vox({k:'div',t:'SECTOR '+R.sector+' OF 5 \u00b7 '+r2U(r2Sec().name)});r2Say('SECTOR '+R.sector+': '+r2U(r2Sec().name));r2Voice('sectorEnter',{sector:r2Sec().name});if(curView==='cargo')go('home');}
+  if(r&&r.ok!==false){R2.last='SECTOR ENTRY';R2.encHide=false;r2Vox({k:'div',t:'SECTOR '+R.sector+' OF 5 \u00b7 '+r2U(r2Sec().name)});r2Say('SECTOR '+R.sector+': '+r2U(r2Sec().name));r2Voice('sectorEnter',{sector:r2Sec().name});evKaelEnter(R);if(curView==='cargo')go('home');}
   r2Do(r);
 }
 

@@ -87,13 +87,7 @@ function r2Enc(){
     return;
   }
   if(R.phase==='event'){
-    const ev=R.event;pn.style.setProperty('--pc','var(--yellow)');h3.textContent=r2U(ev.name);
-    line(ev.text||ev.desc||'A DECISION IS NEEDED.');
-    ev.choices.forEach((c,ix)=>{
-      const tags=[['COST: '+r2CostText(c.cost||{}),(c.cost&&(c.cost.hull||c.cost.lumite))?'bad':'info'],['GAIN: '+r2RewText(c.reward||{}),'good']];
-      if(c.risk)tags.push(['RISK: '+c.risk.chance+'% FOR HULL -'+c.risk.penalty.hull,'bad']);
-      ch.appendChild(r2Choice(c.label,tags,()=>{const r=RM.eventChoice(R,ix);if(r&&r.ok)r2Say(r.bad?'IT WENT BADLY':'DONE',r.bad);r2Do(r);},(c.cost&&c.cost.lumite||0)>R.ship.lumite,'lav'));
-    });
+    evWindow(pn,tr,ch,h3);   /* ui-events.js */
     return;
   }
   if(R.phase==='refit'){

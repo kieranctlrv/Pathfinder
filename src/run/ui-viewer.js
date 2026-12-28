@@ -15,7 +15,7 @@ function vwArt(c,ix,now){
   try{
     let d=VW_DEF.get(c);
     if(!d){if(c.foe&&(c.type==='contact'||c.type==='guardian'))d=r2ArtDef(c.foe);
-      else{const a=worldAsset('c'+ix);if(a&&a.art&&a.art.model){const e=entryDef(a.art,'c'+ix);d=Object.assign({},e,{res:e.res||[96,64]});}}
+      else{const a=(c.type==='anomaly'&&evArt(c.ev))||worldAsset('c'+ix);if(a&&a.art&&a.art.model){const e=entryDef(a.art,'c'+ix);d=Object.assign({},e,{res:e.res||[96,64]});}}
       if(d){d=Object.assign({},d,{frames:24,spin:d.sweep&&d.sweep<360?260:325});VW_DEF.set(c,d);}}   /* viewer size: twice the angles, so the slow turn is smooth */
     return d?mdCanvas(d,now):null;
   }catch(_){return null;}
