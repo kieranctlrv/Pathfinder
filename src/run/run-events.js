@@ -626,7 +626,7 @@ function pickEvent(R, rnd) {
   const s = R.sector, seen = R.evSeen = R.evSeen || [], recent = R.evRecent || [], off = R.evOffered = R.evOffered || [], met = R.evMet = R.evMet || [], tones = R.evTones || [];
   const here = (R.cards || []).map(c => c.ev).filter(Boolean);
   const wk = (list, w) => { let r = rnd() * list.reduce((a, x) => a + w(x), 0); for (const x of list) if ((r -= w(x)) < 0) return x; return list[list.length - 1]; };
-  const boss = R.boss || 'kael', all = k => EVENTS.filter(e => (!e.boss || e.boss === boss) && e.kind === k && inSector(e, s) && here.indexOf(e.id) < 0), pool = {}, plain = ['anomaly', 'distress', 'colony', 'signal'];
+  const boss = R.boss || 'kael', all = k => EVENTS.filter(e => (!e.boss || e.boss === boss) && (!e.after || (R.keys || []).indexOf(e.after) >= 0) && e.kind === k && inSector(e, s) && here.indexOf(e.id) < 0), pool = {}, plain = ['anomaly', 'distress', 'colony', 'signal'];
   plain.forEach(k => { pool[k] = all(k).filter(e => seen.indexOf(e.id) < 0); });
   pool.person = met.length >= PERSON_MAX ? [] : Object.keys(PEOPLE).filter(w => met.indexOf(w) < 0 && inSector(PEOPLE[w], s)).map(w => personEvent(R, w)).filter(e => e && here.indexOf(e.id) < 0);
   /* about half of what you meet belongs to this hunt, as long as it has something new to say here */

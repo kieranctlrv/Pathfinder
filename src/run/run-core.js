@@ -210,7 +210,8 @@ function makeIntent(f, id, atkId, arc) {
   return out;
 }
 /* the enemy's next move: a queued step of a special first, then its rhythm, then its ordinary table */
-function rollIntent(f) {
+function rollIntent(f) { f.enemy.guard = null; nextIntent(f); const q = D.INTENTS[f.enemy.intent.id]; if (q && q.ready) q.ready(f, f.enemy, f.enemy.intent); }   /* ready: a boss's move sets its own aim or stance as it is chosen, so the tell is true */
+function nextIntent(f) {
   const def = D.ENEMIES[f.enemyId], E = f.enemy, R = rhythmOf(f); E.hardened = 0; E.took = 0; E.acted = 0;
   if (R && E.wait == null) E.wait = R.first;
   if (!(E.queue && E.queue.length) && R) { if (E.wait <= 0) { E.queue = R.seq.slice(); E.wait = R.every; } else E.wait--; }
@@ -282,6 +283,7 @@ function foeMul(f, sl, kin) {
   const E = f.enemy, p = phaseDef(f); let m = strainMul(f) * (p ? p.take : 1);
   if (E.dronesMax) m *= wstat(f, sl, 'w.cloud', 0) ? 1.5 : kin ? 1.25 : 0.65;
   if (E.hardened) m *= 0.5;
+  if (E.guard && (E.guard === 'tubes') === !!kin) m *= 0.5;   /* braced against one kind of gun: 'lances' or 'tubes' */
   return m;
 }
 /* everything about one shot that does not depend on the dice */

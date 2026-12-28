@@ -15,7 +15,7 @@ function bossPool(L,bank,key){
   let out=(mine?[]:(L||[]).filter(q=>RB.ok(txt(q),B))).concat(own);if(!out.length)out=L||[];BOSS_MEMO[id]={src:L,out};return out;
 }
 /* the art, size and handling a boss brings for its ships (rec.art = {foeId:{kit,params,skin,size,ship:{nose,eng,guns,mv,lunge,fires},phases:{2:{params,skin}}}}) */
-function bossArtIn(){RB.LIST.forEach(b=>Object.keys(b.art||{}).forEach(id=>{const a=b.art[id];R2_ARTDEF[id]={kit:a.kit||'hull',params:a.params,skin:a.skin,ph:a.phases};if(a.size)R2_FOESZ[id]=a.size;if(a.ship)TL_SHIP[id]=a.ship;}));}
+function bossArtIn(){RB.LIST.forEach(b=>Object.keys(b.art||{}).forEach(id=>{const a=b.art[id];R2_ARTDEF[id]={kit:a.kit||'hull',params:a.params,skin:a.skin,ph:a.phases};if(a.size)R2_FOESZ[id]=a.size;if(a.ship)TL_SHIP[id]=a.ship;}));RB.LIST.forEach(b=>Object.assign(TL_ID,b.tells||{}));}
 /* who has been hunted and beaten: PROFILE.bosses = {id:{n,w}}. Wins from before there was a choice were all Kael */
 function bossRec(id){const P=PROFILE.bosses||(PROFILE.bosses={});if(!P.kael&&PROFILE.wins)P.kael={n:PROFILE.runs||PROFILE.wins,w:PROFILE.wins};return P[id]||{n:0,w:0};}
 function bossCount(R){bossRec(R.boss);const P=PROFILE.bosses,q=P[R.boss]=P[R.boss]||{n:0,w:0};q.n++;if(R.over==='won')q.w++;P.last=R.boss;}

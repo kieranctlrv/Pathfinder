@@ -39,6 +39,9 @@ SKINS.corsair={pri:'#9C4356',trim:'#FFCD75',str:'#6B7A88',glass:'#73EFF7',rock:'
 SKINS.quiet={pri:'#3E4A6C',trim:'#9BE7FF',str:'#2E3754',glass:'#D8F8FF',rock:'#333C57',beacon:'#9BE7FF',engine:'#6FA8E8',a1:'#4A5880',a2:'#2A3350',a3:'#5C6C9A',a4:'#9BE7FF',light:'#9BE7FF'};
 SKINS.warden2=Object.assign({},SKINS.warden,{trim:'#EF7D57',a2:'#A0522D',light:'#FF9F43',beacon:'#FF9F43'});
 SKINS.warden3=Object.assign({},SKINS.warden,{pri:'#3A2030',trim:'#F0506E',str:'#4A3040',a1:'#4A2434',a2:'#7A2E22',glass:'#FFCD75',light:'#FF5A3C',beacon:'#F0506E',engine:'#FF5A3C'});
+/* the Evensong: Concord blue left out in the light for fourteen years, brass still polished */
+SKINS.evensong={pri:'#4C6A86',trim:'#E8C26A',str:'#C9C2AE',glass:'#FFE3A3',rock:'#6B5848',beacon:'#FFCD75',engine:'#FFA63A',a1:'#DAD4C2',a2:'#7E8F9C',a3:'#B5763C',a4:'#33495E',light:'#FFD98A'};
+SKINS.evensong3=Object.assign({},SKINS.evensong,{pri:'#4A4E62',str:'#A79A88',engine:'#FF6B3A',light:'#FF9F43',beacon:'#EF7D57'});
 SKINS.jammer={pri:'#4A5468',trim:'#4FD1C5',str:'#8A97B0',glass:'#7FF0E0',rock:'#3A4254',beacon:'#7FF0E0',engine:'#4FD1C5',a1:'#566075',a2:'#2A3140',a3:'#4FD1C5',a4:'#8FA3C4',light:'#7FF0E0'};
 SKINS.shroud={pri:'#5A4670',trim:'#B56BE8',str:'#8A7898',glass:'#F0C8FF',rock:'#6C5A84',beacon:'#F0C8FF',engine:'#D58CFF',a1:'#8A7898',a2:'#A55BD6',a3:'#5A4670',a4:'#B56BE8',light:'#F0C8FF'};
 const mHex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
@@ -233,6 +236,23 @@ function kHull(P){
       if(ph>2){mrB=Math.max(mrB,-mBox(x-.6,y,z-.5,.3,.6,.32),-mS(x-1.7,y,z+.42,.3));mrU(mCap(x,y,z,-1.9,.1,.1,1.5,.1,.05,.24),6);}   /* phase 3: holed through, the drive core showing */
       return mrB;},
      win(m){return (mrM===3)?230:(mrM===0&&Math.abs(m[1])<.08&&m[0]>-2&&m[0]<1.6&&mH(Math.floor(m[0]*6),Math.floor(m[2]*6))>.75?180:0);}};
+  }
+  if(A==='sister'){const ph=P.phase|0||1;   /* CNS Evensong: the Pathfinder's hull with two rings, a boat deck each side, and more mending than paint */
+    return {r:1.9,rx:3.2,rz:3.2,
+     map(x,y,z){mrB=1e9;
+      mrU(mCap(x,y,z,-2.4,0,0,1.6,0,0,.24),0);mrU(mEll(x-2.05,y,z,.8,.36,.52),2);mrU(mEll(x-2.3,y-.26,z,.3,.12,.2),3);mrU(mCylX(x+2.45,y,z,.3,.14),1);
+      const torn=ph>1?-(Math.abs(z+1.0)-.42):-9;   /* phase 2 on: the fore ring has a bite out of it */
+      mrU(Math.max(mTorX(x-.75,y,z,1.05,.1),torn),1);mrU(ph>2?1e9:mTorX(x+.75,y,z,1.05,.1),1);
+      mrU(mCap(x,y,z,.75,0,-1.0,.75,0,1.0,.05),2);mrU(mCap(x,y,z,-.75,0,ph>2?-.5:-1.0,-.75,0,ph>2?.4:1.0,.05),2);
+      [1,-1].forEach(sg=>{const lost=ph>1&&sg<0;mrU(mCap(x,y,z,-1.9,0,sg*.62,lost?-1.15:.1,0,sg*.62,.13),7);mrU(mCap(x,y,z,-1.4,0,sg*.6,-1.4,0,0,.05),2);
+        if(!lost)for(let i=0;i<3;i++)mrU(mEll(x+1.55-i*.6,y-.18,z-sg*.62,.2,.08,.11),i===1?9:8);
+        mrU(mCylX(x+2.1,y,z-sg*.62,.12,.1),2);mrU(mCylX(x+2.25,y,z-sg*.62,.09,.05),6);
+        if(ph>1){mrU(mCap(x,y,z,.95,.05,sg*.66,2.2,.05,sg*.66,.15),9);mrU(mS(x-2.3,y-.05,z-sg*.66,.15),5);}});   /* phase 2: covers off, both tubes run out, one boat deck shot away */
+      mrU(mBox(x+.2,y-.27,z+.05,.5,.04,.17),10);mrU(mBox(x-1.0,y-.25,z-.06,.25,.04,.15),9);
+      mrU(mCap(x,y,z,-1.5,.2,0,-1.5,.8,0,.025),2);mrU(mS(x+1.5,y-.85,z,.08),5);
+      if(ph>2){mrB=Math.max(mrB,-mBox(x+.1,y-.05,z-.24,.55,.4,.14));mrU(mCap(x,y,z,-1.5,.06,.04,.8,.06,.04,.17),6);}   /* phase 3: a ring gone, the reactor glowing through her side */
+      return mrB;},
+     win(m){return mrM===3?230:mrM===2&&m[0]>1.5&&Math.abs(m[1])<.2&&mH(Math.floor(m[0]*8),Math.floor(m[2]*8))>.5?200:(mrM===0&&Math.abs(m[1])<.1&&mH(Math.floor(m[0]*6),Math.floor(m[2]*7))>.55?190:0);}};
   }
   /* second set: one silhouette each, read from above */
   if(A==='hook'){   /* Hook Ship: a breaker's tug with a pair of uneven claws out front */

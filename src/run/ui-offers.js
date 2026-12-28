@@ -53,7 +53,7 @@ function ofWindow(pn,tr,ch,h3){
   OFW.n=0;pn.classList.add('rv','of','of-'+kind);
   pn.style.setProperty('--pc','var(--'+({gate:'yellow',drop:'orange',shop:'blue',trader:'blue',trace:'salmon',wreck:'lav'})[kind]+')');
   const LF=R.lastFight||{},foe=LF.name||'the enemy';
-  h3.textContent=gate?'THE REFIT GATE':drop?(LF.guardian?'THE GATE IS CLEAR':LF.hunt!=null&&LF.hunt>=0?'INTERCEPT BEATEN':'VICTORY'):kind==='shop'?'THE SHOP':kind==='trader'?'THE TRADER':kind==='trace'?'WHAT KAEL LEFT':'THE WRECK';
+  h3.textContent=gate?'THE REFIT GATE':drop?(LF.guardian?'THE GATE IS CLEAR':LF.hunt!=null&&LF.hunt>=0?'INTERCEPT BEATEN':'VICTORY'):kind==='shop'?'THE SHOP':kind==='trader'?'THE TRADER':kind==='trace'?'WHAT '+bossU()+' LEFT':'THE WRECK';
   h3.parentElement.appendChild(evTag('SECTOR '+R.sector+' · '+r2U(r2Sec().name),'kind'));
   const top=el('div','rv-top'),pic=el('div','rv-pic'),cv=el('canvas','of-cv'),say=el('div','rv-say'),p=el('p','rv-text');
   pic.appendChild(cv);pic.setAttribute('aria-hidden','true');top.appendChild(pic);top.appendChild(say);tr.appendChild(top);say.appendChild(p);
