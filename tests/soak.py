@@ -7,6 +7,8 @@ Scenarios are in SCENES; with no names it plays them all, two pages at a time. t
 Time in the page runs SPEED times faster than on the wall (timers and clocks only), so nothing in the game is skipped.
 Screenshots of each Run's end, and of the page when a Run gets stuck, land in tests/shots/soak_*.png.
 """
+import functools
+import http.server
 import json
 import os
 import sys
@@ -16,7 +18,18 @@ import time
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-URL = "file://" + os.path.abspath(os.environ.get("GAME", os.path.join(ROOT, "dist", "index.html")))
+GAME = os.path.abspath(os.environ.get("GAME", os.path.join(ROOT, "dist", "index.html")))
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+# served, not opened as a file: Chromium sometimes hands a reloaded file:// page empty storage, which looks like a lost save
+SERVER = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=os.path.dirname(GAME)))
+threading.Thread(target=SERVER.serve_forever, daemon=True).start()
+URL = "http://127.0.0.1:%d/%s" % (SERVER.server_port, os.path.basename(GAME))
 SHOTS = os.path.join(ROOT, "tests", "shots")
 SPEED = 10
 CLOCK = """(()=>{const k=%d;window.__SPD=k;const p=performance.now.bind(performance),d=Date.now,t0=d(),st=window.setTimeout,si=window.setInterval;

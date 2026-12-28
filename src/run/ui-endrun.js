@@ -20,7 +20,7 @@ function erTurns(R){
   const top=N.rows.filter(x=>x[k]>0).sort((a,b)=>b[k]-a[k]).slice(0,3).sort((a,b)=>a.t-b.t);
   return top.map(x=>{
     if(won)return ['TURN '+x.t,(x.slot?'The '+x.slot+' got through':'We got through')+' for '+Math.round(x.dealt)+' hull.'+(x.t===N.turns?' That was the last of it.':'')];
-    const how=x.src==='turret'?'Gate turret fire':x.atk?(/broadside/.test(x.atk)?'A broadside':/lance/.test(x.atk)?'A lance':'A '+String(x.atk).replace(/_/g,' ')):'A hit';
+    const how=x.src==='turret'?'Gate turret fire':x.atk?(/broadside/.test(x.atk)?'A broadside':/lance/.test(x.atk)?'A lance':(/^[aeiou]/.test(x.atk)?'An ':'A ')+String(x.atk).replace(/_/g,' ')):'A hit';
     return ['TURN '+x.t,how+' into the '+(ER_SIDE[x.arc]||'hull')+', '+Math.round(x.hull)+' hull.'+(x.bare?' That screen was already down.':'')+(x.parts.length?' It took the '+x.parts[0]+' with it.':'')];
   });
 }
@@ -129,7 +129,7 @@ function erBuild(R){
   h4(b,'COMMENDATIONS');line(b,co&&co.cm?'+'+co.cm+' EARNED. '+crewP().cm+' TO SPEND ON TRAINING IN THE CREW.':'NONE THIS TIME. CLEAR A SECTOR OR BRING HOME A RANKED OFFICER TO EARN SOME.',co&&co.cm?'good':'');
   if(co&&co.rows.length)line(b,co.rows.map(t=>r2U(t).replace(/: \+/,' +')).join(' · '),'dim');
   if(co&&co.news.length)line(b,'NEW VETERAN'+(co.news.length>1?'S':'')+': '+co.news.map(r2U).join(', ')+'. READY TO SERVE AGAIN.','good');
-  const ms=erMiles(R);if(ms.length){h4(b,'MILESTONES');ms.forEach(t=>line(b,'◆ '+t,'good'));}
+  const ms=erMiles(R);if(ms.length){h4(b,'MILESTONES');if(ms.length>2)line(b,ms.map(t=>'◆ '+t.split(':')[0]).join('  '),'good');else ms.forEach(t=>line(b,'◆ '+t,'good'));}
   /* the score */
   b=panel('SCORE','yellow');const best=R.prevBest;
   b.appendChild(Object.assign(el('div','er-sc'),{textContent:R.score}));

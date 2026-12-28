@@ -1543,6 +1543,164 @@ body.r2-fast .r2sv .r2-fl,body.r2-fast .r2-ban{animation-duration:.25s}
 .r2-fxl .r2-fl.hull{fill:var(--yellow)}.r2-fxl .r2-fl.miss{fill:var(--lav)}
 body.r2-fast .r2-fxl .r2-fl{animation-duration:.25s;animation-delay:0s!important}
 .r2-ban.turn{left:79%;top:91%;font-size:clamp(14px,2.6cqw,22px);padding:4px 14px;letter-spacing:.08em}
+/* ==== POLISH: one look across the screens the different systems drew (loaded last) ====
+   Reading order: what is happening, what I can do, the small print. Nothing meant to be read is under 14px at Steam Deck size. */
+body.skin-pixel{--green:#a7f070}
+body.skin-pixel .ph{align-items:center}
+body.skin-pixel .ph h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+body.skin-pixel .note{color:var(--lav)}
+/* sliders: square, chunky, like everything else */
+body.skin-pixel input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:0;border:0;background:linear-gradient(90deg,var(--rc,var(--orange)) var(--p,0%),#141624 var(--p,0%));box-shadow:inset 0 -4px 0 rgba(0,0,0,.28),0 0 0 2px var(--frame)}
+body.skin-pixel input[type=range]::-webkit-slider-thumb{width:16px;height:28px;margin-top:-7px;border-radius:0;border:0;background:var(--chalk);box-shadow:inset -4px -4px 0 rgba(0,0,0,.3),0 0 0 3px var(--bg)}
+body.skin-pixel input[type=range]::-moz-range-track{height:14px;border-radius:0;border:0;background:linear-gradient(90deg,var(--rc,var(--orange)) var(--p,0%),#141624 var(--p,0%));box-shadow:0 0 0 2px var(--frame)}
+body.skin-pixel input[type=range]::-moz-range-thumb{width:16px;height:28px;border-radius:0;border:0;background:var(--chalk);box-shadow:inset -4px -4px 0 rgba(0,0,0,.3),0 0 0 3px var(--bg)}
+
+/* ---- Home: the map card ---- */
+body.r2feed .hc-b{height:26px;font-size:calc(15px*var(--ts,1));padding:0 8px;letter-spacing:.02em}
+body.r2feed #mc-hint .sp-l{font-size:calc(15px*var(--ts,1));letter-spacing:.06em;min-width:42px}
+body.r2feed #mc-hint .sp-v{font-size:calc(15px*var(--ts,1));letter-spacing:.02em}
+#mc-hint .sp-turn{margin-top:8px}
+#mc-hint .sp-scan.dim{filter:saturate(.35) brightness(.75)}
+body.r2feed .dc{grid-template-rows:auto auto 1fr;padding:7px 8px 7px 10px;box-shadow:inset 5px 0 0 var(--cc,var(--orange))}
+body.r2feed .dc{column-gap:6px}body.r2feed .dc i{color:var(--orange);align-self:start;width:18px;height:20px}
+body.r2feed .dc b{font-size:calc(18px*var(--ts,1));line-height:1.02;white-space:normal;color:var(--cc,var(--chalk));display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+body.r2feed .dc span{font-size:calc(15px*var(--ts,1));line-height:1.05;white-space:pre;letter-spacing:0;color:var(--chalk)}
+body.r2feed .dc small{font-size:calc(15px*var(--ts,1));line-height:1.05;white-space:normal;letter-spacing:0;align-self:start}
+body.r2feed .dc.old small{color:var(--yellow)}
+body.r2feed .dc-hint{font-size:calc(15px*var(--ts,1))}
+@media (min-width:900px){#home .p-map .dc-row{grid-auto-columns:minmax(132px,1fr);min-height:102px}}
+/* the course panel: three facts on one line, then what the place is */
+.p-map #mc-kv,.p-map #ht-kv{display:flex;flex-wrap:wrap;gap:2px 20px}
+.p-map #mc-kv span,.p-map #ht-kv span{font-size:calc(14px*var(--ts,1));letter-spacing:.02em}
+.p-map #mc-kv b,.p-map #ht-kv b{font-size:calc(18px*var(--ts,1));line-height:1}
+body.r2feed .mc-x label{font-size:calc(15px*var(--ts,1))}
+/* the feed: secondary lines a shade brighter */
+body.skin-pixel .fd-sys time{color:#7f93ad}
+body.skin-pixel.r2feed .fd-now .fd-sit{color:var(--chalk);font-size:calc(19px*var(--ts,1));margin-top:4px}
+
+/* ---- trade, loot, gate and encounter windows ---- */
+#enc .rv .tr{min-height:190px!important;max-height:54vh}
+#enc .rv .rv-top{height:100%}
+#enc .rv-pic{min-height:190px}
+.rv-top{grid-template-columns:clamp(240px,34vw,640px) minmax(0,1fr)}
+#enc .rv .ph h3{font-size:calc(21px*var(--tsh,1));line-height:1.1}#enc .rv .rv-tag.kind{font-size:calc(17px*var(--ts,1))}
+.rv-pic canvas.of-cv{display:block}
+.rv .choices .btn.rv-ch{margin:0}
+#enc .rv .choices .btn.rv-go{width:auto;align-self:flex-start;min-width:230px;padding:10px 26px;font-family:var(--fonth);font-size:calc(18px*var(--ts,1));text-align:center;align-items:center;justify-content:center;color:var(--bg)}
+.rv-off,.r2-off{line-height:1.2}
+#enc .rv-say .fd-off b{font-size:calc(13px*var(--ts,1))}#enc .rv-say .fd-off p,#enc .rv-say .fd-off q{font-size:calc(20px*var(--ts,1))}
+.choices .btn.of-ch{display:grid!important;text-transform:none;cursor:pointer;grid-template-columns:22px 38px minmax(0,1fr) auto;gap:2px 10px;align-items:center!important;justify-content:stretch;width:100%;height:auto;flex:none!important;padding:7px 12px 8px 14px!important;background:var(--panel2)!important;color:var(--chalk)!important;text-align:left;box-shadow:inset 6px 0 0 var(--pc),inset -4px -4px 0 rgba(0,0,0,.3)!important}
+.of-ch .rv-n{grid-row:1/3;font-weight:400;font-size:calc(20px*var(--ts,1));color:var(--pc)}
+.of-ch .cx-ic,.of-ch .pxi{grid-row:1/3;grid-column:2;width:33px;height:33px;image-rendering:pixelated;align-self:center}
+.of-ch .chl{font-size:calc(22px*var(--ts,1))!important;line-height:1.1;color:var(--chalk)}
+.of-ch .rv-tags{justify-content:flex-end;flex-wrap:nowrap}
+.of-ch .rv-tag{white-space:nowrap}
+.of-ch .chl,.of-ch .of-sub{justify-self:start;text-align:left}
+.of-ch>i:empty:not(.pxi){grid-column:2;grid-row:1/3}
+.of-ch .of-sub{grid-column:3/5;font-size:calc(17px*var(--ts,1));line-height:1.12;color:#b8c7d6;text-transform:none;letter-spacing:0}
+.of-ch .rv-tag.info{color:var(--lav)}
+.of-ch:hover:not(.lock),.of-ch:focus-visible{filter:none!important;background:#3d4766!important;outline:2px solid var(--chalk);outline-offset:-2px}
+.choices .btn.of-ch.lock{background:#20243a!important;box-shadow:inset 6px 0 0 #4a5170!important;opacity:1!important}
+.of-ch.lock .chl,.of-ch.lock .rv-n{color:#8b93ad!important}.of-ch.lock .of-sub{color:#7a86a0}.of-ch.lock .cx-ic,.of-ch.lock .pxi{opacity:.45}
+.of-ch.of-mine{background:#1f3a35!important}
+.of-got{cursor:default}
+.of .rv-tags .of-purse{display:inline-flex;align-items:center;gap:6px;color:var(--chalk)}.of-purse .pxi{width:20px;height:20px}
+.of-foot{display:flex;gap:10px;align-items:center;margin-top:4px;flex:none}
+.of-foot .btn{justify-content:center;align-items:center!important;text-align:center}
+.of-foot .btn:not(.rv-go){display:flex!important;font-family:var(--fonth);font-size:calc(14px*var(--ts,1));min-height:42px;padding:0 18px;width:auto;margin:0}
+.of-h{margin:4px 0 -2px;font-family:var(--fonth);font-weight:400;font-size:calc(13px*var(--ts,1));color:var(--orange);flex:none}
+@media (min-width:1100px){
+  .of-shop .choices,.of-wreck .choices,.of-trace .choices,.of-gate .choices{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
+  .of-gate .choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .of .of-h,.of .of-foot,.of .r2-holdln,.of .r2-holdc{grid-column:1/-1}
+  #enc .of-gate .tr{min-height:120px!important;max-height:26vh}#enc .of-gate .rv-pic{min-height:0}#enc .of-gate .rv-top{grid-template-columns:clamp(200px,22vw,420px) minmax(0,1fr)}
+}
+.of-gate .choices{gap:6px!important}
+.of-gate .choices .btn.of-ch{padding:6px 10px 7px 14px!important;grid-template-columns:20px 28px minmax(0,1fr) auto}
+.of-gate .of-ch .cx-ic,.of-gate .of-ch .pxi{width:26px;height:26px}
+.of-gate .of-ch .chl{font-size:calc(19px*var(--ts,1))!important}
+.of-gate .of-ch .rv-tag{font-size:calc(16px*var(--ts,1));padding:0 6px}
+.of-foot{position:sticky;bottom:0;background:var(--panel);padding-top:6px}
+
+/* ---- fights ---- */
+.r2-tr{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.r2-tr .btn.sm.r2-k{display:grid;grid-template-columns:20px minmax(0,1fr);column-gap:8px;align-items:center;text-align:left;padding:4px 8px 6px;height:auto;min-height:40px;font-family:var(--font);background:var(--panel2);color:var(--chalk);box-shadow:inset 5px 0 0 var(--bc),inset -3px -3px 0 rgba(0,0,0,.3)}
+.r2-k i{grid-row:1/3;font-style:normal;font-size:calc(17px*var(--ts,1));color:var(--bc);text-align:right}
+.r2-k b{font-weight:400;font-size:calc(17px*var(--ts,1));line-height:1}
+.r2-k small{font-size:calc(14px*var(--ts,1));line-height:1;color:var(--lav);letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r2-tr .btn.sm.r2-k:hover:not(:disabled){filter:none;background:#3d4766}.r2-tr .btn.sm.r2-k:disabled{opacity:.45}
+.r2-tr .btn.sm.r2-k.on{background:#2b5566;box-shadow:inset 5px 0 0 var(--bc)}
+.r2-tr.r2-arcs{display:flex}
+#view.r2-tac .pb h4{font-size:calc(14px*var(--ts,1));letter-spacing:.06em;margin:5px 0 1px;opacity:1;color:var(--lav)}
+.r2-w{grid-template-columns:30px minmax(0,1fr) auto;padding:4px 8px 5px}
+.r2-w .r2nm{font-size:calc(18px*var(--ts,1))}.r2-w .r2sb{grid-column:2;font-size:calc(14px*var(--ts,1));letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r2-w .r2pp{grid-row:1/3;display:grid;justify-items:end;line-height:1;color:var(--yellow);letter-spacing:0}
+.r2-w .r2pp b{font-weight:400;font-size:calc(22px*var(--ts,1))}.r2-w .r2pp small{font-size:calc(14px*var(--ts,1));color:var(--chalk)}
+.r2-w em{font-size:calc(14px*var(--ts,1));letter-spacing:0}
+.r2-w.lock .r2nm{font-size:calc(15px*var(--ts,1));color:#7f8bb0}.r2-w.lock .r2n{color:#7f8bb0}
+.r2-or .btn.r2-o{align-items:center;text-align:center;justify-content:flex-start;padding:5px 3px 6px;gap:1px;min-width:0}
+.r2-or .r2-o span{font-size:calc(14px*var(--ts,1))!important;letter-spacing:0;line-height:1}.r2-or .r2-o span+span{min-height:2em;display:grid;place-items:center}.r2-or .r2-o small{font-size:calc(14px*var(--ts,1))!important;letter-spacing:0}
+.r2-fire{gap:10px}.r2-fire .btn.big{font-size:calc(14px*var(--ts,1));letter-spacing:0;flex:0 0 46%;padding:6px;min-height:54px}
+.r2-est small{font-size:calc(14px*var(--ts,1));letter-spacing:0;line-height:1.05}.r2-est b{font-size:calc(17px*var(--ts,1));line-height:1.05;letter-spacing:0}.r2-est em{font-size:calc(14px*var(--ts,1));letter-spacing:0}
+.r2-od,.r2-rg span,.r2-rg small,.r2-feed .cf.hint,.r2-wc small{font-size:calc(14px*var(--ts,1));letter-spacing:.03em}
+.r2-wc b{font-size:calc(16px*var(--ts,1))}
+#view.r2-tac .r2-feed .cf{font-size:calc(16px*var(--ts,1));line-height:1.12}
+.tl-es small,.tl-es .d,.tl-es .r2-bar,.tl-es .r2-pp,.tl-es .tl-ph{font-size:calc(14px*var(--ts,1));letter-spacing:.02em}
+.tl-es .c b{font-size:calc(17px*var(--ts,1))}
+.r2-hst .qrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto!important;gap:8px;overflow:visible}
+.r2-hst .r2-wc.none{display:none}.r2-hst .r2-wstrip{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
+.r2-end{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:grid;justify-items:center;gap:4px;padding:14px 0 16px;background:rgba(8,10,22,.84);box-shadow:inset 0 4px 0 var(--ec),inset 0 -4px 0 var(--ec);--ec:var(--orange);pointer-events:none;animation:r2end .4s steps(6)}
+.r2-end.lost{--ec:var(--salmon)}.r2-end.fled{--ec:var(--lav)}
+.r2-end b{font-family:var(--fonth);font-size:clamp(26px,7cqw,64px);line-height:1;color:var(--ec);text-shadow:4px 4px 0 #0b0d1a;white-space:nowrap}
+.r2-end span{font-size:clamp(16px,3cqw,28px);color:var(--chalk);letter-spacing:.06em}
+@keyframes r2end{from{opacity:0;clip-path:inset(48% 0 48% 0)}to{opacity:1;clip-path:inset(0)}}
+
+/* ---- entering a sector ---- */
+.sec{position:fixed;inset:0;z-index:85;background:#0b0d1a;cursor:pointer;animation:secin .4s steps(6)}
+@keyframes secin{from{opacity:0}}
+.sec canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.sec-in{position:absolute;left:5vw;top:0;bottom:0;width:min(600px,50vw);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:14px;color:var(--chalk);text-shadow:2px 2px 0 #0b0d1a}
+.sec-pips{display:flex;gap:6px}.sec-pips i{width:26px;height:8px;background:#333c57}.sec-pips i.done{background:#38b764}.sec-pips i.here{background:var(--orange)}
+.sec small{font-size:calc(20px*var(--ts,1));color:var(--lav);letter-spacing:.06em;margin-bottom:-8px}
+.sec h1{margin:0;font-family:var(--fonth);font-weight:700;font-size:clamp(38px,5.4vw,104px);line-height:.95;color:var(--orange);text-shadow:5px 5px 0 #0b0d1a}
+.sec p{margin:0 0 10px;font-size:calc(clamp(22px,1.8vw,34px)*var(--ts,1));line-height:1.16;text-transform:none}
+.sec-hz{background:rgba(38,43,68,.92);box-shadow:inset 6px 0 0 var(--salmon);padding:10px 14px 12px 20px;text-shadow:none}
+.sec-hz.ord{box-shadow:inset 6px 0 0 var(--orange)}
+.sec-hz b{display:block;font-family:var(--fonth);font-weight:400;font-size:calc(14px*var(--ts,1));color:var(--salmon);margin-bottom:4px}.sec-hz.ord b{color:var(--orange)}
+.sec-hz span{font-size:calc(clamp(19px,1.5vw,28px)*var(--ts,1));line-height:1.14;text-transform:none}
+.sec .btn{text-shadow:none;margin:4px 0 0;padding:12px 28px}
+@media (prefers-reduced-motion:reduce){.sec,.r2-end{animation:none}}
+@media (max-width:800px){.sec-in{width:88vw}}
+
+/* ---- launch menu ---- */
+body.skin-pixel .lc-nav{background:var(--panel2);color:var(--chalk);text-align:left;box-shadow:inset 6px 0 0 var(--frame),inset -4px -4px 0 rgba(0,0,0,.3)}
+body.skin-pixel .lc-nav:hover{background:#3d4766;filter:none}
+body.skin-pixel .lc-nav.on{background:var(--orange);color:var(--bg);box-shadow:inset -4px -4px 0 rgba(0,0,0,.3),inset 4px 4px 0 rgba(255,255,255,.28)}
+body.skin-pixel .lc-aud .btn{background:var(--panel);color:var(--lav);box-shadow:inset 0 0 0 2px var(--panel2);font-size:calc(13px*var(--ts,1))}
+body.skin-pixel .lc-aud .btn:hover{color:var(--chalk)}
+body.skin-pixel .lc-main h4{font-size:calc(20px*var(--ts,1))}
+body.skin-pixel .lc-main .lc-p,body.skin-pixel .lc-mode span,body.skin-pixel .lc-warn{font-size:calc(19px*var(--ts,1));text-transform:none;line-height:1.2;color:#c3d0dc}
+body.skin-pixel .lc-main .btn[disabled],body.skin-pixel .lc-main .btn.lock{opacity:.4}
+body.skin-pixel .lc-cr small,body.skin-pixel .lc-cr span{font-size:calc(17px*var(--ts,1))}
+.lc-art{width:100%;flex:1 1 auto;min-height:0;image-rendering:pixelated;margin-top:22px;display:block}
+.lc-main.has-art{display:flex;flex-direction:column}
+body.skin-pixel .lc-ship{display:none}
+
+/* ---- stations ---- */
+body.skin-pixel .post .post-say,body.skin-pixel .post .post-pk{font-size:calc(16px*var(--ts,1));line-height:1.12}
+body.skin-pixel .post .post-pk li{opacity:.7}
+body.skin-pixel #view .r2-tbar em{font-size:calc(14px*var(--ts,1))}
+
+/* ---- end of a Run: a long passage never pushes the panels off the screen ---- */
+.er-cols .er-seed{flex:none}
+.er-cols .pb>*{flex:none}
+@media (max-height:820px){.er-in{gap:10px;padding:16px 24px 14px}.er-top{min-height:17vh}.er-say p{font-size:calc(19px*var(--ts,1));line-height:1.08;margin-bottom:4px}.er-top h2{margin:4px 0 6px}.er-cols .kv{font-size:calc(16px*var(--ts,1));margin:2px 0;gap:0 8px}.er-sc{font-size:calc(30px*var(--ts,1))}.er-l,.er-r{font-size:calc(17px*var(--ts,1));line-height:1.05}.er-l.dim{font-size:calc(15px*var(--ts,1))}.er-cols .panel{padding:6px 10px 8px}}
+
+/* the readiness screen shares its class name with the text box of the encounter window */
+#view.tr{border:0;background:none;box-shadow:none}
+
+/* Home's small stage: the strip under it already says whose turn it is and what they are doing */
+.r2-hst .r2-ban.idle,.r2-hst .tl-tag{display:none}
 </style>
 </head>
 <body class="skin-pixel">
@@ -2102,7 +2260,9 @@ const RANGES = ['long', 'standard', 'close'];
 const XP_LEVELS = [8, 20, 40];        // XP needed for level 1, 2, 3
 const ORDERS = { engineering:'reroute', operations:'dodge', science:'weakpoint', security:'alpha', medical:'triage' };
 const slotById = id => D.SLOTS.find(s => s.id === id);
-const partById = id => D.PARTS.find(p => p.id === id);
+const PART_BY = {}, PART_KEYS = {};   /* which stats each part can touch, so stat() skips the rest: a balance report asks it millions of times */
+D.PARTS.forEach(p => { PART_BY[p.id] = p; const K = PART_KEYS[p.id] = {}; p.base.concat(...p.perks.map(q => q.e), p.thr ? p.thr.fx : []).forEach(e => { K[e.key] = 1; }); });
+const partById = id => PART_BY[id];
 const hazardById = id => id ? Object.keys(D.HAZARDS).map(k => D.HAZARDS[k]).find(h => h.id === id) || null : null;
 const hazFx = f => { const h = f.hz && hazardById(f.hz); return h ? h.fx : {}; };
 
@@ -2197,13 +2357,17 @@ function partActive(f, slotId) {
   const o = f.ship.offline[slotId]; return !o || o.frac > 0;
 }
 function partFrac(f, slotId) { const o = f.ship.offline[slotId]; return o ? o.frac : 1; }
+/* counts, prices and clocks do not grow with the Mk (balance pass): a Mk II launcher used to eat 1.2 torpedoes a shot, a Mk II Heavy Lance took a turn longer to charge,
+   and a Mk II workshop charged more. Accuracy stays put too, because +18 for 5 salvage was the best buy in the game; a better array still sees further */
+const NO_TIER = {}; ['w.cost', 'w.shots', 'w.recharge', 'w.kinetic', 'cw.slower', 'cw.stored', 'reroute.cd', 'reroute.turns', 'repairCost', 'scanTurns', 'orderCd', 'recover.turns', 'replaceLevel', 'accuracy'].forEach(k => { NO_TIER[k] = 1; });
+const scales = e => e.k === 's' && !NO_TIER[e.key] && e.v !== (e.op === 'm' ? 1 : 0);      // does a higher Mk change this effect
 function activeEffects(f, slotId) {
   const fit = f.ship.fitted[slotId]; if (!fit) return [];
   const part = partById(fit.part), slot = slotById(slotId);
   const fr = partFrac(f, slotId); if (fr <= 0) return [];
   const out = [];
   const tm = 1 + 0.2 * ((fit.tier || 1) - 1);     // each tier strengthens base effects by 20% (placeholder)
-  part.base.forEach(e => out.push([tm === 1 || e.k !== 's' ? e : { k: 's', key: e.key, op: e.op, v: e.op === 'a' ? e.v * tm : 1 + (e.v - 1) * tm }, fr]));
+  part.base.forEach(e => out.push([tm === 1 || !scales(e) ? e : { k: 's', key: e.key, op: e.op, v: e.op === 'a' ? e.v * tm : 1 + (e.v - 1) * tm }, fr]));
   part.perks.forEach(pk => { if ((fit.lv || 0) >= pk.l && !pk.d) pk.e.forEach(e => out.push([e, fr])); });   /* the part's own level unlocks its perks */
   return out;
 }
@@ -2222,6 +2386,7 @@ function stat(f, key, base, noThr) {
   if (f.ship.drill && f.ship.drill[key]) add += f.ship.drill[key];   /* crew drills bought between Runs (step 7c) */
   const apply = (e, fr) => { if (e.k !== 's' || e.key !== key) return; if (e.op === 'a') add += e.v * fr; else mul *= 1 + (e.v - 1) * fr; };
   Object.keys(f.ship.fitted).forEach(sl => {
+    if (!PART_KEYS[f.ship.fitted[sl].part][key]) return;
     activeEffects(f, sl).forEach(([e, fr]) => apply(e, fr));
     if (!noThr) {
       const part = partById(f.ship.fitted[sl].part);
@@ -2236,7 +2401,7 @@ function stat(f, key, base, noThr) {
 }
 function wstat(f, slotId, key, base) {          // weapon-local keys ('w.*') from the weapon part itself, 'cw.*' from the coupling
   let add = 0;
-  const src = key.indexOf('cw.') === 0 ? 'sec.coupling' : slotId;
+  const src = key.indexOf('cw.') === 0 ? 'sec.coupling' : slotId, sf = f.ship.fitted[src]; if (!sf || !PART_KEYS[sf.part][key]) return base || 0;
   activeEffects(f, src).forEach(([e, fr]) => { if (e.k === 's' && e.key === key && e.op === 'a') add += e.v * fr; });
   return (base || 0) + add;
 }
@@ -2418,6 +2583,8 @@ function rating(f) {
   return { you: { ehp: Math.round(youEhp), dpt: Math.round(youDpt * 10) / 10 }, foe: { ehp: Math.round(foeEhp), dpt: Math.round(foeDpt * 10) / 10 },
     turnsToWin: Math.round(foeEhp / Math.max(1, youDpt) * 10) / 10, turnsToLose: Math.round(youEhp / Math.max(1, foeDpt) * 10) / 10 };
 }
+const MARK_SCREEN = 40;                // a marked screen array drops two pips on top of the hit. It used to drop the whole screen, which was worth more than the other four orders together
+const BLOW_MAX = 0.5;                  // no single blow takes more than half of a whole hull, whatever is offline (see takeHit)
 const SLUG = 0.45;                     // an empty launcher fires inert slugs at 45% damage, one at a time
 function isSlug(f, sl) { return f.ship.torpedoes < torpCost(f, sl) - 1e-9; }
 function torpCost(f, sl) { return Math.max(0.5, wstat(f, sl, 'w.cost', 1)); }
@@ -2490,7 +2657,7 @@ function resolveShot(f, sl, shotIx, evs, slug) {
   // weak point mark
   if (E.mark) {
     const m = E.mark; E.mark = null;
-    if (m === 'screen') { E.screen = 0; E.noRegen = 3; } else if (m === 'belt') E.armour = Math.max(0, E.armour - 2); else if (m === 'engine') E.speed = Math.round(E.speed * 0.6);
+    if (m === 'screen') { E.screen = Math.max(0, E.screen - MARK_SCREEN); E.noRegen = 3; } else if (m === 'belt') E.armour = Math.max(0, E.armour - 2); else if (m === 'engine') E.speed = Math.round(E.speed * 0.6);
     evs.push(log(f, 'weakPoint', { part: m }));
   }
   if (f.enemy.dodge > 0 && stat(f, 'wearDodge', 0)) E.dodge = Math.max(0, E.dodge - stat(f, 'wearDodge', 0));
@@ -2741,6 +2908,7 @@ function takeHit(f, dmg, kin, arc, src) {
   if (absorbed >= dmg - 0.01) addXp(f, 'engineering', 1);
   let hullDmg = overflow * (1 - Math.min(0.8, stat(f, 'armour', 0) / 100));
   const shrug = stat(f, 'hullShrug', 0); if (shrug && hullDmg < dmg * shrug / 100) hullDmg = 0;
+  hullDmg = Math.min(hullDmg, f.ship.hullMax * BLOW_MAX);   /* with plating and grid both knocked out Kael's full broadside reached 119 of 200: that is a coin toss, not a fight */
   if (src) hullDmg = Math.min(hullDmg, Math.max(0, f.ship.hull - 1));
   f.ship.hull = Math.max(0, f.ship.hull - hullDmg);
   log(f, 'hitTaken', { arc, dmg: Math.round(dmg), screen: Math.round(absorbed), hull: Math.round(hullDmg), src });
@@ -2814,7 +2982,7 @@ function view(f) {
   };
 }
 
-const api = { expectedShot, nextSpecial, hazardNext, hazardById, isSlug, strain, STRAIN_AT, PART_XP, partLevel, partGain, rating, luck, weaponPowerMul, ARC_CAP, PIP_SIZE: PIP, hitChance, weaponReady, repairCost, once, rnd, ARCS, RANGES, XP_LEVELS, ORDERS, PIP, newShip, newOfficers, fitPart, slotsAvailable, start, act, order, legal, setPower, finish, view, stat, wstat, ceiling, timeline, channelPower, dodgeChance, partById, slotById, arcRegen, lanceRecharge, playerSpeed };
+const api = { scales, BLOW_MAX, expectedShot, nextSpecial, hazardNext, hazardById, isSlug, strain, STRAIN_AT, PART_XP, partLevel, partGain, rating, luck, weaponPowerMul, ARC_CAP, PIP_SIZE: PIP, hitChance, weaponReady, repairCost, once, rnd, ARCS, RANGES, XP_LEVELS, ORDERS, PIP, newShip, newOfficers, fitPart, slotsAvailable, start, act, order, legal, setPower, finish, view, stat, wstat, ceiling, timeline, channelPower, dodgeChance, partById, slotById, arcRegen, lanceRecharge, playerSpeed };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RunCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -3682,6 +3850,20 @@ function archive(R) {
   R.origin = pos.slice();
   return keep.slice(0, CARRY_MAX).map(k => { const c = Object.assign({}, k.c); c.p = [k.w[0] - pos[0], k.w[1] - pos[1], k.w[2] - pos[2]].map(x => Math.round(x * 100) / 100); c.d = Math.round(Math.hypot(c.p[0], c.p[1], c.p[2]) * 100) / 100; c.old = true; c.fuel = Math.round(foldCost(R, 1) * Math.max(0.5, Math.min(1.8, c.d / 5)) * BACK_COST * 100) / 100; c.threat = threatCost(R, (c.threat || FOLD_THREAT) + BACK_THREAT); c.crossesMark = wouldCross(R, c.threat); return c; });
 }
+/* a guardian, a gate and Kael cannot be passed by. The ship stays in this passage, and what is left on the map is measured from where it is now */
+function regroup(R) {
+  const o = R.origin || [0, 0, 0], pos = R.pos || o, by = pos.map((x, i) => x - o[i]), reach = d => Math.max(0.5, Math.min(1.8, d / 5)), r2 = x => Math.round(x * 100) / 100; R.world = R.world || [];
+  R.cards.forEach(c => { if (c.visited && c.p) R.world.push({ type: c.type, w: c.p.map((x, i) => r2(x + o[i])), id: true, foe: c.foe, state: 'visited' }); });
+  R.cards = R.cards.filter(c => !c.visited);
+  R.cards.forEach(c => { if (!c.p) return; const q = c.p.map((x, i) => x - by[i]), l = Math.hypot(q[0], q[1], q[2]), d = Math.max(1, l), was = c.d; c.p = (l > 0.01 ? q.map(x => x * d / l) : [d, 0, 0]).map(r2); c.d = r2(d); c.fuel = r2(c.fuel * reach(d) / reach(was)); });
+  R.origin = pos.slice(); R.scanMarks = []; R.hintIx = null; R.emptyScans = 0; R.resume = null; R.phase = 'choose';
+}
+/* running from a guardian or from Kael: the ship falls back the way it came, and he keeps his place */
+function fallBack(R) {
+  const c = R.cur && R.cur.card; if (!c) return; c.visited = false; if (!c.p) return;
+  const T = R.trail || [], at = R.pos, v = (T[T.length - 2] || R.origin).map((x, i) => x - at[i]), l = Math.hypot(v[0], v[1], v[2]), k = l > 2.5 ? 2.5 / l : 1;
+  R.pos = (l > 0.01 ? at.map((x, i) => x + v[i] * k) : [at[0] - 2.5, at[1], at[2]]).map(x => Math.round(x * 100) / 100); T.push(R.pos.slice());
+}
 function nextCards(R) {
   R.resume = null;
   const carried = R.passage > 0 ? archive(R) : [];
@@ -3798,11 +3980,11 @@ function tollStop(R, c) {
 }
 function tollChoice(R, ix) {
   const E = R.event, ch = E.choices[ix]; if (!ch) return { ok: false, why: 'no such choice' };
-  if (ch.fight) { R.event = null; log(R, 'tollRefused', {}); return startFight(R, E.foe, false, undefined, E.hard); }
+  if (ch.fight) { R.event = null; log(R, 'tollRefused', { foe: E.foe }); return startFight(R, E.foe, false, undefined, E.hard); }
   if ((ch.cost.salvage || 0) > R.ship.salvage) return { ok: false, why: 'not enough salvage' };
   if ((ch.cost.data || 0) > R.data) return { ok: false, why: 'not enough data' };
   R.ship.salvage -= ch.cost.salvage || 0; R.data -= ch.cost.data || 0; R.stats.dataEarned = Math.max(0, R.stats.dataEarned - (ch.cost.data || 0)); R.stats.tolls = (R.stats.tolls || 0) + 1;
-  log(R, 'tollPaid', { cost: ch.cost }); R.fightStreak = 0; R.event = null; return Object.assign({ ok: true, bad: false, toll: 'paid' }, advance(R));
+  log(R, 'tollPaid', { foe: E.foe, cost: ch.cost }); R.fightStreak = 0; R.event = null; return Object.assign({ ok: true, bad: false, toll: 'paid' }, advance(R));
 }
 
 /* ---- fight resolution ---- */
@@ -3814,7 +3996,7 @@ function resolveFight(R) {
   R.partUps = (R.partUps || []).concat(sum.partUps || []);
   if (f.over === 'won' && meta.guardian) R.partUps = R.partUps.concat(C.partGain(R.ship, null, 2, R.officers));
   if (f.over === 'lost' || R.ship.hull <= 0) { endRun(R, 'lost', 'THE PATHFINDER IS LOST'); return { ok: true, result: 'lost' }; }
-  if (f.over === 'fled') { R.fight = null; R.stats.fled = (R.stats.fled || 0) + 1; log(R, 'fled', {}); const n = after(R); return Object.assign({ result: 'fled' }, n); }
+  if (f.over === 'fled') { R.fight = null; R.stats.fled = (R.stats.fled || 0) + 1; log(R, 'fled', {}); if (meta.guardian) fallBack(R); const n = after(R); return Object.assign({ result: 'fled' }, n); }
   R.stats.won++; if (meta.guardian) R.stats.guardians = (R.stats.guardians || 0) + 1; if (meta.hunt !== null && meta.hunt !== undefined) R.stats.interceptsWon = (R.stats.interceptsWon || 0) + 1;
   const bh = stat(R, 'betweenFightHull', 0); if (bh) R.ship.hull = Math.min(R.ship.hullMax, R.ship.hull + R.ship.hullMax * bh / 100);
   if (meta.hunt !== null && meta.hunt !== undefined) R.threat = Math.max(0, R.threat - HUNT_DROP);
@@ -3841,10 +4023,12 @@ function gradeOf(score) { let g = 0; GRADE_AT.forEach((t, i) => { if (score >= t
 function rollGrade(R, adj) { const score = Math.floor(rnd(R) * 100) + 1 + lootBonus(R) + (adj || 0); return gradeOf(score); }
 function gradeUp(g, n) { return GRADES[Math.max(0, Math.min(GRADES.length - 1, GRADES.indexOf(g) + n))]; }
 function partTierFor(R, grade) { const base = Math.ceil(R.sector / 2); return Math.max(1, Math.min(3, grade === 'prize' ? base + 1 : grade === 'good' ? base - 1 : base)); }
+const BARE_WEAPON = 5;
 function randomPart(R, tier) {
   const have = {}; Object.keys(R.ship.fitted).forEach(s => have[R.ship.fitted[s].part] = 1); R.ship.hold.forEach(h => have[h.part] = 1);
   const pool = D.PARTS.filter(p => !p.startsFitted && !have[p.id]);
-  const p = pool.length ? pick(R, pool) : pick(R, D.PARTS);
+  const bare = ['sec.w1', 'sec.w2', 'sec.w3', 'sec.w4'].some(s => R.ship.unlocked.indexOf(s) >= 0 && !R.ship.fitted[s]) && !R.ship.hold.some(h => partById(h.part).slot === 'weapon');   /* a guardian's prize is a weapon slot: with one standing empty, a part is far likelier to be a weapon */
+  const p = pool.length ? wpick(R, pool, q => bare && q.slot === 'weapon' ? BARE_WEAPON : 1) : pick(R, D.PARTS);
   return { part: p.id, tier: tier || 1 };
 }
 /* one drop of a given grade; `not` = kinds to avoid so options differ */
@@ -3905,11 +4089,11 @@ function shopStock(R, rerolls) {
   const paid = stampOffers(shopItems(R), 'p'), ctx = emit(R, 'shop.stock', { items: paid }), list = ctx.items || paid;
   return { free: [], paid: stampOffers(list, 'p'), taken: false, shop: true, rerolls: rerolls || 0 };
 }
-function rerollCost(O) { return 3 + 2 * (O.rerolls || 0); }
+function rerollCost(O) { return 10 + 5 * (O.rerolls || 0); }   /* in data: it had almost nothing to buy, and salvage has the refit gate */
 function reroll(R) {
   const O = R.offers; if (R.phase !== 'offers' || !O || !O.shop) return { ok: false, why: 'no shop' };
-  const c = rerollCost(O); if (R.ship.salvage < c) return { ok: false, why: 'not enough salvage' };
-  R.ship.salvage -= c; R.offers = shopStock(R, (O.rerolls || 0) + 1); return { ok: true, cost: c };
+  const c = rerollCost(O); if (R.data < c) return { ok: false, why: 'not enough data' };
+  R.data -= c; R.offers = shopStock(R, (O.rerolls || 0) + 1); return { ok: true, cost: c };
 }
 /* outpost: a small trader, 2 offers, cheaper than the shop */
 function traderOffers(R) {
@@ -3960,10 +4144,8 @@ function leave(R) {            // leave an offers / event / trace screen and mov
 function advance(R) {
   if (R.over) return { ok: false };
   R.cur = null; R.offers = null; R.event = null;
-  if (R.passage >= passages(R)) {   /* doubled back on the last passage: the gate (or Kael) is still waiting */
-    if (R.phase !== 'over' && (R.cards || []).some(c => !c.visited)) { R.cards = R.cards.filter(c => !c.visited); R.phase = 'choose'; }
-    return { ok: true, phase: R.phase };
-  }
+  if (R.phase !== 'over' && (R.cards || []).some(c => !c.visited && (R.passage >= passages(R) || c.type === 'guardian' || c.type === 'gate'))) { regroup(R); return { ok: true, phase: 'choose' }; }   /* doubled back, or ran: the guardian, the gate and Kael are still waiting */
+  if (R.passage >= passages(R)) return { ok: true, phase: R.phase };
   nextCards(R); return { ok: true, phase: 'choose' };
 }
 /* ---- events (content in run-events.js). R.event is a working copy: { id, kind, name, text, choices, stage, done }.
@@ -4086,13 +4268,16 @@ function repairPart(R, slotId) {
   if (R.ship.salvage < c) return { ok: false, why: 'not enough salvage' };
   R.ship.salvage -= c; if (free) R.flags['freeRepair' + R.sector] = 1; delete R.ship.offline[slotId]; return { ok: true, cost: c };
 }
+/* raising a part's Mk: dear enough that a Run raises a handful of parts, not all of them. A part whose Mk changes nothing is not on the list */
+const TIER_COST = [0, 9, 18];
+const tierCost = (R, sl) => { const f = R.ship.fitted[sl], p = f && partById(f.part); if (!f || f.tier >= 3) return null; return p.base.some(C.scales) || p.thr || sl === 'eng.capacitor' || Object.keys(ROLE[f.part] || {}).some(k => ROLE_TIER[k]) ? TIER_COST[f.tier] : null; };
 function refit(R, what, arg) {
   if (R.phase !== 'refit') return { ok: false, why: 'not at a gate' };
   const rc = repairCost(R);
   if (what === 'hull') { const c = stat(R, 'gateHullFree', 0) ? 0 : rc; if (R.ship.salvage < c) return { ok: false, why: 'not enough salvage' }; R.ship.salvage -= c; R.ship.hull = Math.min(R.ship.hullMax, R.ship.hull + 50); return { ok: true }; }
   if (what === 'torpedoes') { if (R.ship.salvage < 3) return { ok: false, why: 'not enough salvage' }; R.ship.salvage -= 3; R.ship.torpedoes += 2; return { ok: true }; }
   if (what === 'lumite') { if (R.ship.salvage < 3) return { ok: false, why: 'not enough salvage' }; R.ship.salvage -= 3; R.ship.lumite = Math.min(stat(R, 'lumiteCap', 10), R.ship.lumite + 4); return { ok: true }; }
-  if (what === 'tier') { const f = R.ship.fitted[arg]; if (!f || f.tier >= 3) return { ok: false, why: 'cannot raise' }; const c = 5 * f.tier; if (R.ship.salvage < c) return { ok: false, why: 'not enough salvage' }; R.ship.salvage -= c; f.tier++; return { ok: true }; }
+  if (what === 'tier') { const f = R.ship.fitted[arg], c = tierCost(R, arg); if (c == null) return { ok: false, why: 'cannot raise' }; if (R.ship.salvage < c) return { ok: false, why: 'not enough salvage' }; R.ship.salvage -= c; f.tier++; return { ok: true }; }
   return { ok: false, why: 'unknown refit' };
 }
 function leaveGate(R) {
@@ -4255,7 +4440,7 @@ function foldMinutes(R, d, factor) { return 410.9 * d / (Math.pow(Math.max(1, fa
 function save(R) { return JSON.stringify(R); }
 function restore(s) { const R = JSON.parse(s); if (R.v !== VERSION) throw new Error('old save'); if (!(R.shipMin >= 0)) R.shipMin = (R.secs || 0) / 4; if (R.pendPower === undefined) R.pendPower = null; if (R.fight) { R.ship = R.fight.ship; R.officers = R.fight.officers; R.power = R.fight.power; }   /* one ship again, not two copies */ if (R.phase === 'choose' && R.cards && R.cards.some(c => !c.p)) { placeCards(R, R.cards); R.cards.forEach(c => { c.found = true; c.id = true; }); } return R; }
 
-const api = { PLANS, planOf, passages, beatAt, guardianAt, gateAt, traceAt, shopAt, hazard, foldMinutes, interceptFoe, REARGUARD, DIFFICULTY, canLandNow, landNow, ROLE, OPERK, role, partRoles, roleLines, perk, meetIntercept, checkMarks, scan, scanPreview, scanReach, scanMinutes, SCAN_HALF, passTime, applyPending, foldFuelMult, THREAT_PER_HOUR, SECTOR_THREAT, IDLE_THREAT, DEFENCE, combatDrop, on, emit, HOOKS, GRADES, lootBonus, rollGrade, dropOf, nodeOptions, shopStock, reroll, rerollCost, VERSION, SECTORS, PASSAGES, GUARDIAN, GATE, TRACE, MARKS, HUNT_FOE, GUARDIANS, CONTACTS, ANOMALIES, newRun, cardIntel, fold, resolveFight, claim, leave, eventChoice, eventNext, eventPreview, eventLock, openEvent, fitFromHold, sellFromHold, repairPart, refit, leaveGate, setPower, save, restore, stat, endRun, repairCost, foldCost };
+const api = { PLANS, planOf, passages, beatAt, guardianAt, gateAt, traceAt, shopAt, hazard, foldMinutes, interceptFoe, REARGUARD, DIFFICULTY, canLandNow, landNow, ROLE, OPERK, role, partRoles, roleLines, perk, meetIntercept, checkMarks, scan, scanPreview, scanReach, scanMinutes, SCAN_HALF, passTime, applyPending, foldFuelMult, THREAT_PER_HOUR, SECTOR_THREAT, IDLE_THREAT, DEFENCE, combatDrop, on, emit, HOOKS, GRADES, lootBonus, rollGrade, dropOf, nodeOptions, shopStock, reroll, rerollCost, tierCost, VERSION, SECTORS, PASSAGES, GUARDIAN, GATE, TRACE, MARKS, HUNT_FOE, GUARDIANS, CONTACTS, ANOMALIES, newRun, cardIntel, fold, resolveFight, claim, leave, eventChoice, eventNext, eventPreview, eventLock, openEvent, fitFromHold, sellFromHold, repairPart, refit, leaveGate, setPower, save, restore, stat, endRun, repairCost, foldCost };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RunMap = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -4287,6 +4472,7 @@ function cfont(px,bold){const p=document.body.classList.contains('skin-pixel');r
 function refreshColors(){
   const cs=getComputedStyle(document.body);
   ['orange','peach','lav','peri','blue','salmon','yellow'].forEach(n=>{COL[n]=(cs.getPropertyValue('--'+n)||'').trim()||'#fff';});
+  COL.violet=(cs.getPropertyValue('--violet')||'').trim()||'#a99bff';COL.green='#a7f070';
 }
 
 /* ---------- state ---------- */
@@ -9060,6 +9246,7 @@ const R2_NODE={contact:'hostile',guardian:'hostile',wreck:'derelict',outpost:'ba
 const R2_CH=['propulsion','shields','sensors','weapons'];
 const R2_CHC={propulsion:'orange',shields:'lav',sensors:'blue',weapons:'salmon'};
 const R2_PRESET={BALANCED:[25,25,25,25],OFFENCE:[10,20,10,60],DEFENCE:[20,60,10,10],SPEED:[60,20,10,10],SENSORS:[10,20,60,10]};
+const R2_PCOL={BALANCED:'peri',SPEED:'orange',DEFENCE:'lav',OFFENCE:'salmon',SENSORS:'blue'};   /* each preset wears the colour of the channel it favours */
 const R2_PRE={bal:'BALANCED',cru:'SPEED',def:'DEFENCE',sur:'OFFENCE'};
 const r2U=s=>String(s==null?'':s).toUpperCase();
 const r2PassN=r=>Math.min(Math.max(r.passage,1),RM.passages(r))+' OF '+RM.passages(r);   /* passage n of this sector's own count */
@@ -9168,7 +9355,7 @@ function r2Top(R,sec,st,fight){
     host.appendChild(res);
     host.appendChild(el('span','tb-where'));
     host.appendChild(el('span','tb-gap'));
-    const th=el('button','tb-r tb-thr');th.type='button';th.dataset.k='thr';th.title='THREAT: HOW CLOSE THE REARGUARD IS';th.innerHTML='<i class="pxi i-thr"></i><span></span>';th.addEventListener('click',()=>go('comms'));host.appendChild(th);
+    const th=el('button','tb-r tb-thr');th.type='button';th.dataset.k='thr';th.title='THREAT: HOW CLOSE THE REARGUARD IS';th.innerHTML='<i class="pxi i-thr"></i><span></span>';th.addEventListener('click',()=>go('tactical'));host.appendChild(th);
     const tm=el('span','tb-r tb-time');tm.innerHTML='<i class="pxi i-time"></i><span></span>';host.appendChild(tm);
     const snd=el('button','tb-btn tb-snd');snd.type='button';snd.addEventListener('click',()=>{setMute(!S.mute);r2Top(R2.R,r2Sec(),r2ShipTime(R2.R),R2.R.phase==='fight');});host.appendChild(snd);
     const pb=el('button','tb-btn tb-pause');pb.type='button';pb.title='Pause the Run (P). Ship time stops.';pb.addEventListener('click',()=>{if(!R2.R||R2.R.over)return;R2.pause=!R2.pause;if(R2.pause)r2Save();r2Render();});host.appendChild(pb);
@@ -9198,7 +9385,7 @@ function r2Res(){
     ['sal','SALVAGE','SLV',sh.salvage,40,0,'cargo'],
     ['trp','TORPEDOES','TRP',Math.round(sh.torpedoes*10)/10,12,sh.torpedoes<1?1:0,'cargo'],
     ['dat','DATA','DAT',R.data,100,0,'science'],
-    ['thr','THREAT','THR',Math.round(R.threat),100,R.threat>=84?2:R.threat>=59?1:0,'comms']];
+    ['thr','THREAT','THR',Math.round(R.threat),100,R.threat>=84?2:R.threat>=59?1:0,'tactical']];
   host.innerHTML='';
   items.forEach(i=>{
     const b=el('button','rs'+(i[5]===1?' low':i[5]===2?' crit':''));b.dataset.res=i[0];
@@ -9211,7 +9398,7 @@ function r2Res(){
 function r2Chips(){
   const R=R2.R,c=[];if(!R)return c;
   const hp=R.ship.hull/R.ship.hullMax*100;
-  if(R.threat>=84)c.push({t:'THREAT '+Math.round(R.threat)+'%',sev:'alert',go:'comms'});else if(R.threat>=59)c.push({t:'THREAT '+Math.round(R.threat)+'%',sev:'warn',go:'comms'});
+  if(R.threat>=84)c.push({t:'THREAT '+Math.round(R.threat)+'%',sev:'alert',go:'tactical'});else if(R.threat>=59)c.push({t:'THREAT '+Math.round(R.threat)+'%',sev:'warn',go:'tactical'});   /* the Rearguard panel is on Tactical */
   if(R.phase==='fight')c.push({t:'ENGAGED',sev:'alert',go:'tactical'});
   if(R.pendPower)c.push({t:'REROUTE QUEUED',sev:'warn',go:'engineering'});
   if(hp<30)c.push({t:'HULL '+Math.round(hp)+'%',sev:'alert',go:'engineering'});else if(hp<70)c.push({t:'HULL '+Math.round(hp)+'%',sev:'warn',go:'engineering'});
@@ -9228,11 +9415,12 @@ function r2Start(o){
   o=o||{};let d=null;
   try{d=JSON.parse(localStorage.getItem(SLOT.run)||'null');}catch(e){}
   let R=null;
-  if(!o.fresh&&d&&d.v===3&&d.run2&&d.run2.v===RM.VERSION){R=d.run2;if(d.r2&&d.r2.last)R2.last=d.r2.last;}
-  else{
+  if(!o.fresh&&d&&d.v===3&&d.run2&&d.run2.v===RM.VERSION){try{R=RM.restore(JSON.stringify(d.run2));if(d.r2&&d.r2.last)R2.last=d.r2.last;}catch(e){R=null;}}   /* restore() puts the ship in the fight and the ship in the Run back together */
+  if(!R){
     if(d)backupSlot('run');
     const seed=(o.run&&o.run.seed)||Math.random().toString(36).slice(2,8).toUpperCase();
     R=RM.newRun(Object.assign({seed:seed,crew:crewForRun()},evCarry()));R2.last='SECTOR ENTRY';
+    if(!PROFILE.runs&&!window.__NOLAUNCH__){const c=R.cards.map((c,i)=>({c,i})).filter(o=>o.c.p&&!o.c.found).sort((a,b)=>a.c.d-b.c.d)[0];if(c){R.nose=spUnit(c.c.p);R.hintIx=c.i;}}   /* the very first Run: the bow already points at something, so the first scan finds it */
   }
   R2.R=R;R2.busy=false;R2.sel=null;R2.pop=null;R2.pause=false;R2.live=true;R2.course=null;R2.encHide=false;R2.encKey='';
   S.alert='green';S.mode='run';
@@ -9246,7 +9434,7 @@ function r2Start(o){
   clearInterval(R2.travelT);R2.lastT=performance.now();R2.travelT=setInterval(()=>{const n=performance.now(),dt=Math.min(.5,(n-R2.lastT)/1000);R2.lastT=n;try{r2Travel(dt);}catch(e){}},100);
   clearInterval(R2.clock);
   R2.clock=setInterval(()=>{
-    if(!R2.live||R2.pause||document.hidden||!R2.R||R2.R.over)return;
+    if(!R2.live||R2.pause||document.hidden||!R2.R||R2.R.over||SEC.el)return;
     R2.R.secs++;
     if(R2.R.phase==='choose'&&!S.engaged)RM.passTime(R2.R,.25,true);
     r2Watch();
@@ -9257,14 +9445,14 @@ function r2Start(o){
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&R2.live&&!R2.R.over){R2.pause=true;r2Save();r2Render();}});
   window.addEventListener('pagehide',()=>{if(R2.live)r2Save();});
   if(R.over)r2Record();
-  if(R.partUps&&R.partUps.length){const ups=R.partUps;R.partUps=[];r2VoxCard('PART LEVEL UP',ups.map(u=>{const p=r2Part(u.part),pk=p&&p.perks.find(k=>k.l===u.lv);return r2PName(u)+(pk?': '+pk.n+' UNLOCKED':'');}),'good');r2Snd('gain');}
   r2Say('RUN STARTED. SEED '+R.seed+'.');
   r2Save();go(R.phase==='fight'&&!R.over?'tactical':'home');r2Render();
+  if(!(R.shipMin>0)&&R.phase==='choose')secShow();   /* a new Run opens on its orders (ui-sector.js) */
 }
 function r2NewRun(seed){
   const R=RM.newRun({seed:seed||Math.random().toString(36).slice(2,8).toUpperCase(),crew:crewForRun(),...evCarry()});
   R2.R=R;R2.busy=false;R2.sel=null;R2.pop=null;R2.pause=false;R2.course=null;R2.encHide=false;R2.encKey='';R2.last='SECTOR ENTRY';
-  S.homeSel=null;S.logs=[];S.clog=[];r2Alert('green');r2Save();go('home');r2Render();
+  S.homeSel=null;S.logs=[];S.clog=[];r2Alert('green');r2Save();go('home');r2Render();secShow();
   r2Say('RUN STARTED. SEED '+R.seed+'.');
 }
 function r2Exit(view){r2Save();try{sessionStorage.setItem('pf-lc-back','1');if(view)sessionStorage.setItem('pf-lc-view',view);}catch(e){}location.reload();}
@@ -9275,7 +9463,7 @@ function r2Skin(){
   const li=$$('.p-res .rl li');
   [['DODGE','r-out'],['SPEED','r-eps'],['LUMITE','r-deu'],['TORPEDOES','r-am']].forEach((x,i)=>{if(li[i])li[i].innerHTML='<i></i>'+x[0]+' <b id="'+x[1]+'"></b>';});
   const gl=$$('.gauges .gl');if(gl[4])gl[4].textContent='HULL';if(gl[5])gl[5].textContent='LUM';
-  $$('#presets .btn').forEach(b=>{b.textContent=R2_PRE[b.dataset.pre]||b.textContent;});
+  $$('#presets .btn').forEach(b=>{b.textContent=R2_PRE[b.dataset.pre]||b.textContent;b.style.setProperty('--bc','var(--'+R2_PCOL[b.textContent]+')');});
   const wl=$$('.wp-r span');if(wl[0])wl[0].textContent='ETA';if(wl[1])wl[1].textContent='COST';if(wl[2])wl[2].textContent='FOLDS';
   const wt=$('.p-warp .ph h3');if(wt)wt.textContent='FOLD FIELD';
   const ttl=$('.ttl p');if(ttl)ttl.innerHTML='CNS PATHFINDER CN-4417, SEED <span id="sd"></span>';
@@ -9406,7 +9594,8 @@ function r2ShipFeed(){
 function r2SettingsTweak(root){
   const first=root.querySelector('section.panel');if(first&&/LIVE EVENTS/.test(first.textContent))first.remove();
   const g=$('#st-guide',root);if(g)g.remove();
-  const rs=$('#st-reset',root);if(rs)rs.textContent='ABANDON AND ERASE THIS RUN';
+  const rs=$('#st-reset',root);if(rs)rs.replaceWith(r2Btn('ABANDON THIS RUN','salmon',()=>{R2.pause=true;PM.page='abandon';r2Save();r2Render();},!!R2.R.over));   /* asks first, then the Run is scored and goes in the service record */
+  $$('p',root).forEach(p=>{if(/^each mode keeps its own save/i.test(p.textContent.trim()))p.remove();});   /* about erasing saves, which a Run no longer does from here */
   $$('h4',root).forEach(h=>{if(h.textContent==='COMBAT'){const a=h.nextElementSibling,b=a&&a.nextElementSibling;if(b)b.remove();if(a)a.remove();h.remove();}});
   {const v=$('#st-vol',root),l=v&&v.closest('.srow'),sn=$('#st-snd',root);if(l&&sn){const h=el('div','au-p');sn.parentElement.remove();l.replaceWith(h);auPanel(h);}}   /* a Run has its own volumes */
   const R=R2.R,p=r2P('THIS RUN','peach'),b=r2Body(p);
@@ -9422,19 +9611,20 @@ function r2SettingsTweak(root){
 /* ---- HOME panels (hooks called from the original render functions) ---- */
 function r2PhaseText(){
   const R=R2.R;
-  if(R.over)return R.over==='won'?'THE RUN IS WON.':'THE PATHFINDER IS LOST.';
+  if(R.over)return {won:'THE RUN IS WON.',abandoned:'THE VOYAGE IS ABANDONED.',stranded:'THE PATHFINDER IS STRANDED.'}[erKind(R)]||'THE PATHFINDER IS LOST.';
   if(R.phase==='fight'){const f=R.fight,v=f&&RC.view(f);return v?'BATTLE STATIONS. TURN '+v.turn+' AGAINST '+r2U(v.enemy.name)+'.':'BATTLE STATIONS.';}
   if(R.phase==='choose'&&R.intercept)return 'REARGUARD INBOUND, AFT. IT REACHES YOU ON YOUR NEXT SCAN OR FOLD.';
   if(R.phase==='choose'&&R.resume)return 'BACK ON STATION. '+r2ResumeText(R.resume)+' IS READY TO RESUME.';
   if(R.phase==='offers')return 'OFFERS ARE WAITING AT '+(R.cur?r2U(R2_TYPE[R.cur.type]):'THIS SITE')+'.';
   if(R.phase==='event')return evWaits(R);
   if(R.phase==='refit')return 'THE REFIT GATE IS OPEN.';
-  return 'CHOOSE THE NEXT PASSAGE.';
+  if(S.engaged&&S.dest)return 'UNDER WAY TO '+S.dest.name+'.';
+  return R.cards.some(c=>!c.p||c.found)?'PICK WHERE TO GO NEXT.':(R.emptyScans||0)>0?'NOTHING THAT WAY. TURN THE SHIP AND SCAN AGAIN.':'NOTHING IN SIGHT YET. SCAN AHEAD.';
 }
 function r2NextMark(){const R=R2.R;return R.marks<3?RM.MARKS[R.marks]:null;}
 function r2OrderLine(){
   const R=R2.R,sec=r2Sec(),m=r2NextMark();
-  return {t:'SECTOR '+R.sector+' OF 5: '+r2U(sec.name),h:'PASSAGE '+r2PassN(R)+(RM.hazard(R)?'. '+r2U(RM.hazard(R).name):'')+'. THREAT '+Math.round(R.threat)+'%'+(m!=null?'. NEXT INTERCEPT AT '+m+'%.':'.'),act:null};
+  return {t:'SECTOR '+R.sector+' OF 5: '+r2U(sec.name),h:'PASSAGE '+r2PassN(R)+(RM.hazard(R)?' · '+r2U(RM.hazard(R).name):'')+' · THREAT '+Math.round(R.threat)+'%'+(m!=null?', INTERCEPT AT '+m+'%':''),act:null};
 }
 function r2Actions(){
   const R=R2.R,a=[];
@@ -9445,11 +9635,11 @@ function r2Actions(){
   if(R.phase==='offers')a.push({t:'OPEN THE OFFERS',c:'--yellow',fn:()=>{R2.encHide=false;r2Enc();},p:1});
   if(R.phase==='event')a.push({t:evVerb(R),c:'--yellow',fn:()=>{R2.encHide=false;r2Enc();},p:1});
   if(R.phase==='refit'){a.push({t:'OPEN REQUISITION',c:'--yellow',fn:()=>{S.cargoTab='req';go('cargo');},p:1});a.push({t:R.sector>=5?'LEAVE THE GATE':'LEAVE THE GATE: SECTOR '+(R.sector+1),c:'--orange',fn:()=>r2LeaveGate(),p:2});}
-  if(R.phase==='choose'){
+  if(R.phase==='choose'&&!S.engaged){
     const can=R.cards.some(c=>R.ship.lumite+1e-9>=c.fuel*RM.foldFuelMult(2))||r2Stat('hullFold',0)>0;
     const known=R.cards.map((c,i)=>({c,i})).filter(o=>!o.c.p||o.c.found);
-    if(!known.length&&!S.engaged)a.push({t:'SCAN AHEAD',c:'--blue',fn:()=>r2DoScan(),p:1});
-    known.forEach(({c,i})=>{if(R.resume&&R.resume.kind==='fold'&&R.resume.ix===i&&!S.engaged)return;const hostile=c.id!==false&&(c.type==='contact'||c.type==='guardian');a.push({t:'FOLD: '+r2NodeName(c,i,R.cards),c:hostile?'--salmon':'--orange',fn:()=>{S.homeSel='c'+i;goTo('c'+i,true);r2Render();},p:3+i});});
+    if(!known.length&&!S.engaged){const other=(R.emptyScans||0)>0&&!SP.aim;a.push({t:other?'TURN AND SCAN':SP.aim?'SCAN THE NEW HEADING':'SCAN AHEAD',c:'--blue',fn:()=>{if(other)SP.aim=spOtherSide();r2DoScan();},p:1});}
+    known.forEach(({c,i})=>{if(R.resume&&R.resume.kind==='fold'&&R.resume.ix===i&&!S.engaged)return;const hostile=c.id!==false&&(c.type==='contact'||c.type==='guardian');a.push({t:'GO TO '+(hostile&&c.id&&(RM.cardIntel(R,c)||{}).foe?r2U(RM.cardIntel(R,c).foe):r2NodeName(c,i,R.cards)),c:hostile?'--salmon':'--orange',fn:()=>{S.homeSel='c'+i;goTo('c'+i,true);r2Render();},p:3+i});});
     if(known.length&&!S.engaged&&R.cards.some(c=>c.p&&!c.id))a.push({t:'SCAN AGAIN',c:'--blue',fn:()=>r2DoScan(),p:6});
     if(!can)a.push({t:'ACCEPT THE STRANDING',c:'--salmon',fn:()=>{RM.endRun(R,'lost','STRANDED. NO LUMITE LEFT TO FOLD.');r2Save();r2Render();},p:1});
   }
@@ -9477,7 +9667,7 @@ function r2HomeMap(){
   if(r2HomeStage())return;
   const R=R2.R,choose=R.phase==='choose'&&!R.over,sel=S.homeSel&&SYS[S.homeSel]&&/^c\d$/.test(S.homeSel)&&choose?S.homeSel:null;
   const trip=!!(choose&&S.engaged&&S.dest&&/^c\d$/.test(S.dest.id)),mode=(trip&&(!sel||sel===S.dest.id))?'trip':(sel?'plan':'idle');
-  $('#hm-title').textContent=trip?'UNDER WAY TO '+SYS[S.dest.id].name:'SECTOR '+R.sector+': '+r2U(r2Sec().name)+', PASSAGE '+r2PassN(R);
+  $('#hm-title').textContent=trip?'UNDER WAY TO '+SYS[S.dest.id].name:r2U(r2Sec().name)+' · PASSAGE '+r2PassN(R);
   $('#mc-idle').hidden=mode!=='idle';$('#mc-plan').hidden=mode!=='plan';$('#mc-trip').hidden=mode!=='trip';
   spCam();
   if(mode==='idle'){
@@ -9490,12 +9680,12 @@ function r2HomeMap(){
     const ix=+sel.slice(1),c=R.cards[ix],isCourse=!!(S.dest&&S.dest.id===sel),wPlan=S.warpSet>=1?S.warpSet:Math.min(6,maxWarp()),short=R.ship.lumite+1e-9<r2FoldCost(c,wPlan)&&!(r2Stat('hullFold',0)>0&&!R.flags.hullFold);
     {const nm=r2NodeName(c,ix,R.cards);$('#mc-name').textContent=nm===R2_TYPE[c.type]?nm:nm+', '+r2TypeName(c);}
     const d=distTo(sel),w=S.warpSet>=1?S.warpSet:Math.min(6,maxWarp()),eta=d/Math.max(.001,r2V(w));
-    const rows=[['DISTANCE',fmt(d)+' LY',false],['ETA AT FOLD '+fmt(w),fmtEta(eta),false],['LUMITE COST AT FOLD '+fmt(w),r2FoldCost(c,w)+' OF '+(Math.round(R.ship.lumite*10)/10),short],['SHIP TIME',(isFinite(eta)?Math.max(1,Math.round(eta*R2_TRANSIT)):'--')+' MIN (THREAT NOW '+Math.round(R.threat)+'%)',false]];
+    const rows=[['DISTANCE',fmt(d)+' LY',false],['SHIP TIME',(isFinite(eta)?Math.max(1,Math.round(eta*R2_TRANSIT)):'--')+' MIN',false],['LUMITE',r2FoldCost(c,w)+' OF '+(Math.round(R.ship.lumite*10)/10),short]];
     r2CardTags(c).forEach(t=>rows.push([t.split(':')[0],t.indexOf(':')>0?t.slice(t.indexOf(':')+1).trim():'',/INTERCEPT MARK/.test(t)]));
     $('#mc-kv').innerHTML=rows.map(r=>r[1]===''?'<div><span>'+r[0]+'</span><b'+(r[2]?' class="bad"':'')+'>&nbsp;</b></div>':st(r[0],r[1],r[2])).join('');
     r2FuelPlan(sel,'#mc-fuel',true);
     $('#mc-set').hidden=true;
-    $('#mc-go').textContent=S.engaged&&!isCourse?'CHANGE COURSE':'ENGAGE · FOLD '+fmt(w)+' [ENTER]';$('#mc-go').disabled=short||(S.engaged&&isCourse);
+    $('#mc-go').textContent=S.engaged&&!isCourse?'CHANGE COURSE':'ENGAGE · ENTER';$('#mc-go').disabled=short||(S.engaged&&isCourse);
     r2PlanExtras(c,ix,w);
     {let fb=$('#mc-face');if(!fb){fb=el('button','btn sm');fb.id='mc-face';fb.style.setProperty('--bc','var(--lav)');fb.textContent='FACE IT';fb.addEventListener('click',()=>{SND.tap();if(S.homeSel)spFace(+S.homeSel.slice(1));});$('#mc-set').parentElement.appendChild(fb);}fb.hidden=!c.p||S.engaged||c.id;}
   }else{
@@ -9526,11 +9716,16 @@ function r2Passive(dt){
   const R=R2.R;R2.pvT=(R2.pvT||0)+dt;if(R2.pvT<.8)return;R2.pvT=0;
   const sp=spShipPos(),reach=Math.max(1.5,RM.scanReach(R,'sweep')*.35);
   R.cards.forEach((c,i)=>{if(!c.p||c.found)return;const d=Math.hypot(c.p[0]-sp[0],c.p[1]-sp[1],c.p[2]-sp[2]);if(d>reach)return;
-    c.found=true;r2ScanRec({passive:1,hits:[i]});r2Vox({k:'sys',t:'PASSING: '+spBlipName(c)+', '+fmt(Math.hypot(c.p[0],c.p[1],c.p[2]))+' LY FROM THE START. PICKED UP ON THE WAY.'});r2Snd('scan');});
+    c.found=true;r2Bridge();r2ScanRec({passive:1,hits:[i]});r2Vox({k:'sys',t:'PASSING: '+spBlipName(c)+', '+fmt(Math.hypot(c.p[0],c.p[1],c.p[2]))+' LY FROM THE START. PICKED UP ON THE WAY.'});r2Snd('scan');});
 }
 document.addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!e.repeat&&R2.live&&S.engaged){const t=e.target&&e.target.tagName;if(t==='INPUT'||t==='TEXTAREA')return;R2.ff=true;}});
 document.addEventListener('keyup',e=>{if(e.key==='f'||e.key==='F')R2.ff=false;});
 window.addEventListener('blur',()=>{R2.ff=false;});
+/* one short line for a destination card: what kind of place, and the one thing to know before going */
+function r2CardShort(c){
+  const T=r2CardTags(c);if(c.type==='contact'||c.type==='guardian')return c.type==='guardian'?'GUARDIAN OF THE GATE':T.find(t=>/^DANGEROUS/.test(t))?'HOSTILE. TOUGHER THAN MOST':T.find(t=>/TOLL/.test(t))?'MAY TAKE A TOLL INSTEAD':'HOSTILE';
+  return {wreck:'SALVAGE: TAKE ONE THING',outpost:'SPEND SALVAGE',shop:'SPEND SALVAGE, FULL SHELVES',gate:'REPAIR, REFIT, MOVE ON',trace:'KAEL WAS HERE'}[c.type]||r2TypeName(c);
+}
 function r2DestCards(host){
   const R=R2.R,w=S.warpSet>=1?S.warpSet:Math.min(6,maxWarp()),pv=RM.scanPreview(R,spAim(),SP.mode);
   const list=R.cards.map((c,i)=>({c,i})).filter(o=>!o.c.p||o.c.found);
@@ -9540,10 +9735,11 @@ function r2DestCards(host){
   list.forEach(({c,i},n)=>{
     const d=distTo('c'+i),eta=d/Math.max(.001,r2V(w)),cost=r2FoldCost(c,w),short=R.ship.lumite+1e-9<cost,hostile=c.id!==false&&(c.type==='contact'||c.type==='guardian');
     const b=el('button','dc'+(hostile&&c.id?' hostile':'')+(c.type==='gate'?' gate':'')+(short?' short':'')+(c.old?' old':''));b.type='button';
-    const nm=c.p&&!c.id?spBlipName(c):r2NodeName(c,i,R.cards),tag=c.old?'BEHIND YOU · DOUBLING BACK COSTS MORE':(r2CardTags(c)[0]||'').split('.')[0];
+    const nm=c.p&&!c.id?spBlipName(c):hostile&&(RM.cardIntel(R,c)||{}).foe?r2U(RM.cardIntel(R,c).foe):r2NodeName(c,i,R.cards),tag=c.old?'BEHIND YOU: COSTS MORE':c.p&&!c.id?'UNKNOWN. SCAN IT, OR GO AND SEE':r2CardShort(c);
+    b.style.setProperty('--cc','var(--'+(c.p&&!c.id?'lav':spCol(c))+')');if(c.p&&c.id&&!hostile)b.classList.add('ico');
     b.innerHTML='<i></i><b></b><span></span><small></small>';
     b.dataset.ix=i;b.querySelector('i').textContent=n+1;b.querySelector('b').textContent=nm;
-    b.querySelector('span').textContent=fmt(d)+' LY · '+fmtEta(eta)+' · '+cost+' LUM';
+    b.querySelector('span').textContent=fmt(d)+' LY · '+Math.max(1,Math.round(eta*R2_TRANSIT))+' MIN\n'+cost+' LUMITE';
     b.querySelector('small').textContent=short?'NOT ENOUGH LUMITE AT FOLD '+fmt(w):tag;
     b.addEventListener('mouseenter',()=>{SP.prev=i;});b.addEventListener('mouseleave',()=>{if(SP.prev===i)SP.prev=null;});
     b.addEventListener('focus',()=>{SP.prev=i;});b.addEventListener('blur',()=>{if(SP.prev===i)SP.prev=null;});
@@ -9554,17 +9750,17 @@ function r2DestCards(host){
   const ft=el('div','dc-foot');
   const sa=el('button','btn sm');sa.style.setProperty('--bc','var(--blue)');sa.textContent=SP.anim?'SCANNING...':'SCAN AGAIN · '+pv.scanMin+' MIN';sa.disabled=!!SP.anim;sa.addEventListener('click',()=>r2DoScan());ft.appendChild(sa);
   ['sweep','focus'].forEach(m=>{const x=el('button','btn sm'+(SP.mode===m?' on':''));x.style.setProperty('--bc','var(--peri)');x.textContent=r2U(m);x.addEventListener('click',()=>{SND.tap();SP.mode=m;host.dataset.dc='';r2HomeMap();});ft.appendChild(x);});
-  ft.appendChild(Object.assign(el('span','dc-hint'),{textContent:'PICK A DESTINATION · 1-'+Math.min(9,list.length)+' ON THE KEYBOARD'}));
+  ft.appendChild(Object.assign(el('span','dc-hint'),{textContent:list.length>1?'PICK ONE, OR PRESS 1 TO '+Math.min(9,list.length):'PICK IT, OR PRESS 1'}));
   host.appendChild(ft);
 }
 /* the course panel: fold factor right there, and a way back to the list */
 function r2PlanExtras(c,ix,w){
   const plan=$('#mc-plan');if(!plan)return;let x=$('#mc-x',plan);
-  if(!x){x=el('div','mc-x');x.id='mc-x';x.innerHTML='<label>FOLD FACTOR <b></b></label><input type="range" min="1" max="9.9" step="0.1" aria-label="Fold factor"><button class="btn sm" type="button">BACK TO THE LIST [ESC]</button>';plan.appendChild(x);
+  if(!x){x=el('div','mc-x');x.id='mc-x';x.innerHTML='<label>FOLD FACTOR <b></b></label><input type="range" min="1" max="9.9" step="0.1" aria-label="Fold factor"><button class="btn sm" type="button">BACK · ESC</button>';plan.appendChild(x);
     const sl=x.querySelector('input');sl.addEventListener('input',()=>{const v=setWarp(+sl.value);sl.value=v;r2HomeMap();});
     x.querySelector('button').style.setProperty('--bc','var(--lav)');x.querySelector('button').addEventListener('click',()=>{SND.tap();S.homeSel=null;r2Render();});}
   const sl=x.querySelector('input'),mw=Math.floor(maxWarp()*10)/10;sl.max=Math.max(1,mw);if(document.activeElement!==sl)sl.value=w;sl.style.setProperty('--p',((w-1)/Math.max(.1,mw-1)*100)+'%');
-  x.querySelector('b').textContent=fmt(w)+' OF '+fmt(mw)+' · FASTER COSTS MORE LUMITE';
+  x.querySelector('b').textContent=fmt(w)+' OF '+fmt(mw)+' · FASTER BURNS MORE LUMITE';
   x.hidden=!!S.engaged;
 }
 /* the arrival card: the whole screen dims and a big word blinks twice, then the next screen is already there */
@@ -9585,7 +9781,7 @@ function r2Contacts(){
   if(R.phase==='fight'&&R.fight){const E=RC.view(R.fight).enemy;rows.push({n:r2U(E.name),d:'ENGAGED',s:'HOSTILE',c:'--salmon'});}
   else if(R.phase==='choose')R.cards.forEach((c,i)=>{if(c.type==='contact'||c.type==='guardian'){const I=RM.cardIntel(R,c);rows.push({n:I.foe?r2U(I.foe):r2NodeName(c,i,R.cards),d:'FOLD '+(Math.round(c.fuel*100)/100),s:c.type==='guardian'?'GUARDIAN':'',c:'--salmon',id:'c'+i});}});
   const m=r2NextMark();
-  if(!R.over)rows.push({n:m!=null?'KAEL REARGUARD':'KAEL REARGUARD',d:m!=null?'INTERCEPT AT '+m+'%':'NO INTERCEPTS LEFT',s:Math.round(R.threat)+'%',c:'--yellow'});
+  if(!R.over)rows.push({n:m!=null?'KAEL\'S REARGUARD':'KAEL\'S REARGUARD',d:m!=null?'INTERCEPT AT '+m+'%':'NO INTERCEPTS LEFT',s:Math.round(R.threat)+'%',c:'--yellow'});
   rows.forEach(r=>{
     const b=el('button','row'+(r.id&&S.homeSel===r.id?' sel':''));b.style.setProperty('--rcol','var('+r.c+')');
     b.innerHTML='<span></span><span></span><span></span>';b.children[0].textContent=r.n;b.children[1].textContent=r.d;b.children[2].textContent=r.s;
@@ -9601,7 +9797,7 @@ function r2Hold(){
   const g=$('#hd-grid');if(!g)return;
   const R=R2.R,sh=R.ship,cap=r2Stat('holdSlots',0);
   g.innerHTML='';for(let i=0;i<Math.max(cap,1);i++){g.appendChild(el('i','hm'+(sh.hold[i]?' t-parts':'')));}
-  $('#hd-t').textContent='HOLD '+sh.hold.length+' OF '+cap;
+  $('#hd-t').textContent=cap?'HOLD '+sh.hold.length+' OF '+cap:'CARGO BAY OFFLINE';
   $('#hd-n').innerHTML='<span class="c-dil">LUM '+(Math.round(sh.lumite*10)/10)+'</span><span class="c-parts">SLV '+sh.salvage+'</span><span class="c-torp">TRP '+(Math.round(sh.torpedoes*10)/10)+'</span><span class="c-good">DAT '+R.data+'</span>';
   const w=$('#hd-w');w.innerHTML='';
   const warn=sh.hold.length>=cap&&cap>0?'HOLD FULL':(sh.lumite<3?'LUMITE LOW':'');
@@ -9613,7 +9809,7 @@ function r2CommsPanel(){
   $('#cm-t').textContent='COMMS';
   b.innerHTML='';
   const m=r2NextMark();
-  b.appendChild(el('p','cm-l',R.over?'CHANNEL CLOSED.':'KAEL REARGUARD: '+Math.round(R.threat)+'%.'));
+  b.appendChild(el('p','cm-l',R.over?'CHANNEL CLOSED.':'KAEL\'S REARGUARD: '+Math.round(R.threat)+'%.'));
   b.appendChild(el('p','cm-l',m!=null?'NEXT INTERCEPT AT '+m+'%.':'NO INTERCEPTS LEFT.'));
   const o=el('button','mini','OPEN COMMS');o.addEventListener('click',()=>{SND.tap();go('comms');});b.appendChild(o);
 }
@@ -9784,7 +9980,7 @@ function r2FoldCard(ix){
 function r2LeaveGate(){
   const R=R2.R,r=RM.leaveGate(R);r2Snd('warpUp');
   if(r&&r.ok!==false){R2.last='SECTOR ENTRY';R2.encHide=false;r2Vox({k:'div',t:'SECTOR '+R.sector+' OF 5 \u00b7 '+r2U(r2Sec().name)});r2Say('SECTOR '+R.sector+': '+r2U(r2Sec().name));{const hz=RM.hazard(R);if(hz)r2VoxCard('HAZARD: '+hz.name,[hz.text],'red');}r2Voice('sectorEnter',{sector:r2Sec().name});evKaelEnter(R);if(curView==='cargo')go('home');}
-  r2Do(r);
+  r2Do(r);if(r&&r.ok!==false)secShow();
 }
 
 
@@ -9797,6 +9993,7 @@ function r2ResumeText(rs){
 /* watches the engine for things the feed must say: a Rearguard warning, a slip past it, a choice handed back */
 function r2Watch(quiet){
   const R=R2.R;if(!R||!R2.live)return;
+  if(R.partUps&&R.partUps.length&&!R2.voxGrab){const ups=R.partUps;R.partUps=[];r2VoxCard('PART LEVEL UP',ups.map(u=>{const p=r2Part(u.part),pk=p&&p.perks.find(k=>k.l===u.lv);return r2PName(u)+(pk?': '+pk.n+' UNLOCKED':'');}),'good');r2Snd('gain');}
   const I=R.intercept;
   if(I&&!I.warned){I.warned=true;const E=RD.ENEMIES[I.foe];
     r2VoxCard('SECURITY: THE REARGUARD IS INBOUND',['A FAST ENERGY SIGNATURE IS CLOSING FROM AFT: '+(E?E.name:'KAEL\'S REARGUARD')+'.','THREAT '+Math.round(R.threat)+'%. IT REACHES YOU ON YOUR NEXT SCAN OR FOLD.','TIME TO GET READY: SET YOUR POWER NOW, OR ON YOUR FIRST TURN.'],'red');
@@ -9849,7 +10046,7 @@ function r2FightDock(host){
   v.weapons.forEach((w,i)=>{const b=el('button','btn sm');b.textContent=(i+1)+' · FIRE '+r2WShort(f,w.slot);b.style.setProperty('--bc','var(--'+(RC.wstat(f,w.slot,'w.kinetic',0)?'salmon':'orange')+')');b.disabled=dis||!w.ready;b.addEventListener('click',()=>go1({type:'fire',slot:w.slot}));g.appendChild(b);});
   [['BRACE '+r2U(arc),{type:'brace',arc},'lav'],['SCAN THEM',{type:'scan'},'blue']].forEach(([t,s2,c])=>{const b=el('button','btn sm');b.textContent=t;b.style.setProperty('--bc','var(--'+c+')');b.disabled=dis;b.addEventListener('click',()=>go1(s2));g.appendChild(b);});
   host.appendChild(g);
-  const t=el('button','btn');t.textContent='OPEN TACTICAL: EVERY CONTROL';t.style.setProperty('--bc','var(--salmon)');t.addEventListener('click',()=>{SND.tap();go('tactical');});host.appendChild(t);
+  const t=el('button','btn');t.textContent='OPEN TACTICAL';t.style.setProperty('--bc','var(--salmon)');t.addEventListener('click',()=>{SND.tap();go('tactical');});host.appendChild(t);
 }
 
 /* a queued reroute landed at once (Threshold Capacitor, a Mk III capacitor, or the Engineering officer), once per sector */
@@ -9860,7 +10057,11 @@ function r2LandNow(){const R=R2.R,r=RM.landNow(R);if(!r.ok){r2Snd('err');return;
    Camera drag looks around; Helm drag plans a new facing (a ghost ship and cone). Scans run through RunMap.scan.
    Drawn straight onto the map canvas each frame: grid on the ship's plane, drop lines, blips, cones. No 3D library. */
 const SP={cone:(()=>{try{return localStorage.getItem('pf-cone')==='1';}catch(_){return false;}})(),yaw:-0.6,pitch:0.9,drag:'cam',mode:'sweep',aim:null,anim:null,ptr:null,inst:false};
-const SP_TCOL={contact:'salmon',guardian:'salmon',wreck:'orange',outpost:'blue',shop:'blue',anomaly:'lav',trace:'peri',gate:'yellow'};
+const SP_TCOL={contact:'salmon',guardian:'salmon',wreck:'lav',outpost:'blue',shop:'blue',anomaly:'violet',trace:'salmon',gate:'yellow'};
+/* encounters are one card type with a kind: each kind has its own colour and its own icon (SCA_ICON), the same on the map, the cards and the encounter window */
+const SP_KCOL={anomaly:'violet',distress:'peach',colony:'green',signal:'peri',person:'orange'};
+const spCol=c=>(c.type==='anomaly'&&SP_KCOL[c.kind])||SP_TCOL[c.type]||'orange';
+const spIcon=c=>(c.type==='anomaly'&&SCA_ICON[c.kind])||SCA_ICON[c.type]||SCA_ICON.wreck;
 const SP_CLS={contact:'ENERGY SIGNATURE',guardian:'ENERGY SIGNATURE',outpost:'ENERGY SIGNATURE',shop:'ENERGY SIGNATURE',gate:'ENERGY SIGNATURE',wreck:'MASS READING',anomaly:'FAINT SIGNAL',trace:'FAINT SIGNAL'};
 const spUnit=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l];};
 const spAng=(a,b)=>Math.acos(Math.max(-1,Math.min(1,a[0]*b[0]+a[1]*b[1]+a[2]*b[2])))*180/Math.PI;
@@ -9934,15 +10135,15 @@ function spInstall(c){
 function spCam(){
   const box=$('.p-map .hero-map');if(!box)return;let c=$('#hm-cam',box);
   if(!c){c=el('div','hm-cam');c.id='hm-cam';box.appendChild(c);}
-  const show=$('#hmap')&&!$('#hmap').hidden&&!($('#hstars')&&!$('#hstars').hidden)&&!(R2.R&&R2.R.phase==='fight'),key=[SP.drag,SP.cone,show].join('|');if(c.dataset.k===key)return;c.dataset.k=key;c.innerHTML='';
+  const show=$('#hmap')&&!$('#hmap').hidden&&!($('#hstars')&&!$('#hstars').hidden)&&!(R2.R&&R2.R.phase==='fight'),key=[SP.drag,SP.cone,SP.vi||0,show].join('|');if(c.dataset.k===key)return;c.dataset.k=key;c.innerHTML='';
   c.hidden=!show;
   const b=(t,tip,on,fn)=>{const x=el('button','hc-b'+(on?' on':''));x.type='button';x.textContent=t;x.title=tip;x.setAttribute('aria-label',tip);x.addEventListener('click',e=>{e.stopPropagation();SND.tap();fn();c.dataset.k='';spCam();});c.appendChild(x);};
-  b(SP.drag==='cam'?'DRAG: CAM':'DRAG: HELM','Dragging turns the camera, or steers the ship',SP.drag!=='cam',()=>{SP.drag=SP.drag==='cam'?'helm':'cam';});
-  b('ALIGN','Point the ship where the camera looks',false,spAlign);
-  [['BEHIND','behind'],['3/4','iso'],['TOP','top'],['SIDE','side']].forEach(([t,k])=>b(t,'Camera: '+t,false,()=>spView(k)));
-  b('−','Zoom out (-)',false,()=>spZoom(1/1.25));b('+','Zoom in (+)',false,()=>spZoom(1.25));b('RESET','Reset the view (0)',false,spReset);
-  b(SP.cone?'CONE':'CONE OFF','Show or hide the scan cone',SP.cone,spConeToggle);
+  b(SP.drag==='cam'?'DRAG: LOOK':'DRAG: STEER','Dragging looks around, or turns the ship',SP.drag!=='cam',()=>{SP.drag=SP.drag==='cam'?'helm':'cam';});
+  b('VIEW: '+SP_VIEWS[SP.vi||0][0],'Camera angle: three quarter, top, side, behind the ship. Drag for any other',false,()=>{SP.vi=((SP.vi||0)+1)%SP_VIEWS.length;spView(SP_VIEWS[SP.vi][1]);});
+  b('−','Zoom out (-)',false,()=>spZoom(1/1.25));b('+','Zoom in (+)',false,()=>spZoom(1.25));b('RESET','Reset the view (0)',false,()=>{SP.vi=0;spReset();});
+  b('CONE','Show or hide the scan cone',SP.cone,spConeToggle);
 }
+const SP_VIEWS=[['3/4','iso'],['TOP','top'],['SIDE','side'],['BEHIND','behind']];
 function spConeToggle(){SP.cone=!SP.cone;try{localStorage.setItem('pf-cone',SP.cone?'1':'0');}catch(_){}}
 function spView(k){
   SP.camT=performance.now();
@@ -9991,6 +10192,10 @@ function r2DoScan(){
 }
 /* the controls under the map while choosing (no contact selected) */
 let spCtlKey='';
+/* a heading a quarter or half turn from the bow, levelling out a little */
+function spQuarter(a){const n=spNose(),az=Math.atan2(n[1],n[0])+a,e=Math.asin(clamp(n[2],-1,1))*.5;return [Math.cos(e)*Math.cos(az),Math.cos(e)*Math.sin(az),Math.sin(e)];}
+/* after an empty scan: the side we have looked at least (the marks are where empty scans pointed) */
+function spOtherSide(){const M=(R2.R.scanMarks||[]).map(spUnit),far=q=>Math.min(...M.map(m=>spAng(m,q)),180);return [Math.PI/2,-Math.PI/2,Math.PI].map(spQuarter).sort((a,b)=>far(b)-far(a))[0];}
 function spControls(host){
   const R=R2.R,pv=RM.scanPreview(R,spAim(),SP.mode),turning=pv.turnDeg>1,busy=!!SP.anim;
   const key=[SP.cone,SP.drag,SP.mode,pv.turnDeg,pv.turnMin,pv.scanMin,pv.reach,busy,R.power.sensors,S.engaged].join('|');
@@ -10004,7 +10209,12 @@ function spControls(host){
   const go=el('button','btn sp-scan');go.style.setProperty('--bc','var(--blue)');
   go.textContent=busy?'SCANNING...':(turning?'TURN '+pv.turnDeg+'° AND SCAN':'SCAN AHEAD')+'  ·  '+(turning?pv.turnMin+' + ':'')+pv.scanMin+' MIN'+(pv.half?' (HALF: SAME HEADING)':'');
   go.disabled=busy||S.engaged;go.addEventListener('click',()=>{r2DoScan();});r4.appendChild(go);
-  if(turning)btn(r4,'CANCEL TURN',false,()=>{SP.aim=null;},'salmon');
+  /* the sensors face the bow: turn first, then scan. A quarter turn is one sweep wide, so three of these cover the sky around us */
+  const r5=row('sp-turn');r5.appendChild(Object.assign(el('span','sp-l'),{textContent:'TURN'}));
+  const turn=(t,a)=>{const q=spQuarter(a),b=btn(r5,t,turning&&spAng(q,spAim())<3,()=>{SP.aim=q;},'lav');b.disabled=busy||S.engaged;};
+  turn('◄ PORT',Math.PI/2);turn('STARBOARD ►',-Math.PI/2);turn('BEHIND US',Math.PI);
+  if(turning)btn(r5,'CANCEL',false,()=>{SP.aim=null;},'salmon');
+  if((R.emptyScans||0)>0&&!turning)go.classList.add('dim');
 }
 /* ===== The scan space, pixel art (UI pass). The scene is drawn into a 360-pixel-tall buffer and scaled up with hard edges,
    so stars, grid, cones, contacts and the little Pathfinder share one chunky look with the combat sprites.
@@ -10012,7 +10222,7 @@ function spControls(host){
 const SCA={buf:null,stars:null,starSec:0,dust:null,puffs:[],disp:null,lastT:0,pat:{},lastNose:null};
 const SCA_H=360;
 /* sector moods: base colour and two nebula tints */
-const SCA_SEC={1:{bg:[6,11,24],neb:[[60,110,200],[40,80,160]]},2:{bg:[5,16,20],neb:[[40,150,140],[30,100,120]]},3:{bg:[13,9,20],neb:[[110,60,140],[80,60,60]]},4:{bg:[10,11,14],neb:[[100,105,115],[70,70,90]]},5:{bg:[20,7,10],neb:[[180,60,50],[120,40,60]]}};
+const SCA_SEC={1:{bg:[10,17,42],neb:[[60,110,220],[40,80,180]]},2:{bg:[5,29,32],neb:[[40,170,150],[30,120,130]]},3:{bg:[28,15,44],neb:[[150,80,190],[110,60,140]]},4:{bg:[21,24,31],neb:[[130,138,155],[90,96,120]]},5:{bg:[43,12,14],neb:[[220,80,50],[170,50,60]]}};
 /* little pixel icons, 9x9: '#' main colour, '+' highlight, '.' dark */
 const SCA_ICON={
   wreck:['..#......','.###.....','..####...','...#.##..','....###..','..##.###.','.##...##.','.#.....#.','.........'],
@@ -10020,6 +10230,10 @@ const SCA_ICON={
   shop:['....#....','...###...','.#######.','##+#+#+##','.#######.','...###...','....#....','.........','.........'],
   anomaly:['..####...','.#....#..','#..##..#.','#.#..#.#.','#.#.##.#.','#..#...#.','.#....#..','..####...','.........'],
   trace:['....#....','...#+#...','..#+++#..','...#+#...','....#....','....#....','...#.#...','..#...#..','.........'],
+  distress:['....+....','...+++...','....+....','..#####..','.##+#+##.','.#+++++#.','.##+#+##.','..#####..','.........'],
+  colony:['.........','....#....','..#####..','.#+++++#.','.#+###+#.','##+#+#+##','##+#+#+##','#########','.........'],
+  signal:['#.......#','#..#.#..#','#.#...#.#','#.#.+.#.#','#.#...#.#','#..#+#..#','#...+...#','...+++...','.........'],
+  person:['...###...','..#+++#..','..#+++#..','..#+++#..','...###...','..#####..','.#######.','.#######.','.........'],
   gate:['..#####..','.#.....#.','#..+++..#','#.+...+.#','#.+...+.#','#..+++..#','.#.....#.','..#####..','.........']
 };
 const SCA_GLYPH={'ENERGY SIGNATURE':['.#.','###','.#.'],'MASS READING':['###','#.#','###'],'FAINT SIGNAL':['#.#','.#.','#.#']};
@@ -10030,7 +10244,7 @@ function saInit(R){
   const sec=R.sector||1;if(SCA.starSec===sec&&SCA.stars)return;SCA.starSec=sec;
   const r=saRand(hashStr((R.seed||'X')+':sky'+sec));SCA.stars=[];
   for(let i=0;i<340;i++){const u=r()*2-1,a=r()*Math.PI*2,q=Math.sqrt(1-u*u);const t=r();SCA.stars.push({d:[q*Math.cos(a),q*Math.sin(a),u],c:t<.08?[255,214,160]:t<.2?[170,200,255]:[230,232,245],b:.35+r()*.65,big:r()<.04,tw:r()*6});}
-  SCA.neb=[0,1,2,3].map(i=>{const u=r()*1.2-.6,a=r()*Math.PI*2,q=Math.sqrt(1-u*u);return {d:[q*Math.cos(a),q*Math.sin(a),u],s:.35+r()*.4,c:(SCA_SEC[sec]||SCA_SEC[1]).neb[i%2]};});
+  SCA.neb=[0,1,2,3,4,5,6].map(i=>{const u=r()*1.4-1,a=r()*Math.PI*2,q=Math.sqrt(1-u*u);return {d:[q*Math.cos(a),q*Math.sin(a),u],s:.35+r()*.4,c:(SCA_SEC[sec]||SCA_SEC[1]).neb[i%2]};});
   SCA.dust=[];for(let i=0;i<70;i++)SCA.dust.push([r()*20-10,r()*20-10,r()*8-4,r()]);
 }
 /* dither pattern for cone fills */
@@ -10064,7 +10278,7 @@ function r2Space(c){
   /* the sky: base, nebula, stars (they turn with the camera, so dragging feels like looking around) */
   x.fillStyle='rgb('+mood.bg.join(',')+')';x.fillRect(0,0,LW,LH);
   const F=LH*1.25,sky=v=>{const q=saRot(v);if(q[1]>-0.05)return null;return [LW/2+q[0]/-q[1]*F,LH/2-q[2]/-q[1]*F];};
-  SCA.neb.forEach(n=>{const s=sky(n.d);if(!s)return;const r=LH*n.s,g=x.createRadialGradient(s[0],s[1],0,s[0],s[1],r);g.addColorStop(0,'rgba('+n.c.join(',')+',.16)');g.addColorStop(1,'rgba('+n.c.join(',')+',0)');x.fillStyle=g;x.fillRect(s[0]-r,s[1]-r,r*2,r*2);});
+  SCA.neb.forEach(n=>{const s=sky(n.d);if(!s)return;const r=LH*n.s,g=x.createRadialGradient(s[0],s[1],0,s[0],s[1],r);g.addColorStop(0,'rgba('+n.c.join(',')+',.38)');g.addColorStop(1,'rgba('+n.c.join(',')+',0)');x.fillStyle=g;x.fillRect(s[0]-r,s[1]-r,r*2,r*2);});
   SCA.stars.forEach(st=>{const s=sky(st.d);if(!s||s[0]<0||s[1]<0||s[0]>LW||s[1]>LH)return;const tw=st.big?(.6+.4*Math.sin(now/600+st.tw)):1;x.fillStyle='rgba('+st.c.join(',')+','+(st.b*tw).toFixed(2)+')';x.fillRect(Math.round(s[0]),Math.round(s[1]),st.big?2:1,st.big?2:1);});
   const choose=R.phase==='choose'&&!R.over;
   /* the floor: a dotted grid on the ship's plane, fading out with distance */
@@ -10113,23 +10327,24 @@ function r2Space(c){
    for(let i=1;i<tr.length;i++)saLine(x,P(tr[i-1]),P(tr[i]),'rgba(255,205,117,.26)',1);
    tr.forEach((t,i)=>{if(!i||i===tr.length-1)return;const q=P(t);x.fillStyle='rgba(255,205,117,.45)';x.fillRect(Math.round(q[0]),Math.round(q[1]),1,1);});
    (R.world||[]).forEach(nd=>{const l=toL(nd.w),q=P(l);if(q[0]<-20||q[1]<-20||q[0]>LW+20||q[1]>LH+20)return;const vis=nd.state==='visited';
-     x.globalAlpha=vis?.45:.6;saIcon(x,SCA_ICON[nd.type]||SCA_ICON.wreck,Math.round(q[0]),Math.round(q[1]),vis?'rgb(120,130,150)':'rgb('+saRGB(nd.id?(SP_TCOL[nd.type]||'orange'):'lav').join(',')+')',vis?'#c0c8d8':'#ffffff');x.globalAlpha=1;
+     x.globalAlpha=vis?.45:.6;saIcon(x,spIcon(nd),Math.round(q[0]),Math.round(q[1]),vis?'rgb(120,130,150)':'rgb('+saRGB(nd.id?spCol(nd):'lav').join(',')+')',vis?'#c0c8d8':'#ffffff');x.globalAlpha=1;
      if(vis){x.fillStyle='rgba(255,205,117,.7)';x.fillRect(Math.round(q[0])+5,Math.round(q[1])-6,2,2);}
      hv.push({x:q[0],y:q[1],key:'w'+nd.w.join(','),t:r2U(nd.type)+(vis?' · VISITED':' · PASSED BY')+' · '+fmt(Math.hypot(l[0]-ship[0],l[1]-ship[1],l[2]-ship[2]))+' LY',col:'rgb(170,180,200)'});});
    /* the Rearguard, drawn behind you: the closer threat gets to the next intercept mark, the closer it sits */
    if(!R.intercept&&R.phase!=='fight'&&!R.over){const mk=RM.MARKS?RM.MARKS:[25,50,75],nx=mk.find((m,i)=>i>=(R.marks||0)&&m>R.threat),gap=nx!=null?nx-R.threat:Math.max(0,100-R.threat),dd=clamp(gap/25*8,.8,9),sp=spShipPos(),pv=tr.length>1?tr[tr.length-2]:null,bk=pv?spUnit([sp[0]-pv[0],sp[1]-pv[1],sp[2]-pv[2]]):null,gd=bk&&isFinite(bk[0])&&Math.hypot(sp[0]-pv[0],sp[1]-pv[1])>.3?bk:(R.gateDir||[1,0,0]),rp=[sp[0]-gd[0]*dd,sp[1]-gd[1]*dd,sp[2]-gd[2]*dd+.6],q=P(rp);
      const pu=(Math.sin(now/260)+1)/2;x.fillStyle='rgba(240,80,110,'+(.25+pu*.35).toFixed(2)+')';x.fillRect(Math.round(q[0])-2,Math.round(q[1])-2,5,5);x.fillStyle='#f0506e';x.fillRect(Math.round(q[0])-1,Math.round(q[1])-1,3,3);
      hv.push({x:q[0],y:q[1],key:'rg',t:'REARGUARD · '+fmt(dd)+' LY'+(nx!=null?' · INTERCEPT AT '+nx+'%':''),col:'rgb('+spHex('salmon')+')'});}}
-  const list=choose?R.cards.map((cc,ix)=>({cc,ix})).filter(o=>o.cc.p&&o.cc.found&&!pending.has(o.ix)&&(!S.engaged||o.ix===dest)):[],labels=[];
+  const list=choose?R.cards.map((cc,ix)=>({cc,ix})).filter(o=>o.cc.p&&o.cc.found&&!pending.has(o.ix)&&(!S.engaged||o.ix===dest)):[],labels=[],nums=[];
   list.sort((a,b)=>P(a.cc.p)[2]-P(b.cc.p)[2]).forEach(({cc,ix})=>{
-    const q=P(cc.p),B=P([cc.p[0],cc.p[1],0]),col='rgb('+saRGB(cc.id?(SP_TCOL[cc.type]||'orange'):'lav').join(',')+')';
+    const q=P(cc.p),B=P([cc.p[0],cc.p[1],0]),col='rgb('+saRGB(cc.id?spCol(cc):'lav').join(',')+')';
     saLine(x,q,B,'rgba('+peri+',.2)',2);x.fillStyle='rgba('+peri+',.35)';x.fillRect(Math.round(B[0]),Math.round(B[1]),1,1);
     const cx=Math.round(q[0]),cy=Math.round(q[1]);
     if(!cc.id){const on=Math.floor(now/450+ix)%2===0;x.fillStyle=on?col:'rgba(154,166,204,.5)';x.fillRect(cx-1,cy-1,3,3);const g=SCA_GLYPH[spBlipName(cc)];if(g)saIcon(x,g,cx,cy-5,col,col);}
     else if(cc.foe&&(cc.type==='contact'||cc.type==='guardian')){let art=null;try{art=mdCanvas(r2ArtDef(cc.foe),now);}catch(_){}
       if(art){const w=cc.type==='guardian'?40:30,h=Math.round(w*art.height/art.width);x.imageSmoothingEnabled=false;x.drawImage(art,cx-w/2,cy-h/2,w,h);}else{x.fillStyle=col;x.fillRect(cx-2,cy-2,5,5);}
       x.fillStyle=col;x.fillRect(cx-1,cy+7,3,1);}
-    else saIcon(x,SCA_ICON[cc.type]||SCA_ICON.wreck,cx,cy,col,'#ffffff');
+    else saIcon(x,spIcon(cc),cx,cy,col,'#ffffff');
+    nums.push([cx,cy,cc]);
     if(shown.has(ix)){x.strokeStyle='rgba(220,255,250,.8)';x.strokeRect(cx-7.5,cy-7.5,15,15);}
     if(sel===ix||dest===ix){const b=Math.floor(now/300)%2?9:10;x.fillStyle='#ffd27a';[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{x.fillRect(cx+sx*b-(sx>0?2:0),cy+sy*b,3,1);x.fillRect(cx+sx*b,cy+sy*b-(sy>0?2:0),1,3);});}
     {const nm=cc.id?r2NodeName(cc,ix,R.cards):spBlipName(cc),dd=S.engaged&&ix===dest?Math.max(0,S.distLeft):cc.d,w2=S.warpSet>=1?S.warpSet:Math.min(6,maxWarp());
@@ -10169,6 +10384,8 @@ function r2Space(c){
   const boxes=[];
   const lab=(px,py,t,col,bold)=>{const w=X.measureText(t).width;let lx=px*k+14*d,ly=clamp(py*k,14*d,H-30*d);if(lx+w>W-10*d)lx=px*k-14*d-w;lx=clamp(lx,10*d,W-10*d-w);for(let i=0;i<6&&boxes.some(b=>lx<b[0]+b[2]&&lx+w>b[0]&&Math.abs(ly-b[1])<16*d);i++)ly+=16*d;boxes.push([lx,ly,w]);
     X.fillStyle='rgba(4,7,14,.72)';X.fillRect(lx-4*d,ly-8*d,w+8*d,16*d);X.fillStyle=col;X.fillText(t,lx,ly);};
+  /* the number on the card, beside the place it stands for */
+  if(choose&&!S.engaged){const at=[];nums.forEach(([nx,ny,cc])=>{const t=String(R.cards.filter(q=>!q.p||q.found).indexOf(cc)+1),px2=nx*k-20*d;let py2=ny*k-15*d;while(at.some(q=>Math.abs(q[0]-px2)<17*d&&Math.abs(q[1]-py2)<18*d))py2-=18*d;at.push([px2,py2]);X.fillStyle='rgba(4,7,14,.85)';X.fillRect(px2-8*d,py2-9*d,16*d,17*d);X.font=cfont(16*d,1);X.textAlign='center';X.fillStyle='#ffcd75';X.fillText(t,px2,py2);X.textAlign='left';X.font=cfont(13*d,1);});}
   hv.push({x:O[0],y:O[1],key:'ship',t:'PATHFINDER'+(S.engaged?' · UNDER WAY · '+fmt(Math.max(0,S.distLeft))+' LY TO GO':''),col:'rgb('+spHex('peach')+')',r:12});
   /* hover: the nearest thing under the pointer, within a few pixels */
   let hov=null;if(SP.mouse&&SP.mouse.c===c){const mx=SP.mouse.x/k,my=SP.mouse.y/k;let bd=9;hv.forEach(h=>{const dd=Math.hypot(h.x-mx,h.y-my)*(h.r?.6:1);if(dd<bd){bd=dd;hov=h;}});}
@@ -10183,7 +10400,7 @@ function r2Space(c){
   X.fillStyle='rgba(0,0,0,.10)';for(let yy=0;yy<H;yy+=3*d)X.fillRect(0,yy,W,1*d);
   const vg=X.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.45)');X.fillStyle=vg;X.fillRect(0,0,W,H);
   X.font=cfont(12*d);X.fillStyle='rgba(200,206,230,.75)';X.textBaseline='alphabetic';
-  X.fillText('SECTOR '+R.sector+' · '+r2U(r2Sec().name)+' · PASSAGE '+r2PassN(R)+(RM.hazard(R)?' · '+r2U(RM.hazard(R).name):''),12*d,H-12*d);
+  {const hz=RM.hazard(R);X.fillText('SECTOR '+R.sector+' OF 5'+(hz?' · HAZARD: '+r2U(hz.name):''),12*d,H-12*d);}
   if(!choose){X.textAlign='right';X.fillText(r2PhaseText(),W-12*d,H-12*d);X.textAlign='left';}
   if(SCA.fadeT&&now-SCA.fadeT<650){const u=(now-SCA.fadeT)/650;X.fillStyle='rgba(8,10,22,'+(1-u).toFixed(3)+')';X.fillRect(0,0,W,H);}
 }
@@ -10269,7 +10486,7 @@ function r2View(c,dt){
     R.cards.forEach((cc,ix)=>{if(!cc.p||!cc.found||(tg&&tg.ix===ix))return;const v=cc.p.map((q,i)=>q-ship[i]),dd=Math.hypot(v[0],v[1],v[2]);if(dd<.05)return;const q=vwProj(B,v.map(t=>t/dd),LW,LH,F);if(!q)return;
       const cx=Math.round(q[0]),cy=Math.round(q[1]);if(cx<2||cy<2||cx>LW-3||cy>LH-3)return;
       if(!cc.id){for(let i=0;i<7;i++){const ox=Math.round((Math.random()-.5)*4),oy=Math.round((Math.random()-.5)*3);x.fillStyle='rgba(154,166,204,'+(.25+Math.random()*.4).toFixed(2)+')';x.fillRect(cx+ox,cy+oy,1,1);}}
-      else saIcon(x,SCA_ICON[cc.type]||SCA_ICON.wreck,cx,cy,'rgb('+saRGB(SP_TCOL[cc.type]||'orange').join(',')+')','#ffffff');});
+      else saIcon(x,spIcon(cc),cx,cy,'rgb('+saRGB(spCol(cc)).join(',')+')','#ffffff');});
   }
   /* the target: picked, under way, or where we are; it grows as the distance closes */
   let tbox=null;
@@ -10284,7 +10501,7 @@ function r2View(c,dt){
       const lw=LH*.1+Math.sin(now/400)*LH*.006;tbox=[cx,cy,lw,lw*.75];VW.lock=tbox.slice();}
     else if(tg.mode==='pick'&&cc.id){
       /* picked but not yet visited: just its map icon; the camera first sees it on the drop out of the fold */
-      saIcon(x,SCA_ICON[cc.type]||SCA_ICON.wreck,Math.round(cx),Math.round(cy),'rgb('+saRGB(SP_TCOL[cc.type]||'orange').join(',')+')','#ffffff');tbox=[cx,cy,LH*.1,LH*.075];VW.lock=tbox.slice();}
+      saIcon(x,spIcon(cc),Math.round(cx),Math.round(cy),'rgb('+saRGB(spCol(cc)).join(',')+')','#ffffff');tbox=[cx,cy,LH*.1,LH*.075];VW.lock=tbox.slice();}
     else if(cc.p&&!cc.id&&!here){const r=Math.max(2,Math.round(hgt*.12));for(let i=0;i<r*6;i++){const a=Math.random()*Math.PI*2,rr=Math.random()*r;x.fillStyle='rgba(154,166,204,'+(.2+Math.random()*.5).toFixed(2)+')';x.fillRect(Math.round(cx+Math.cos(a)*rr),Math.round(cy+Math.sin(a)*rr*.7),1,1);}tbox=[cx,cy,r+3,r+3];}
     else{const art=vwArt(cc,tg.ix,now);
       if(art&&hgt>=3){const w=hgt*art.width/art.height;
@@ -10294,7 +10511,7 @@ function r2View(c,dt){
           if(e>.7){x.fillStyle='rgba(235,245,255,'+((e-.7)/.3*.8).toFixed(2)+')';const fr=Math.round(LH*.05*(1-e)/.3+2);x.fillRect(Math.round(cx-fr*3),Math.round(cy),fr*6,1);x.fillRect(Math.round(cx-fr),Math.round(cy-fr/2),fr*2,Math.max(1,fr));}
           const tb=[cx,cy,w*.42+3,hgt*.42+3],L0=VW.lock||tb;tbox=tb.map((v,i)=>i<2?v:v+(L0[i]-v)*Math.min(1,e*1.4));}
         else{x.drawImage(art,Math.round(cx-w/2),Math.round(cy-hgt/2),Math.round(w),Math.round(hgt));tbox=[cx,cy,w*.42+3,hgt*.42+3];}}
-      else{x.fillStyle='rgb('+saRGB(SP_TCOL[cc.type]||'orange').join(',')+')';x.fillRect(Math.round(cx)-1,Math.round(cy)-1,3,3);tbox=[cx,cy,5,5];}}
+      else{x.fillStyle='rgb('+saRGB(spCol(cc)).join(',')+')';x.fillRect(Math.round(cx)-1,Math.round(cy)-1,3,3);tbox=[cx,cy,5,5];}}
   }
   /* the bow dome and the front of the ring, always at the bottom of the frame */
   {const dw=LW*.42,dh=LH*.11,dcx=LW/2,dcy=LH+dh*.35;
@@ -10513,7 +10730,7 @@ function r2SciDraw(dt){
   const cardDot=(ix,yy,al)=>{const cc=R.cards[ix],v=scCardDir(R,cc);if(!v)return null;const X=Math.round(bx(scBrg(R,v)));
     if(cc.p&&!cc.id){for(let i=0;i<10;i++){x.fillStyle='rgba(154,166,204,'+((.25+Math.random()*.45)*al).toFixed(2)+')';x.fillRect(X+Math.round((Math.random()-.5)*7),yy+Math.round((Math.random()-.5)*(rowH-3)),1,1);}}
     else if(cc.type==='contact'||cc.type==='guardian'){x.fillStyle='rgba(239,125,87,'+al+')';x.fillRect(X-1,yy-2,3,5);x.fillRect(X-2,yy-1,5,3);}
-    else saIcon(x,SCA_ICON[cc.type]||SCA_ICON.wreck,X,yy,'rgba('+saRGB(SP_TCOL[cc.type]||'orange').join(',')+','+al+')','rgba(255,255,255,'+al+')');
+    else saIcon(x,spIcon(cc),X,yy,'rgba('+saRGB(spCol(cc)).join(',')+','+al+')','rgba(255,255,255,'+al+')');
     return X;};
   SCB.lab=[];
   rows.slice(0,8).forEach((r,j)=>{
@@ -10535,7 +10752,7 @@ function r2SciDraw(dt){
   const X=c.getContext('2d');X.imageSmoothingEnabled=false;X.drawImage(SCB.buf,0,0,W,H);X.textBaseline='top';X.font=cfont(11*d);
   const lab=(t,px2,py2,col)=>{const tw=X.measureText(t).width,tx=clamp(px2*k-tw/2,4*d,W-tw-4*d);X.fillStyle='rgba(4,7,14,.6)';X.fillRect(tx-3*d,py2*k-1*d,tw+6*d,14*d);X.fillStyle=col;X.fillText(t,tx,py2*k);};
   [[-180,'ASTERN'],[-90,'PORT'],[0,'AHEAD'],[90,'STBD'],[180,'ASTERN']].forEach(([b,t])=>{X.fillStyle='rgba(148,176,194,.8)';const tw=X.measureText(t).width;X.fillText(t,clamp(bx(b)*k-tw/2,4*d,W-tw-4*d),3*d);});
-  SCB.lab.forEach(l=>{if(l[5])lab(l[2],l[0],l[1]+1,'rgba(148,176,194,.75)');else if(l[4]!=null){const cc=R.cards[l[4]];lab(cc.p&&!cc.id?spBlipName(cc):r2NodeName(cc,l[4],R.cards),l[0],l[1]+5,cc.p&&!cc.id?'rgba(154,166,204,.9)':'rgb('+spHex(SP_TCOL[cc.type]||'orange')+')');}else if(l[2])lab(l[2],l[0],l[1]+5,'rgba(154,166,204,.8)');});
+  SCB.lab.forEach(l=>{if(l[5])lab(l[2],l[0],l[1]+1,'rgba(148,176,194,.75)');else if(l[4]!=null){const cc=R.cards[l[4]];lab(cc.p&&!cc.id?spBlipName(cc):r2NodeName(cc,l[4],R.cards),l[0],l[1]+5,cc.p&&!cc.id?'rgba(154,166,204,.9)':'rgb('+spHex(spCol(cc))+')');}else if(l[2])lab(l[2],l[0],l[1]+5,'rgba(154,166,204,.8)');});
   if(!rows.length){X.fillStyle='rgba(148,176,194,.6)';X.textAlign='center';X.fillText('NO SCANS YET THIS PASSAGE',W/2,H/2);X.textAlign='left';}
   X.fillStyle='rgba(0,0,0,.1)';for(let yy=0;yy<H;yy+=3*d)X.fillRect(0,yy,W,1*d);
   X.textBaseline='alphabetic';
@@ -10834,7 +11051,8 @@ function r2HailAnswer(id){
   if(!hpHost()){go('comms');}
   if(!HP.el){HP.el=el('div','hail-ov');HP.el.innerHTML='<canvas class="hail-cv"></canvas><div class="hail-sub"><b></b><p></p><small>CLICK OR SPACE: NEXT · ESC: CLOSE</small></div>';
     HP.el.addEventListener('click',e=>{e.stopPropagation();hpNext();});}
-  h.ans=true;R2.fdKey='';HP.h=h;HP.line=0;HP.ch=0;HP.next=performance.now()+350;HP.done=0;HP.glitch=1;
+  h.ans=true;R2.fdKey='';if(curView==='home')r2ShipFeed();   /* the card in the feed stops ringing at once */
+  HP.h=h;HP.line=0;HP.ch=0;HP.next=performance.now()+350;HP.done=0;HP.glitch=1;
   $('b',HP.el).textContent=h.who;$('p',HP.el).textContent='';
   hpAttach();
 }
@@ -10868,21 +11086,30 @@ function hsDraw(c,h,now,talk){
     /* no figure: a waveform that moves while the signal plays */
     for(let xx=0;xx<LW;xx++){const yv=Math.round(cy+Math.sin(xx*.35+now/120)*(talk?LH*.18:LH*.04)*Math.sin(xx*.07+now/900));x.fillStyle='rgba('+col+',.9)';x.fillRect(xx,yv,1,1);x.fillStyle='rgba(244,244,244,.5)';x.fillRect(xx,yv-1,1,1);}
   }else{
-    const M=new Uint8Array(LW*LH),set=(xx,yy)=>{if(xx>=0&&yy>=0&&xx<LW&&yy<LH)M[yy*LW+xx]=1;};
+    let tag=1;const M=new Uint8Array(LW*LH),set=(xx,yy)=>{if(xx>=0&&yy>=0&&xx<LW&&yy<LH)M[yy*LW+xx]=tag;};   /* 1 body, 2 face, 3 hat, hair or hood */
     const ell=(ex,ey,rx,ry)=>{for(let yy=Math.floor(ey-ry);yy<=ey+ry;yy++)for(let xx=Math.floor(ex-rx);xx<=ex+rx;xx++){if(((xx-ex)/rx)**2+((yy-ey)/ry)**2<=1)set(xx,yy);}};
     const rect=(x0,y0,w,hh)=>{for(let yy=y0;yy<y0+hh;yy++)for(let xx=x0;xx<x0+w;xx++)set(Math.round(xx),Math.round(yy));};
     const bob=talk?Math.round(Math.sin(now/90)):0,hx=Math.round(cx),hy=Math.round(LH*.42)+bob,sp=h.species;
-    ell(cx,LH+LH*.12,LW*.36,LH*.38);rect(hx-5,hy+8,10,10);   /* shoulders, neck */
+    ell(cx,LH+LH*.08,LW*.37,LH*.42);rect(hx-6,hy+8,12,12);   /* shoulders, neck */
+    const hood=h.kind==='wrecker'||h.kind==='trader'||(h.kind==='outpost'&&sp==='human'&&rn()>.5);tag=2;
     if(sp==='machine'){rect(hx-11,hy-11,22,20);rect(hx-1,hy-19,2,8);if(rn()>.5)rect(hx+6,hy-16,1,5);}
     else if(sp==='ashkar'){ell(hx,hy-2,10,15);for(let i=-2;i<=2;i++)rect(hx+i*3,hy-18-(2-Math.abs(i)),1,4);}
     else if(sp==='thessine'){ell(hx,hy,14,11);for(const s of[-1,1])for(let i=0;i<7;i++)rect(hx+s*(13+i),hy-3+i,1,Math.max(1,6-i));}
-    else ell(hx,hy,10,13);
-    if(h.kind==='cordon'||h.kind==='rear'||h.kind==='kael'){rect(hx-12,hy-14,24,4);rect(hx-14,hy-11,28,2);rect(hx-9,hy+10,3,8);rect(hx+6,hy+10,3,8);rect(hx-26,hy+20,8,2);rect(hx+18,hy+20,8,2);if(h.kind==='kael'){rect(hx-20,hy+12,6,10);rect(hx+14,hy+12,6,10);}}
-    if(h.kind==='wrecker'||h.kind==='trader'||(h.kind==='outpost'&&rn()>.5))ell(hx,hy-1,13,16);   /* hood */
-    for(let yy=0;yy<LH;yy++)for(let xx=0;xx<LW;xx++){if(!M[yy*LW+xx])continue;const edge=!M[yy*LW+xx-1]||!M[yy*LW+xx+1]||!M[(yy-1)*LW+xx]||!(yy+1<LH&&M[(yy+1)*LW+xx]);x.fillStyle=edge?'rgba('+col+',.85)':'#0b0d18';x.fillRect(xx,yy,1,1);}
+    else{ell(hx,hy,10,13);rect(hx-12,hy-2,2,5);rect(hx+11,hy-2,2,5);
+      if(!hood&&!/^(cordon|rear|kael)$/.test(h.kind)||h.kind==='cordon'&&h.who&&/VAEL/.test(h.who)){tag=3;const st=h.seed%4;for(let yy=-14;yy<=(st===1?12:-4);yy++)for(let xx=-13;xx<=13;xx++){const q=(xx/(11.5+(st===3?1:0)))**2+(yy/14)**2;if(q<=1.08&&(yy<-7+(st===2?Math.abs(xx)*.2:st===0?-xx*.15:0)||(st===1&&Math.abs(xx)>8)))set(hx+xx,hy+yy);}if(st===3)ell(hx,hy-15,5,4);}}
+    tag=3;
+    if(/^(cordon|rear|kael)$/.test(h.kind)&&!/VAEL/.test(h.who||'')){rect(hx-12,hy-14,24,4);rect(hx-14,hy-11,28,2);rect(hx-9,hy+10,3,8);rect(hx+6,hy+10,3,8);rect(hx-26,hy+20,8,2);rect(hx+18,hy+20,8,2);if(h.kind==='kael'){rect(hx-20,hy+12,6,10);rect(hx+14,hy+12,6,10);}}
+    if(hood){ell(hx,hy-1,14,17);tag=2;ell(hx,hy+1,9,11);}   /* hood, and the face inside it */
+    for(let yy=0;yy<LH;yy++)for(let xx=0;xx<LW;xx++){if(!M[yy*LW+xx])continue;const edge=!M[yy*LW+xx-1]||!M[yy*LW+xx+1]||!M[(yy-1)*LW+xx]||!(yy+1<LH&&M[(yy+1)*LW+xx]);const m=M[yy*LW+xx],inner=!edge&&(M[yy*LW+xx-1]!==m||M[(yy-1)*LW+xx]!==m);
+      /* lit from the left in the caller's colour, in dithered steps, so there is a person there and not an outline */
+      const l=(m===1?.2+(cx-xx)/LW*.55-(yy-LH*.72)/LH*.5:m===2?.5+(hx-xx)*.035-(yy-hy)*.012:.12+(hx-xx)*.016-(yy-hy)*.008)*3,f=clamp(Math.floor(l)+(l-Math.floor(l)>(TT_BAYER[yy&3][xx&3]+.5)/16?1:0),0,3);
+      x.fillStyle='#0b0d18';x.fillRect(xx,yy,1,1);x.fillStyle='rgba('+col+','+(edge?.85:inner?.12:[.06,.2,.38,.58][f])+')';x.fillRect(xx,yy,1,1);}
+    /* a face: eyes that blink, a brow, a nose, a mouth that moves with the words */
+    if(sp!=='machine'&&h.kind!=='wrecker'){const bl=(now/1000+h.seed)%4.3<.14,dk='#07080f',ew=sp==='thessine'?7:5,ey=hy-(sp==='ashkar'?3:1);
+      x.fillStyle=dk;[-1,1].forEach(s2=>{const ex=hx+s2*ew-(s2>0?0:2);x.fillRect(ex,ey,3,bl?1:2);if(!bl){x.fillStyle='#f4f4f4';x.fillRect(ex+1,ey,1,1);x.fillStyle=dk;}x.fillRect(ex-(s2<0?1:0),ey-3,4,1);});
+      x.fillRect(hx,ey+3,1,2);const mo=talk&&Math.sin(now/70)>-.1?2:1;x.fillRect(hx-2,hy+6,5,mo);}
     /* details that catch the light */
     if(sp==='machine'){x.fillStyle='rgba('+col+',.95)';x.fillRect(hx-7,hy-3,14,2);}
-    if(h.kind==='trader'){x.fillStyle='#f4f4f4';x.fillRect(hx-5,hy-2,2,1);x.fillRect(hx+3,hy-2,2,1);}
     if(h.kind==='wrecker'){x.fillStyle='rgba('+col+',.7)';for(let i=0;i<14;i++)x.fillRect(hx+3+Math.round(i*.8),hy+5+Math.round(Math.sin(i*.5)*3+i*.9),1,1);}
     if(h.kind==='kael'){x.fillStyle='#ffcd75';x.fillRect(hx-1,hy-13,2,2);x.fillStyle='rgba(239,125,87,.9)';x.fillRect(hx+3,hy-1,2,1);}
   }
@@ -10903,7 +11130,7 @@ function r2HailCard(e){
   return n;
 }
 /* the prompt in the trade or event window */
-function r2HailPrompt(box){const R=R2.R,h=(R.hails||[]).slice(-1)[0];if(!hailLive(h)||h.tx||!box)return;const ph=box.querySelector('.ph');if(!ph||ph.querySelector('.hail-ask'))return;
+function r2HailPrompt(box){const R=R2.R,h=(R.hails||[]).slice(-1)[0];if(!hailLive(h)||h.tx||!box||(R.offers&&R.offers.auto)||(R.fight&&R.fight.over))return;const ph=box.querySelector('.ph');if(!ph||ph.querySelector('.hail-ask'))return;
   const b=el('button','mini hail-ask');b.type='button';b.textContent='INCOMING HAIL · ANSWER';b.addEventListener('click',()=>r2HailAnswer(h.id));ph.insertBefore(b,ph.firstChild);}
 
 /* ---- quiet chatter on Comms: flavour that matches the Run ---- */
@@ -11123,7 +11350,7 @@ window.__E3=E3;E3.view=e3View;   /* test hook */
    caller's silhouette (ui-comms.js) or the place itself. Text types out once; a click or any choice finishes it.
    Keys: 1 to 4 choose, Enter or Space goes on. */
 const REV=window.RunEvents,EVW={key:'',t0:0,ch:0,done:true,raf:0,buf:null};
-const EV_COL={anomaly:'lav',distress:'salmon',colony:'blue',signal:'peri',person:'yellow',kael:'salmon'};
+const EV_COL=Object.assign({kael:'salmon'},SP_KCOL);   /* the colours of the map icons */
 const evName=d=>{const o=r2Officer(d);return o&&o.alive?o.nm:null;};
 const evFill=t=>REV.fill(t,evName);
 /* a card's type in words: encounters are one card type in the engine, with a kind */
@@ -11161,11 +11388,10 @@ function evHail(E){
 function evDrawPlace(c,E,now){
   fit(c);const W=c.width,H=c.height,LH=108,LW=Math.max(64,Math.round(LH*W/Math.max(1,H)));
   if(!EVW.buf)EVW.buf=document.createElement('canvas');if(EVW.buf.width!==LW||EVW.buf.height!==LH){EVW.buf.width=LW;EVW.buf.height=LH;}
-  const x=EVW.buf.getContext('2d'),mood=SCA_SEC[R2.R.sector]||SCA_SEC[1],rn=saRand(hashStr(E.id));x.imageSmoothingEnabled=false;
-  x.fillStyle='rgb('+mood.bg.join(',')+')';x.fillRect(0,0,LW,LH);
-  for(let i=0;i<70;i++){const a=.25+rn()*.6;x.fillStyle='rgba(220,228,255,'+a.toFixed(2)+')';x.fillRect(Math.floor(rn()*LW),Math.floor(rn()*LH),1,1);}
+  const x=EVW.buf.getContext('2d');x.imageSmoothingEnabled=false;
+  evSky(x,LW,LH,R2.R.sector,E.id);
   let cv=null;try{mdPump(6);const w=evArt(E.id);cv=w&&mdCanvas(Object.assign({},entryDef(w.art,E.id),{res:[128,96]}),REDUCED?0:now);}catch(_){}
-  if(cv){const h=LH*.86,w=h*cv.width/cv.height,bob=REDUCED?0:Math.round(Math.sin(now/1300)*1.5);x.drawImage(cv,Math.round(LW/2-w/2),Math.round((LH-h)/2)+bob,Math.round(w),Math.round(h));}
+  if(cv){const h=Math.min(LH*.86,LW*.92*cv.height/cv.width),w=h*cv.width/cv.height,bob=REDUCED?0:Math.round(Math.sin(now/1300)*1.5);x.drawImage(cv,Math.round(LW/2-w/2),Math.round((LH-h)/2)+bob,Math.round(w),Math.round(h));}
   const X=c.getContext('2d');X.imageSmoothingEnabled=false;X.drawImage(EVW.buf,0,0,W,H);
   const d=c.dpr||1;X.fillStyle='rgba(0,0,0,.14)';for(let yy=0;yy<H;yy+=3*d)X.fillRect(0,yy,W,1*d);
 }
@@ -11215,6 +11441,7 @@ function evWindow(pn,tr,ch,h3){
     });
     if(E.choices.every(c=>RM.eventLock(R,c)))ch.appendChild(r2Choice('MOVE ON',[],()=>r2Do(RM.leave(R)),false,'orange'));   /* never a dead end */
   }
+  tr.style.flex='1 1 auto';ch.style.flex='0 0 auto';
   say.addEventListener('click',()=>evFinish());
   if(!EVW.raf)EVW.raf=requestAnimationFrame(evFrame);
 }
@@ -11256,6 +11483,173 @@ function evKaelHail(R,lines,key){
 }
 function evKaelEnter(R){const L=REV.KAEL_TX[R.sector];if(!L||R.flags['kaelTx'+R.sector])return;R.flags['kaelTx'+R.sector]=1;evKaelHail(R,L[hashStr(R.seed+':tx'+R.sector)%L.length].slice(),'tx'+R.sector);}
 function evKaelPhase(R){const f=R.fight,p=f&&f.enemyId==='kael'&&f.enemy&&f.enemy.phase;if(!(p>1)||R.flags['kaelPh'+p]||!REV.KAEL_PHASE[p])return;R.flags['kaelPh'+p]=1;const L=REV.KAEL_PHASE[p];evKaelHail(R,[L[hashStr(R.seed+':ph'+p)%L.length]],'ph'+p);}
+/* ==== THE TRADE WINDOW (Run): wrecks, traders, the shop, the refit gate, and what a won fight leaves behind ====
+   The same shape as the encounter window (ui-events.js, .rv styles): a picture of the place, a few words, then numbered rows.
+   A row says what the thing is, what it does, what it replaces, and what it costs. No rules here: r2OfferChoices and
+   r2GateButtons (ui-screens.js) supply the offers, RunMap settles them.
+   Keys: 1 to 9 choose, Enter leaves a finished screen. */
+const OFW={raf:0,buf:null,n:0};
+const OF_TEXT={
+  wreck:['She went quiet a long time ago, and nobody has been back for the cargo. There is time to bring one thing across.','Cold hull, open bays, no boats left aboard. The boarding party can carry one thing. They have already started to argue.','Whoever flew her got away. We checked. There is room on the sled for one thing.'],
+  trader:['A small dock with a kettle on. Two things on the shelf, and the owner would like one of them gone by supper.','The lights are on and the scales are honest. It says so on a sign, twice.','Room for one ship at the dock, and today it is us.'],
+  shop:['The biggest shop in the sector. Everything has a price on it, and the prices are not a conversation.','Three decks of shelves, and somebody whose whole job is to follow the captain round with a basket.','Parts, plate, lumite and a smell of new paint. The clock is stopped, so read the labels.'],
+  trace:['Kael\'s people broke camp here in a hurry, which is not like them. We can take one thing before the trail cools.','He left the stores stacked and labelled. There is time to lift one thing.','A Cordon supply drop, neat as a drawer. One thing will not be missed until morning.'],
+  gate:['A proper dock, with clamps, and people who know what they are doing. Past the gate, the Rearguard has to start looking all over again.','The dockmaster has already seen the dent. She would like to talk about the dent.','Hot food, clean air and a crew with real tools. Mend what matters. The next sector is not going anywhere.']
+};
+const ofSay=k=>{const b=OF_TEXT[k]||OF_TEXT.wreck,R=R2.R;return b[hashStr(R.seed+':'+k+R.sector+'.'+R.passage)%b.length];};
+/* what a part does and what it would push out, in one line */
+function ofPartLine(h){
+  const p=r2Part(h.part);if(!p)return '';const sh=R2.R.ship,own=p.slot==='weapon'?null:sh.fitted[p.slot];
+  const facts=cdxPartText(p);let t=facts[0]==='Standard fit. Its perks do the work.'?(p.perks[0].t||p.perks[0].n+'.'):facts.slice(0,3).join(' ');
+  if(p.slot==='weapon')t=((p.base||[]).some(b=>b.key==='w.kinetic')?'Shells. ':'Energy. ')+t;
+  return t+(own?' Fits in place of '+r2Part(own.part).name+' Mk '+R2_MK[own.tier-1]+'.':'');
+}
+function ofIcon(k,col){
+  if(/^(hull|lum|sal|trp|dat)$/.test(k))return el('i','pxi i-'+k);
+  const p=r2Part(k),i=p&&(p.slot==='weapon'?((p.base||[]).some(b=>b.key==='w.kinetic')?'kinetic':'energy'):p.slot.split('.')[1]);
+  return cdxIconCv(CDX_ICON[i]||CDX_ICON.cargo,cdxHex(col||'blue'));
+}
+const OF_RES={salvage:'sal',torpedoes:'trp',lumite:'lum',repair:'hull',data:'dat'};
+/* one row: number, icon, name, tags, a line of plain words */
+function ofRow(host,o){
+  const b=el('button','btn ch of-ch'+(o.lock?' lock':'')+(o.cls?' '+o.cls:'')),n=el('b','rv-n'),t=el('span','chl'),g=el('span','rv-tags');
+  b.type='button';if(o.col)b.style.setProperty('--pc','var(--'+o.col+')');
+  n.textContent=++OFW.n<10?OFW.n:'';b.appendChild(n);b.appendChild(o.icon||el('i'));t.textContent=r2U(o.t);b.appendChild(t);
+  (o.tags||[]).forEach(x=>{const s=el('span','rv-tag '+x[1]);s.textContent=r2U(x[0]);g.appendChild(s);});b.appendChild(g);
+  if(o.sub){const s=el('span','of-sub');s.textContent=o.sub;b.appendChild(s);}
+  if(o.lock)b.setAttribute('aria-disabled','true');
+  b.addEventListener('click',()=>{if(o.lock)return r2Snd('err');r2Snd('tap');o.fn();});host.appendChild(b);return b;
+}
+function ofHead(host,t){host.appendChild(Object.assign(el('h4','of-h'),{textContent:t}));}
+function ofGo(host,label,fn,cls){const b=el('button','btn ch rv-go '+(cls||''));b.type='button';b.textContent=label;b.style.setProperty('--bc','var(--orange)');b.addEventListener('click',()=>{r2Snd('tap');fn();});host.appendChild(b);return b;}
+
+function ofWindow(pn,tr,ch,h3){
+  const R=R2.R,O=R.offers,t=R.cur&&R.cur.type,gate=R.phase==='refit',drop=!gate&&!!O.auto,kind=gate?'gate':drop?'drop':O.shop?'shop':O.trader?'trader':t==='trace'?'trace':'wreck';
+  OFW.n=0;pn.classList.add('rv','of','of-'+kind);
+  pn.style.setProperty('--pc','var(--'+({gate:'yellow',drop:'orange',shop:'blue',trader:'blue',trace:'salmon',wreck:'lav'})[kind]+')');
+  const LF=R.lastFight||{},foe=LF.name||'the enemy';
+  h3.textContent=gate?'THE REFIT GATE':drop?(LF.guardian?'THE GATE IS CLEAR':LF.hunt!=null&&LF.hunt>=0?'INTERCEPT BEATEN':'VICTORY'):kind==='shop'?'THE SHOP':kind==='trader'?'THE TRADER':kind==='trace'?'WHAT KAEL LEFT':'THE WRECK';
+  h3.parentElement.appendChild(evTag('SECTOR '+R.sector+' · '+r2U(r2Sec().name),'kind'));
+  const top=el('div','rv-top'),pic=el('div','rv-pic'),cv=el('canvas','of-cv'),say=el('div','rv-say'),p=el('p','rv-text');
+  pic.appendChild(cv);pic.setAttribute('aria-hidden','true');top.appendChild(pic);top.appendChild(say);tr.appendChild(top);say.appendChild(p);
+  if(drop){
+    const d=O.free[0],T=LF.turns||0,hurt=Math.round(LF.taken||0),g=el('div','rv-tags');
+    p.textContent=foe+(T?' beaten in '+T+(T===1?' turn':' turns'):' beaten')+'. '+(hurt>0?'We lost '+hurt+' hull doing it.':'Not a scratch on us.');say.insertBefore(p,say.firstChild);
+    const card=(R.vox||[]).slice(-8).reverse().find(e=>e.k==='card'&&/^VICTORY/.test(e.t)),rows=(card&&card.rows||[]).filter(x=>!/DROP:|^HULL /.test(x));
+    rows.forEach(x=>{const s=x.match(/^VICTORY\. (\+\d+ SALVAGE)/);g.appendChild(evTag(s?s[1]:x.replace(/ OFFICER PROMOTED TO /,' OFFICER: NOW ').replace(/\. REPLACEMENT:.*/,''),/LOST/.test(x)?'cost':'gain'));});
+    if(g.children.length)say.appendChild(g);
+    const b=ofRow(ch,{t:r2OfferText(d),icon:ofIcon(d.kind==='part'?d.part:OF_RES[d.kind]),tags:[[d.grade+' drop','info'],[d.kind==='part'?(d.converted?'Hold full: sold for '+d.converted+' salvage':'In the hold'):'Already aboard','gain']],sub:d.kind==='part'?ofPartLine(d)+(d.converted?'':' It does nothing in a crate: fit it in Cargo.'):'',lock:false,fn:()=>r2Do(RM.leave(R)),cls:'of-got'});b.tabIndex=-1;
+    ofGo(ch,'CONTINUE',()=>r2Do(RM.leave(R)));
+  }else{
+    p.textContent=ofSay(kind);
+    const g=el('div','rv-tags'),sl=el('span','rv-tag info of-purse');sl.appendChild(el('i','pxi i-sal'));sl.appendChild(document.createTextNode((R.ship.salvage)+' SALVAGE'));if(kind!=='wreck'&&kind!=='trace')g.appendChild(sl);
+    if(gate)g.appendChild(evTag('HULL '+Math.round(R.ship.hull)+' OF '+R.ship.hullMax,R.ship.hull<R.ship.hullMax*.6?'cost':'info'));
+    if(!gate){g.appendChild(evTag('HOLD '+R.ship.hold.length+' OF '+r2Stat('holdSlots',0),R.ship.hold.length>=r2Stat('holdSlots',0)?'cost':'info'));if(O.taken)g.appendChild(evTag('ONE TAKEN. THE REST STAYS','info'));else if(kind==='wreck'||kind==='trace')g.appendChild(evTag('TAKE ONE','risk'));}
+    say.appendChild(g);
+    if(gate)r2GateButtons(ch);else r2OfferChoices(ch);
+    r2HoldCards(ch);
+    const f=el('div','of-foot');ch.appendChild(f);
+    ofGo(f,gate?(R.sector>=5?'LEAVE':'LEAVE THE GATE: ON TO SECTOR '+(R.sector+1)):O.taken||kind==='shop'||kind==='trader'?'LEAVE':'LEAVE IT ALL',()=>gate?r2LeaveGate():r2Do(RM.leave(R)));
+    if(O&&O.shop){const c=RM.rerollCost(O),b=r2Btn('NEW STOCK · '+c+' DATA','lav',()=>r2Do(RM.reroll(R)),R.data<c);b.classList.add('ch');if(R.data<c)b.classList.add('lock');f.appendChild(b);}
+  }
+  tr.style.flex='1 1 auto';ch.style.flex='0 0 auto';   /* the picture takes the room that is left */
+  if(!OFW.raf)OFW.raf=requestAnimationFrame(ofFrame);
+}
+/* a place by its kind, when the viewer has never shown it (a reloaded Run) */
+function ofPlace(type,now){const a=artFind('nodetype',R2_NODE[type]||'derelict');return a&&a.model?mdCanvas(Object.assign({},entryDef(a,'OF-'+type),{res:[96,64]}),now):null;}
+/* the picture: the place as the viewer shows it, or the ship we just beat, dark and coming apart */
+function ofFrame(){
+  const c=$('#enc .of-cv'),R=R2.R;if(!c||!R){OFW.raf=0;return;}OFW.raf=requestAnimationFrame(ofFrame);
+  if(c.offsetParent===null)return;fit(c);
+  const now=performance.now(),W=c.width,H=c.height,LH=108,LW=Math.max(64,Math.round(LH*W/Math.max(1,H)));
+  if(!OFW.buf)OFW.buf=document.createElement('canvas');if(OFW.buf.width!==LW||OFW.buf.height!==LH){OFW.buf.width=LW;OFW.buf.height=LH;}
+  const x=OFW.buf.getContext('2d');x.imageSmoothingEnabled=false;evSky(x,LW,LH,R.sector,R.seed+R.passage);
+  const drop=R.phase==='offers'&&R.offers&&R.offers.auto;let art=null,t=REDUCED?0:now;
+  try{mdPump(14);if(drop)art=mdCanvas(r2ArtDef((R.lastFight||{}).foe),t*.3);else{const at=VW.at&&VW.at.pass===R.sector*10+R.passage?VW.at.ix:Math.max(0,R.cards.findIndex(k=>R.cur&&k.type===R.cur.type));art=(R.cards[at]&&vwArt(R.cards[at],at,t))||ofPlace(R.cur&&R.cur.type,t);}}catch(_){}
+  if(art){const h=Math.min(LH*(drop?.62:.84),LW*(drop?.8:.92)*art.height/art.width),w=h*art.width/art.height,bob=REDUCED?0:Math.sin(now/1300)*1.5;
+    if(!drop)x.drawImage(art,Math.round(LW/2-w/2),Math.round((LH-h)/2+bob),Math.round(w),Math.round(h));
+    else{const n=3,sw=art.width/n;for(let i=0;i<n;i++){x.save();x.translate(LW/2+(i-1)*(w/n+4),LH/2+[4,-5,3][i]+bob*(i-1));x.rotate([-.14,.05,.2][i]);x.globalAlpha=.72;x.drawImage(art,i*sw,0,sw,art.height,-w/n/2,-h/2,w/n,h);x.restore();}
+      const rn=saRand(hashStr(R.seed+R.passage));for(let i=0;i<34;i++){const a=rn()*6.3,r=(.12+rn()*.5)*LW*.6,q=rn();x.fillStyle=q<.12&&Math.floor(now/260+i)%3?'#ffcd75':q<.3?'#ef7d57':q<.7?'#566c86':'#94b0c2';x.fillRect(Math.round(LW/2+Math.cos(a)*r),Math.round(LH/2+Math.sin(a)*r*.45+bob),q<.5?2:1,1);}}
+  }
+  const X=c.getContext('2d');X.imageSmoothingEnabled=false;X.drawImage(OFW.buf,0,0,W,H);
+  const d=c.dpr||1;X.fillStyle='rgba(0,0,0,.14)';for(let yy=0;yy<H;yy+=3*d)X.fillRect(0,yy,W,1*d);
+}
+/* the sky behind a picture: the sector's colours, as a dithered cloud */
+const EV_SKY={};
+function evSky(x,W,H,sec,seed){
+  const k=[W,H,sec,seed].join('|');let c=EV_SKY.k===k?EV_SKY.c:null;
+  if(!c){c=document.createElement('canvas');c.width=W;c.height=H;EV_SKY.k=k;EV_SKY.c=c;const q=c.getContext('2d'),sky=CF_SKY[clamp(sec,1,5)],rn=saRand(hashStr(String(seed))),ax=.2+rn()*.6,ay=.25+rn()*.5,bx=rn(),by=rn();
+    for(let j=0;j<H;j++)for(let i=0;i<W;i++){const u=i/W,v=j/H,l=clamp(Math.exp(-((u-ax)**2/.09+(v-ay)**2/.09))*1.7+Math.exp(-((u-bx)**2/.05+(v-by)**2/.06))*.8,0,1.95),f=Math.floor(l);q.fillStyle=sky[Math.min(sky.length-1,f+(l-f>(TT_BAYER[j&3][i&3]+.5)/16?1:0))];q.fillRect(i,j,1,1);}
+    for(let i=0;i<W*H/170;i++){q.fillStyle='rgba(230,236,255,'+(.25+rn()*.65).toFixed(2)+')';q.fillRect(Math.floor(rn()*W),Math.floor(rn()*H),1,1);}}
+  x.drawImage(c,0,0);
+}
+window.addEventListener('keydown',e=>{
+  const R=R2.R,enc=$('#enc');if(!R||!R2.live||R2.pause||HP.h||!(R.phase==='offers'||R.phase==='refit')||!enc||enc.hidden||!$('.of',enc)||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+  const t=e.target&&e.target.tagName;if(t==='INPUT'||t==='TEXTAREA')return;
+  if(/^[1-9]$/.test(e.key)){const b=$$('.of-ch',enc)[+e.key-1];if(b){e.preventDefault();e.stopPropagation();b.click();}}
+  else if(e.key==='Enter'&&!(e.target&&e.target.classList&&e.target.classList.contains('btn'))&&(R.offers&&(R.offers.auto||R.offers.taken))){e.preventDefault();e.stopPropagation();$('.rv-go',enc).click();}
+},true);
+/* ==== ENTERING A SECTOR (Run): the place, in one picture, before the work starts ====
+   Shown when a Run begins (with the orders) and at every gate. Ship time stands still while it is up. Any key or a click goes on.
+   Nothing here changes a rule. Off in tests (__NOLAUNCH__) unless __SECTOR__=1. */
+const SEC={el:null,raf:0,buf:null,sc:null,t0:0};
+const SEC_TEXT={
+  1:['The busy edge of the Concord. Lane buoys, traders, and a few people who would like your cargo.'],
+  2:['What is left of the blockade, spread across a whole sector. Good pickings, and we will not be the only ones picking.','Old hulls in every direction. Some of them still have their lights on, which is worse.'],
+  3:['Fog, right up against the windows. The crew have started to whisper in it, as if it could hear.','You could lose a fleet in here. People have, and some of them were hiding it.'],
+  4:['Nobody flies these lanes any more. The gates still have power, and nobody told the turrets to go home.','Empty lanes, dark gates, and a marker buoy still wishing us a good morning.'],
+  5:['The last charted space there is. Past the far end of it there is no map, and Kael is standing in the doorway.','The charts stop here. So does Kael, if we are any good.']
+};
+const secOn=()=>!window.__NOLAUNCH__||!!window.__SECTOR__;
+function secShow(){
+  const R=R2.R;if(!R||R.over||!secOn())return;secHide();
+  const n=clamp(R.sector,1,5),hz=RM.hazard(R),o=SEC.el=el('div','sec');o.id='sector-card';o.setAttribute('role','dialog');o.setAttribute('aria-label','Sector '+n);
+  o.innerHTML='<canvas aria-hidden="true"></canvas><div class="sec-in"><div class="sec-pips"></div><small></small><h1></h1><div class="sec-t"></div><button type="button" class="btn big"></button></div>';
+  for(let i=1;i<=5;i++)$('.sec-pips',o).appendChild(el('i',i<n?'done':i===n?'here':''));
+  $('small',o).textContent='SECTOR '+n+' OF 5';$('h1',o).textContent=r2U(r2Sec().name);
+  const T=$('.sec-t',o),p=(t,c)=>{const q=el('p',c||'');q.textContent=t;T.appendChild(q);return q;};
+  if(n===1){
+    p('Warden Idris Kael held the Ninth Cordon for the Concord. When the Hall told him to stand down, he would not, and now he is taking the last of his fleet off the edge of the charts.');
+    p('He taught you to fly. You carried the order he refused.');
+    const d=el('div','sec-hz ord');d.innerHTML='<b></b><span></span>';d.children[0].textContent='YOUR ORDERS';d.children[1].textContent='Cross five sectors and stop Kael at the last one. His Rearguard is behind you, and every hour you spend brings it closer.';T.appendChild(d);
+  }else{const b=SEC_TEXT[n];p(b[hashStr(R.seed+':sec'+n)%b.length]);
+    if(hz){const d=el('div','sec-hz');d.innerHTML='<b></b><span></span>';d.children[0].textContent='HAZARD: '+r2U(hz.name);d.children[1].textContent=hz.text;T.appendChild(d);}}
+  const b=$('button',o);b.style.setProperty('--bc','var(--orange)');b.textContent=n===1?'TAKE HER OUT':'CARRY ON';
+  o.addEventListener('click',()=>{r2Snd('tap');secHide();});document.body.appendChild(o);SEC.t0=performance.now();b.focus({preventScroll:true});
+  SEC.sc=secScene(n,R.seed);SEC.raf=requestAnimationFrame(secFrame);
+}
+function secHide(){if(SEC.el){SEC.el.remove();SEC.el=null;}cancelAnimationFrame(SEC.raf);}
+window.addEventListener('keydown',e=>{if(!SEC.el||e.ctrlKey||e.metaKey||e.altKey)return;e.preventDefault();e.stopPropagation();if(!e.repeat&&performance.now()-SEC.t0>350&&!/^(Tab|Shift)$/.test(e.key)){r2Snd('tap');secHide();}},true);
+/* the still part of the picture, drawn once: 320 pixels wide, in the sector's colours */
+function secScene(n,seed,ratio){
+  const W=320,H=Math.max(40,Math.round(W*(ratio||innerHeight/Math.max(1,innerWidth)))),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),rn=saRand(hashStr(seed+':card'+n)),sky=CF_SKY[n],P=(lx,ly,q)=>{x.fillStyle=q;x.fillRect(lx,ly,1,1);},th=(i,j)=>(TT_BAYER[j&3][i&3]+.5)/16;
+  const bl=[[.78,.3,.05,1.9],[.5,.75,.07,.9],[.12,.15,.04,.9]];
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const u=i/W,v=j/H;let l=0;bl.forEach(b=>{l+=Math.exp(-((u-b[0])**2+((v-b[1])*.7)**2)/b[2])*b[3];});if(n===5)l=clamp((u-.52+Math.sin(v*3)*.05)*4.2,0,1)*1.95;l=clamp(l,0,1.95);const f=Math.floor(l);P(i,j,sky[f+(l-f>th(i,j)?1:0)]);}
+  for(let i=0;i<240;i++){const sx=Math.floor(rn()*W),sy=Math.floor(rn()*H);if(n===5&&sx>W*.66)continue;if(n===3&&rn()<.6)continue;P(sx,sy,['#566c86','#94b0c2','#f4f4f4'][Math.floor(rn()*rn()*3)]);}
+  const ball=(cx,cy,r,cols,lx,ly)=>{for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){if(i*i+j*j>r*r)continue;const l=clamp(((i*lx+j*ly)/r+1)*.5*cols.length,0,cols.length-.01),f=Math.floor(l);P(cx+i,cy+j,cols[Math.min(cols.length-1,f+(l-f>th(cx+i&3,cy+j&3)?1:0))]||cols[f]);}};
+  const slab=(cx,cy,w,h,a,cols)=>{const ca=Math.cos(a),sa=Math.sin(a),r=Math.ceil(Math.hypot(w,h)/2);for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const u=i*ca+j*sa,v=-i*sa+j*ca;if(Math.abs(u)>w/2||Math.abs(v)>h/2)continue;if(Math.abs(u)>w/2-3&&((Math.round(v)*7+Math.round(cx))%5+5)%5<2)continue;const q=v<-h/2+1.5?2:(Math.round(u)%6===0||v>h/4)?0:1;P(Math.round(cx+i),Math.round(cy+j),cols[q]);}};
+  if(n===1){ball(Math.round(W*.84),Math.round(H*.3),34,['#1a1c2c','#29366f','#3b5dc9','#41a6f6','#73eff7'],-.75,-.6);ball(Math.round(W*.67),Math.round(H*.16),6,['#1a1c2c','#566c86','#94b0c2'],-.75,-.6);}
+  if(n===2){for(let i=0;i<16;i++){const far=i<9,s=far?8+rn()*12:20+rn()*26;slab(W*(.42+rn()*.58),H*(.06+rn()*.72),s,s*(.25+rn()*.2),rn()*3.1,far?['#10282b','#1b3f42','#2a5a5a']:['#1a1c2c','#333c57','#94b0c2']);}}
+  if(n===4){const gx=W*.76,gy=H*.36,R0=52;for(let a=0;a<360;a+=.5){if((a>205&&a<248)||(a>20&&a<33))continue;const t=a*Math.PI/180;for(let k=0;k<8;k++){const r=R0+k,q=k===7?'#94b0c2':k>4?'#566c86':k===0?'#0c0d12':'#333c57';P(Math.round(gx+Math.cos(t)*r*.62),Math.round(gy+Math.sin(t)*r),Math.floor(a/9)%4===0&&k>2?'#1a1c2c':q);}}[[60,1],[130,1],[300,1]].forEach(([a])=>{const t=a*Math.PI/180,px=gx+Math.cos(t)*(R0+10)*.62,py=gy+Math.sin(t)*(R0+10);slab(px,py,12,5,t,['#1a1c2c','#566c86','#94b0c2']);});}
+  if(n===5){for(let i=0;i<26;i++){const sx=Math.floor(W*(.72+rn()*.28)),sy=Math.floor(rn()*H);P(sx,sy,'#ffcd75');}}
+  return {c,n,W,H,t0:performance.now(),bits:Array.from({length:60},()=>[rn()*W,rn()*H,rn()])};
+}
+function secFrame(now){
+  const o=SEC.el;if(!o||!SEC.sc)return;SEC.raf=requestAnimationFrame(secFrame);secPaint($('canvas',o),SEC.sc,now,.74,.7);
+}
+/* the moving part, onto any canvas (the launch screen borrows it): drifting bits, and the Pathfinder coming in to x, y */
+function secPaint(cv,s,now,sx,sy){
+  fit(cv);if(!SEC.buf)SEC.buf=document.createElement('canvas');const b=SEC.buf,W=s.W,H=s.H;if(b.width!==W||b.height!==H){b.width=W;b.height=H;}
+  const x=b.getContext('2d'),t=REDUCED?9:(now-s.t0)/1000,n=s.n;x.imageSmoothingEnabled=false;x.drawImage(s.c,0,0);
+  if(n===1){for(let i=0;i<9;i++){const k=Math.pow(.74,i),on=(Math.floor(t*2)+i)%9===0;[[.98,1.02],[.3,1.12]].forEach(([ax,ay])=>{const px=W*(.6+(ax-.6)*k),py=H*(.42+(ay-.42)*k),z=k>.6?2:1;x.fillStyle=on?'#f4f4f4':'#ffcd75';x.fillRect(Math.round(px),Math.round(py),z,z);});}}
+  if(n===2)s.bits.slice(0,34).forEach(q=>{x.fillStyle=q[2]<.4?'#566c86':'#94b0c2';x.fillRect(Math.round((q[0]+t*(2+q[2]*5))%W),Math.round(q[1]),q[2]>.8?2:1,1);});
+  if(n===3){for(let j=0;j<H;j+=1)for(let i=0;i<W;i++){const u=i/W,v=j/H,l=(Math.sin(u*7+t*.18+v*3)+Math.sin(u*13-t*.11+v*9)+2)*.25*(.35+v*.8);if(l*.62>(TT_BAYER[j&3][i&3]+.5)/16){x.fillStyle=l>.66?'#6b4a86':'#47285c';x.fillRect(i,j,1,1);}}}
+  if(n===4){const f=Math.sin(t*9)*Math.sin(t*2.3)>.35;x.fillStyle=f?'#f0506e':'#5d275d';x.fillRect(Math.round(W*.76),Math.round(H*.36-60),2,2);if(f){x.fillStyle='rgba(240,80,110,.25)';x.fillRect(Math.round(W*.76)-2,Math.round(H*.36-62),6,6);}}
+  if(n===5){for(let i=0;i<40;i++){const q=s.bits[i],a=q[1]/H,px=W*.58+((q[2]*W*.42+t*(6+q[2]*10))%(W*.42));x.fillStyle='rgba(255,205,117,'+(.15+q[2]*.4).toFixed(2)+')';x.fillRect(Math.round(px),Math.round(a*H+Math.sin(px*.03)*6),2+Math.round(q[2]*4),1);}}
+  try{mdPump(8);const art=mdCanvas(r2ArtDef('pf'),REDUCED?0:now);if(art){const e=REDUCED?1:1-Math.pow(1-clamp(t/2.4,0,1),3),w=66,h=Math.round(w*art.height/art.width),px=Math.round(-w+e*(W*sx+w/2)+Math.sin(t*.4)*2),py=Math.round(H*sy+Math.sin(t*.9)*1.5);
+    for(let i=0;i<16*(1.25-e);i++){x.fillStyle=i<4?'#fff1c2':i<9?'#ffcd75':'#ef7d57';x.fillRect(px+7-i,py+Math.round(h/2)+(i%3)-1,1,1);}x.drawImage(art,px,py,w,h);}}catch(_){}
+  const X=cv.getContext('2d');X.imageSmoothingEnabled=false;X.drawImage(b,0,0,cv.width,cv.height);const d=cv.dpr||1;X.fillStyle='rgba(0,0,0,.12)';for(let yy=0;yy<cv.height;yy+=4*d)X.fillRect(0,yy,cv.width,1*d);
+}
 /* ---- the encounter overlay (#enc): offers, events, the gate, the end ---- */
 function r2Choice(label,tags,fn,dis,col){
   const b=el('button','btn ch'+(dis?' lock':'')),l=el('span','chl');l.textContent=r2U(label);b.appendChild(l);
@@ -11282,27 +11676,31 @@ function r2PartDept(p){if(!p)return null;if(p.slot==='weapon')return 'security';
 function r2OfferChoices(host){
   const R=R2.R,O=R.offers;if(!O)return;
   const mk=(o,free)=>{
-    const tags=[];
-    const gone=(free&&O.taken)||o.sold,mine=!!(R2.took&&R2.took.k===R.sector+'|'+R.passage&&R2.took.id===o.id);
-    if(o.grade&&!O.auto)tags.push([r2U(o.grade),'info']);
-    if(o.risk){const lowL=o.risk.type==='lumite'&&R.ship.lumite<o.risk.amount;tags.push(['COST: '+r2RiskText(o.risk),'bad']);if(lowL)tags.push(['NOT ENOUGH LUMITE','bad']);}
-    else if(free&&!O.auto&&O.node)tags.push(['SAFE','good']);
-    if(!free)tags.push([o.sold?'SOLD':o.price+' SALVAGE','info']);
+    const tags=[],gone=(free&&O.taken)||o.sold,mine=!!(R2.took&&R2.took.k===R.sector+'|'+R.passage&&R2.took.id===o.id),lowL=!!(o.risk&&o.risk.type==='lumite'&&R.ship.lumite<o.risk.amount),dear=!free&&!o.sold&&R.ship.salvage<o.price;
+    if(gone)tags.push([o.sold?'Sold':mine?'Taken':'Left behind','info']);
+    else{
+      if(!free)tags.push([o.price+' salvage',dear?'lock':'risk']);
+      if(o.risk)tags.push([lowL?'Not enough lumite':o.risk.type==='part'||!o.risk.amount?'Breaks a part':r2RiskText(o.risk),lowL?'lock':'cost']);
+      else if(free&&O.node)tags.push(['Safe','gain']);
+      if(o.grade&&!/^(scrap|common)$/i.test(o.grade))tags.push([o.grade,'info']);
+    }
     const fn=()=>{const r=RM.claim(R,o.id);if(r&&r.ok){if(free)R2.took={k:R.sector+'|'+R.passage,id:o.id};r2Say(o.kind==='part'?(r.converted?'HOLD FULL: SOLD FOR '+r.converted+' SALVAGE':'IN THE HOLD: '+r2PName(o)):r2OfferText(o));if(o.kind==='torpedoes'||o.kind==='lumite')r2Snd('gain');}r2Do(r);};
-    const lock=gone||(!free&&R.ship.salvage<o.price)||(o.risk&&o.risk.type==='lumite'&&R.ship.lumite<o.risk.amount);
-    host.appendChild(r2Choice(r2OfferText(o)+(free&&O.taken?(mine?' (TAKEN)':' (PASSED)'):o.sold?' (SOLD)':''),tags,fn,lock,free?(o.risk?'salmon':'orange'):'peri'));
+    ofRow(host,{t:r2OfferText(o),icon:ofIcon(o.kind==='part'?o.part:OF_RES[o.kind],'blue'),tags,sub:o.kind==='part'?ofPartLine(o):'',lock:gone||dear||lowL,fn,col:gone?'lav':o.risk?'salmon':free?'orange':'blue',cls:mine?'of-mine':''});
   };
-  O.free.forEach(o=>mk(o,true));O.paid.forEach(o=>mk(o,false));
+  OFW.n=0;O.free.forEach(o=>mk(o,true));O.paid.forEach(o=>mk(o,false));
 }
 function r2GateButtons(host){
   const R=R2.R,sh=R.ship,rc=RM.repairCost(R);
   const free=!!r2Stat('gateHullFree',0);
-  host.appendChild(r2Choice('REPAIR HULL +50',[[free?'FREE':'COSTS '+rc+' SALVAGE',free?'good':'bad'],['HULL '+Math.round(sh.hull)+' OF '+sh.hullMax,'info']],()=>r2Do(RM.refit(R,'hull')),sh.hull>=sh.hullMax||(!free&&sh.salvage<rc),'orange'));
-  host.appendChild(r2Choice('+2 TORPEDOES',[['COSTS 3 SALVAGE','bad']],()=>r2Do(RM.refit(R,'torpedoes')),sh.salvage<3,'salmon'));
-  host.appendChild(r2Choice('+4 LUMITE',[['COSTS 3 SALVAGE','bad']],()=>r2Do(RM.refit(R,'lumite')),sh.salvage<3,'blue'));
+  const pay=c=>[c?c+' salvage':'Free',c&&sh.salvage<c?'lock':c?'risk':'gain'];
+  OFW.n=0;ofHead(host,'REPAIR AND RESUPPLY');
+  ofRow(host,{t:'Repair hull +50',icon:ofIcon('hull'),tags:sh.hull>=sh.hullMax?[['Hull is full','info']]:[pay(free?0:rc)],lock:sh.hull>=sh.hullMax||(!free&&sh.salvage<rc),fn:()=>r2Do(RM.refit(R,'hull')),col:'orange'});
+  ofRow(host,{t:'+2 torpedoes',icon:ofIcon('trp'),tags:[pay(3)],lock:sh.salvage<3,fn:()=>r2Do(RM.refit(R,'torpedoes')),col:'orange'});
+  ofRow(host,{t:'+4 lumite',icon:ofIcon('lum'),tags:[pay(3)],lock:sh.salvage<3,fn:()=>r2Do(RM.refit(R,'lumite')),col:'orange'});
+  ofHead(host,'RAISE A PART TO ITS NEXT MARK: A FIFTH STRONGER EACH TIME');
   Object.keys(sh.fitted).forEach(sl=>{
-    const f=sh.fitted[sl],pt=r2Part(f.part);if(!pt)return;const c=5*f.tier;
-    host.appendChild(r2Choice('RAISE '+r2U(pt.name)+' MK '+R2_MK[f.tier-1]+(f.tier<3?' TO MK '+R2_MK[f.tier]:' (MAX)'),f.tier<3?[['COSTS '+c+' SALVAGE','bad']]:[],()=>r2Do(RM.refit(R,'tier',sl)),f.tier>=3||sh.salvage<c,'peri'));
+    const f=sh.fitted[sl],pt=r2Part(f.part);if(!pt)return;const c=RM.tierCost(R,sl);if(c==null&&f.tier<3)return;   const max=f.tier>=3;   /* nothing to strengthen: not listed */
+    ofRow(host,{t:pt.name.replace('Standard ','')+' '+R2_MK[Math.min(2,f.tier)],icon:ofIcon(f.part),tags:max?[['As good as it gets','info']]:[pay(c)],lock:max||sh.salvage<c,fn:()=>r2Do(RM.refit(R,'tier',sl)),col:'blue'});
   });
 }
 function r2CostText(c){const t=[];if(c.hull)t.push('HULL -'+c.hull);if(c.lumite)t.push('LUMITE -'+c.lumite);if(c.salvage)t.push('SALVAGE -'+c.salvage);if(c.data)t.push('DATA -'+c.data);return t.join(', ')||'FREE';}
@@ -11333,29 +11731,11 @@ function r2Enc(){
     ch.appendChild(r2Choice('RETURN TO THE LAUNCH SCREEN',[],()=>r2Exit(),false,'lav'));
     return;
   }
-  if(R.phase==='offers'){
-    const O=R.offers,t=R.cur&&R.cur.type;pn.style.setProperty('--pc','var(--blue)');
-    h3.textContent=O.auto?(O.source==='guardian'?'GUARDIAN DROP':'SALVAGE DROP'):O.shop?'THE SHOP':O.trader?'THE TRADER':t==='trace'?'THE KAEL TRACE':'THE WRECK';
-    if(O.auto){const d=O.free[0];line(r2U(d.grade)+' DROP: '+r2OfferText(d)+(d.kind==='part'?(d.converted?'. HOLD FULL, SOLD FOR '+d.converted+' SALVAGE.':'. ADDED TO THE HOLD.'):'. ADDED.'));}
-    else if(O.shop||O.trader)line('SPEND SALVAGE: YOU HAVE '+R.ship.salvage+'. THE HOLD HAS '+R.ship.hold.length+' OF '+r2Stat('holdSlots',0)+' SLOTS USED.');
-    else line(O.taken?'YOU TOOK ONE.':'TAKE ONE. ORANGE IS SAFE, RED HAS A COST.');
-    ch.appendChild(r2Choice(O.auto?'CONTINUE':'LEAVE',[],()=>{const r=RM.leave(R);r2Do(r);},false,'orange'));
-    if(O.shop)ch.appendChild(r2Choice('NEW STOCK',[[RM.rerollCost(O)+' SALVAGE','info']],()=>{const r=RM.reroll(R);r2Do(r);},R.ship.salvage<RM.rerollCost(O),'lav'));
-    if(!O.auto)r2OfferChoices(ch);
-    r2HoldCards(ch);
-    return;
-  }
   if(R.phase==='event'){
     evWindow(pn,tr,ch,h3);   /* ui-events.js */
     return;
   }
-  if(R.phase==='refit'){
-    pn.style.setProperty('--pc','var(--blue)');h3.textContent='REFIT GATE';
-    line('A GATE STATION HOLDS ORBIT. REPAIRS, SUPPLIES AND TIER UPGRADES COST SALVAGE: YOU HAVE '+R.ship.salvage+'.');
-    ch.appendChild(r2Choice(R.sector>=5?'LEAVE':'LEAVE THE GATE: SECTOR '+(R.sector+1),[],()=>r2LeaveGate(),false,'orange'));
-    r2GateButtons(ch);
-    r2HoldCards(ch);
-  }
+  ofWindow(pn,tr,ch,h3);   /* offers and the refit gate: ui-offers.js */
 }
 
 /* ---- screens: Run versions of the original views ---- */
@@ -11537,18 +11917,18 @@ R2V.cargo=root=>{
   const g=el('div','holdgrid');for(let i=0;i<Math.max(hs,1);i++)g.appendChild(el('i','hc'+(sh.hold[i]?' t-parts':'')));hb.appendChild(g);
   if(!sh.hold.length)hb.appendChild(r2Note('THE HOLD IS EMPTY. PARTS FROM WRECKS AND OUTPOSTS ARRIVE HERE.'));
   r2HoldCards(hb,true);
-  hb.appendChild(r2Note(R.phase==='fight'?'PARTS CANNOT BE FITTED DURING A FIGHT.':'FITTING A PART TAKES EFFECT AT ONCE. THE OLD PART IS LOST.'));
+  hb.appendChild(r2Note(R.phase==='fight'?'PARTS CANNOT BE FITTED DURING A FIGHT.':'FITTING A PART TAKES EFFECT AT ONCE. THE OLD PART GOES INTO THE HOLD AND KEEPS WHAT IT LEARNED.'));
 };
 {const o=R2V.cargo;R2V.cargo=root=>{o(root);r2HoldView(root);};}   /* the hold camera (ui-hold.js) sits to the left */
 /* the Rearguard: threat, intercept marks and what is coming (shown on Tactical) */
 function r2RearPanel(root){
   const R=R2.R,m=r2NextMark();
-  const p=r2P('KAEL REARGUARD','salmon'),b=r2Body(p);
+  const p=r2P('KAEL\'S REARGUARD','salmon'),b=r2Body(p);
   const bar=el('div','r2-tbar');const i=el('i');i.style.width=clamp(R.threat,0,100)+'%';bar.appendChild(i);
   RM.MARKS.forEach((mk,ix)=>{const t=el('u',R.marks>ix?'hit':'');t.style.left=mk+'%';t.innerHTML='<em>INTERCEPT '+['I','II','III'][ix]+'</em>';bar.appendChild(t);});
   b.appendChild(bar);
-  b.appendChild(r2KV([['THREAT',Math.round(R.threat)+'%'],['NEXT INTERCEPT',m!=null?'AT '+m+'%':'NONE LEFT'],['INTERCEPTS BEATEN',R.stats.hunts],['FOLDS THIS RUN',R.stats.folds]]));
-  RM.MARKS.forEach((mk,ix)=>{const f=RD.ENEMIES[RM.interceptFoe(R,ix)];b.appendChild(r2Note('HUNT '+['I','II','III'][ix]+' AT '+mk+'%: '+(R.marks>ix?'TRIGGERED':(r2Stat('huntIntelType',0)>0?r2U(f.name):'FOE UNKNOWN. A SENSOR PART SHOWS IT'))));});
+  b.appendChild(r2KV([['THREAT',Math.round(R.threat)+'%'],['NEXT INTERCEPT',m!=null?'AT '+m+'%':'NONE LEFT'],['INTERCEPTS BEATEN',(R.stats.interceptsWon||0)+' OF '+R.stats.hunts],['FOLDS THIS RUN',R.stats.folds]]));
+  RM.MARKS.forEach((mk,ix)=>{const f=RD.ENEMIES[RM.interceptFoe(R,ix)];b.appendChild(r2Note('INTERCEPT '+['I','II','III'][ix]+' AT '+mk+'%: '+(R.marks>ix?'TRIGGERED':(r2Stat('huntIntelType',0)>0?r2U(f.name):'FOE UNKNOWN. A SENSOR PART SHOWS IT'))));});
   b.appendChild(r2Note('THREAT RISES WITH SHIP TIME. THE REARGUARD INTERCEPTS YOU AT EACH MARK; BEATING ONE DROPS THREAT BY 35.'));
   root.appendChild(p);
 }
@@ -11588,17 +11968,18 @@ function r2Fx(e,f){
   }
   return null;
 }
+const r2Took=e=>[e.screen?'SCREEN -'+e.screen:'',e.hull?'HULL -'+e.hull:''].filter(Boolean).join(', ')||'NO DAMAGE';
 function r2Line(e,f){
   const wn=sl=>{const x=f.ship.fitted[sl];const p=x&&r2Part(x.part);return r2U(p?p.name:sl);};
   const sn=id=>r2U((RC.slotById(id)||{}).name||id);
   switch(e.t){
     case 'special':return {t:r2U(e.text)+(e.detail?'. '+r2U(e.detail):''),k:/^(board|injured|lock|strain|phase|relay|decloak|turret)$/.test(e.id)?'warn':/^(boardHeld|boardSnapped|lockBroken|lockEnds|lockMissed|relayFailed|dronesLost)$/.test(e.id)?'shield':''};
-    case 'hit':return {t:wn(e.slot)+(e.slug?' (SLUG)':'')+' HITS. SCREEN -'+e.screen+', HULL -'+e.hull,k:'player'};
+    case 'hit':return {t:wn(e.slot)+(e.slug?' (SLUG)':'')+' HITS. '+r2Took(e),k:'player'};
     case 'miss':return {t:wn(e.slot)+' MISSES',k:'miss'};
     case 'held':return {t:'HELD CHARGE RELEASED',k:'player'};
     case 'screenBreak':return {t:'ENEMY SCREEN BROKEN',k:'kill'};
     case 'weakPoint':return {t:'WEAK POINT HIT: '+r2U(e.part),k:'kill'};
-    case 'hitTaken':return {t:(e.src==='turret'?'TURRET FIRE HITS ':'ENEMY HITS ')+r2U(e.arc)+' ARC. SCREEN -'+e.screen+', HULL -'+e.hull,k:e.hull>0?'hull':'shield'};
+    case 'hitTaken':return {t:(e.src==='turret'?'TURRET FIRE HITS ':'ENEMY HITS ')+r2U(e.arc)+' ARC. '+r2Took(e),k:e.hull>0?'hull':'shield'};
     case 'arcBreak':return {t:r2U(e.arc)+' SCREEN DOWN',k:'hull'};
     case 'dodge':return {t:'ENEMY FIRE EVADED',k:'miss'};
     case 'enemyMiss':return {t:'ENEMY FIRE MISSES',k:'miss'};
@@ -11672,7 +12053,7 @@ function r2CombatFeed(host,big){
   if(!shown.length)fd.appendChild(Object.assign(el('p','cf'),{textContent:'PICK A MOVE. THE ROUND PLAYS OUT HERE.'}));
   shown.forEach((l,i)=>{const p=el('p','cf '+l.k+(i===shown.length-1?' new':''));p.textContent=l.t;fd.appendChild(p);});
   if(R2.busy){fd.addEventListener('click',r2Skip);const k=el('p','cf hint');k.textContent='TAP OR SPACE TO SKIP';fd.appendChild(k);}
-  host.appendChild(fd);fd.scrollTop=fd.scrollHeight;
+  host.appendChild(fd);fd.scrollTop=fd.scrollHeight;requestAnimationFrame(()=>{fd.scrollTop=fd.scrollHeight;});
 }
 function r2CombatControls(host,f,v){
   const over=!!f.over,dis=R2.busy||over,def=RD.ENEMIES[f.enemyId],legal=RC.legal(f),can=(t,k,val)=>legal.some(a=>a.type===t&&(k==null||a[k]===val)),sel=R2.sel;
@@ -11841,6 +12222,7 @@ function r2Stage(host,f,v,opt){
   // banner and perk callout for this step
   if(fx&&fx.banner){const b=el('div','r2-ban '+(fx.who||''));b.textContent=fx.banner;wrap.appendChild(b);}
   else if(!R2.busy&&!v.over){const b=el('div','r2-ban idle');b.textContent='TURN '+v.turn+' · '+(v.first==='you'?'YOU MOVE FIRST':'THEY MOVE FIRST');wrap.appendChild(b);}
+  else if(v.over&&!R2.busy){const w=v.over==='won',b=el('div','r2-end '+v.over);b.innerHTML='<b></b><span></span>';b.children[0].textContent=w?(f.meta&&f.meta.guardian?'THE GATE IS CLEAR':'VICTORY'):v.over==='fled'?'AWAY':'HULL BREACHED';b.children[1].textContent=w?r2U(v.enemy.name)+' BEATEN':v.over==='fled'?'NO SALVAGE. EVERYONE ABOARD':'ALL HANDS TO THE BOATS';wrap.appendChild(b);}
   if(fx&&fx.call){const c=el('div','r2-call');c.textContent=fx.call;wrap.appendChild(c);}
   // clicks: weapon nodes pick a weapon, arcs pick a brace, the stage skips a playing round
   if(!R2.busy&&!v.over)wrap.querySelectorAll('.r2-ah').forEach(a=>a.addEventListener('click',e=>{e.stopPropagation();r2Snd('tap');r2Pick({type:'brace',arc:a.dataset.arc});}));
@@ -11855,6 +12237,7 @@ function r2Stage(host,f,v,opt){
   const rl=el('div','r2-rg');rl.innerHTML='<small>RANGE</small>';['long','standard','close'].forEach(b=>{const x=el('span',D.range===b?'on':'');x.textContent=r2U(b);rl.appendChild(x);});rw.appendChild(rl);
   const od=el('div','r2-od');const first=v.first==='you';
   od.innerHTML='<span>TURN '+v.turn+'</span><span>SPEED YOU <b>'+v.speed.you+'</b> · FOE <b>'+v.speed.enemy+'</b></span><i class="'+(first?'you':'enemy')+'">'+(first?'YOU MOVE FIRST':'THEY MOVE FIRST')+'</i>';
+  if(v.over&&!R2.busy)od.innerHTML='<span>'+v.turn+' TURN'+(v.turn===1?'':'S')+'</span>';
   if(R2.busy){od.innerHTML='';const sk=el('button','tl-ff');sk.type='button';sk.textContent='SKIP';sk.addEventListener('click',r2Skip);od.append(tlFastBtn(),sk);}
   rw.appendChild(od);host.appendChild(rw);
   host.appendChild(r2Qrow('YOUR HULL',D.ph/v.hullMax*100,Math.round(D.ph)+' / '+v.hullMax,'blue'));
@@ -11869,7 +12252,7 @@ function r2WStrip(host,f,v,sel,fx){
   for(let i=0;i<4;i++){
     const sl='sec.w'+(i+1),w=v.weapons.find(x=>x.slot===sl),unl=R2.R.ship.unlocked.indexOf(sl)>=0;
     const kin=w&&RC.wstat(f,sl,'w.kinetic',0),on=!!(w&&sel&&((sel.type==='fire'&&sel.slot===sl)||(sel.type==='alpha'&&w.ready))),firing=!!(fx&&fx.slot===sl);
-    const st=!w?(unl?'EMPTY':'LOCKED'):w.offline?'OFFLINE':on?'ARMED':w.ready?(kin?'LOADED · '+(Math.round(v.torpedoes*10)/10)+' LEFT':'READY'+(w.charge>1?' X'+w.charge:'')):(kin?'RELOADING':'CHARGING'+(w.cd?' · '+w.cd:''));
+    const st=!w?(unl?'EMPTY':'LOCKED'):w.offline?'OFFLINE':on?'ARMED':w.ready?(kin?Math.round(v.torpedoes*10)/10+' LEFT':'READY'+(w.charge>1?' X'+w.charge:'')):(kin?'RELOADING':'CHARGING'+(w.cd?' · '+w.cd:''));
     const can=!!(w&&w.ready&&!R2.busy&&!v.over);
     const b=el('button','r2-wc'+(w?'':' none')+(w&&w.offline?' off':'')+(w&&w.ready?' ready':'')+(on?' on':'')+(firing?' fire':''));b.disabled=!can;
     b.innerHTML='<i></i><span><b></b><small></small></span>';b.children[0].textContent=i+1;
@@ -11879,9 +12262,11 @@ function r2WStrip(host,f,v,sel,fx){
   }
   host.appendChild(ws);
 }
+/* the odds of one shot as things stand: chance to hit, and what it does if it lands */
+function r2Odds(f,sl,kin){const hc=Math.round(RC.hitChance(f,sl,kin));return {hc,dmg:Math.round(RC.expectedShot(f,sl)/Math.max(.01,RC.hitChance(f,sl,kin)/100))};}
 function r2TacPanel(host,f,v){
   const over=!!f.over,dis=R2.busy||over,def=RD.ENEMIES[f.enemyId],E=v.enemy,legal=RC.legal(f),can=(t,k,val)=>legal.some(a=>a.type===t&&(k==null||a[k]===val)),sel=R2.sel;
-  host.appendChild(Object.assign(el('h4'),{textContent:'ARMAMENT · PICK ONE'}));
+  host.appendChild(Object.assign(el('h4'),{textContent:'WEAPONS'}));
   const wl=el('div','r2-wl'),locked=[];
   for(let i=0;i<4;i++){
     const sl='sec.w'+(i+1),w=v.weapons.find(x=>x.slot===sl),unl=R2.R.ship.unlocked.indexOf(sl)>=0;
@@ -11895,35 +12280,38 @@ function r2TacPanel(host,f,v){
     const pct=w.ready?100:Math.max(8,100-(w.cd||1)*35);
     b.innerHTML='<i class="r2n">'+(i+1)+'</i><span class="r2nm"></span><span class="r2sb"></span><span class="r2ch"><u style="width:'+pct+'%"></u></span><span class="r2pp"></span><em></em>';
     b.querySelector('.r2nm').textContent=r2U(part?part.name:w.part)+' MK '+R2_MK[tier-1];
-    b.querySelector('.r2sb').textContent=(kin?'KINETIC · BEST AT CLOSE · '+Math.round(v.torpedoes*10)/10+' LEFT · BREAKS ARMOUR':'ENERGY · BEST AT LONG · STRIPS SCREEN');
-    b.querySelector('.r2pp').textContent='◆'.repeat(tier)+'◇'.repeat(3-tier);
+    b.querySelector('.r2sb').textContent=(kin?'SHELLS · BEST CLOSE · BREAKS ARMOUR':'ENERGY · BEST LONG · STRIPS SCREENS');
+    {const o=r2Odds(f,sl,kin),pp=b.querySelector('.r2pp');if(w.offline)pp.textContent='';else{pp.innerHTML='<b></b><small></small>';pp.firstChild.textContent=o.hc+'%';pp.lastChild.textContent='HITS FOR '+o.dmg;}}
     b.querySelector('em').textContent=tag;
     if(dis||!w.ready)b.disabled=true;else b.addEventListener('click',()=>{r2Snd('tap');r2Pick({type:'fire',slot:sl});});
     wl.appendChild(b);
   }
-  if(locked.length){const b=el('button','r2-w lock');b.type='button';b.disabled=true;b.innerHTML='<i class="r2n">'+locked.map(i=>i+1).join('·')+'</i><span class="r2nm">SLOTS '+locked.map(i=>i+1).join(' AND ')+' LOCKED · THE SECTOR '+locked.map(i=>i-1).join(' AND ')+' GUARDIAN'+(locked.length>1?'S':'')+' OPEN'+(locked.length>1?'':'S')+' '+(locked.length>1?'THEM':'IT')+'</span>';wl.appendChild(b);}
+  if(locked.length){const b=el('button','r2-w lock');b.type='button';b.disabled=true;b.innerHTML='<i class="r2n">'+locked.map(i=>i+1).join('·')+'</i><span class="r2nm">OPENS AT THE SECTOR '+locked.map(i=>i-1).join(' AND ')+' GATE'+(locked.length>1?'S':'')+'</span>';wl.appendChild(b);}
   host.appendChild(wl);
-  host.appendChild(Object.assign(el('h4'),{textContent:'TACTICS · ALSO USE YOUR TURN'}));
+  host.appendChild(Object.assign(el('h4'),{textContent:'OR SPEND THE TURN ON'}));
   const tr=el('div','r2-tr');
-  const tb=(label,s,ok,col,on)=>{const b=r2Btn(label,col||'peri',()=>r2Pick(s),dis||!ok,'sm'+(on?' on':''));tr.appendChild(b);return b;};
-  const is=(t,k,v2)=>sel&&sel.type===t&&(k==null||sel[k]===v2);
-  tb('S · SCAN',{type:'scan'},true,'blue',is('scan'));
-  tb('◄ T · FURTHER',{type:'range',dir:-1},can('range','dir',-1),null,is('range','dir',-1));tb('R · CLOSER ►',{type:'range',dir:1},can('range','dir',1),null,is('range','dir',1));
-  const bb=r2Btn('G · BRACE'+(is('brace')?': '+r2U(sel.arc):''),'lav',()=>{const order=['fore','port','aft','stbd'];const nx=is('brace')?order[(order.indexOf(sel.arc)+1)%4]:(E.intent&&E.intent.arc)||'fore';r2Pick({type:'brace',arc:nx},true);},dis,'sm'+(is('brace')?' on':''));tr.appendChild(bb);
-  tb('Y · REPAIR',{type:'repair'},can('repair'),null,is('repair'));tb('H · HOLD',{type:'pass'},true,null,is('pass'));
-  {const chance=Math.round(Math.min(95,40+RC.stat(f,'retreat',0)+RC.channelPower(f,'propulsion')*0.5));tb('F · FLEE '+chance+'%',{type:'flee'},true,'salmon',is('flee'));}
+  const key=(k,t,sub,s,ok,col,on)=>{const b=r2Btn('',col||'peri',typeof s==='function'?s:()=>r2Pick(s),dis||!ok,'sm r2-k'+(on?' on':''));b.innerHTML='<i></i><b></b><small></small>';b.children[0].textContent=k;b.children[1].textContent=t;b.children[2].textContent=sub;b.setAttribute('aria-label',t+': '+sub);tr.appendChild(b);return b;};
+  const is=(t,k,v2)=>sel&&sel.type===t&&(k==null||sel[k]===v2),aim=E.intent&&E.intent.arc;
+  key('S','SCAN',aim?'THEIR AIM IS READ':'SEE WHERE THEY AIM',{type:'scan'},true,'blue',is('scan'));
+  key('G','BRACE'+(is('brace')?' '+r2U(sel.arc):''),is('brace')?'AGAIN FOR THE NEXT SIDE':aim?'COVER THE '+r2U(aim)+' SIDE':'COVER ONE SIDE',()=>{const order=['fore','port','aft','stbd'];const nx=is('brace')?order[(order.indexOf(sel.arc)+1)%4]:aim||'fore';r2Pick({type:'brace',arc:nx},true);},true,'blue',is('brace'));
+  key('R','CLOSER','TORPEDOES LIKE IT',{type:'range',dir:1},can('range','dir',1),'peri',is('range','dir',1));
+  key('T','FURTHER','LANCES LIKE IT',{type:'range',dir:-1},can('range','dir',-1),'peri',is('range','dir',-1));
+  key('Y','REPAIR',v.offline.length?'MEND A BROKEN PART':'NOTHING BROKEN',{type:'repair'},can('repair'),'lav',is('repair'));
+  key('H','HOLD','LET THE TURN PASS',{type:'pass'},true,'lav',is('pass'));
+  {const chance=Math.round(Math.min(95,40+RC.stat(f,'retreat',0)+RC.channelPower(f,'propulsion')*0.5));key('F','FLEE',chance+'% CHANCE, NO LOOT',{type:'flee'},true,'salmon',is('flee'));}
   host.appendChild(tr);
   if(is('brace')){const ar=el('div','r2-tr r2-arcs');['fore','port','aft','stbd'].forEach(a=>ar.appendChild(r2Btn(r2U(a)+(E.intent&&E.intent.arc===a?' · TARGET':'')+(v.arcLock&&v.arcLock.arc===a?' · LOCKED':''),'lav',()=>r2Pick({type:'brace',arc:a},true),dis||!can('brace','arc',a),'sm'+(sel.arc===a?' on':''))));host.appendChild(ar);}
-  host.appendChild(Object.assign(el('h4'),{textContent:'OFFICER ORDERS · FREE · ONCE EACH PER FIGHT'}));
+  host.appendChild(Object.assign(el('h4'),{textContent:'OFFICER ORDERS: FREE, ONCE EACH A FIGHT'}));
   const keys={reroute:'Z',dodge:'X',weakpoint:'C',alpha:'V',triage:'B'},dn={reroute:'ENG',dodge:'OPS',weakpoint:'SCI',alpha:'SEC',triage:'MED'},orr=el('div','r2-or');
   v.orders.forEach(o=>{
     const nm=o.name==='weakpoint'?'WEAK POINT':o.name==='alpha'?'ALPHA STRIKE':o.name==='reroute'?'OVERCHARGE':r2U(o.name);
     const b=r2Btn('',R2_CHC[{reroute:'propulsion',dodge:'propulsion',weakpoint:'sensors',alpha:'weapons',triage:'shields'}[o.name]],()=>r2Order(o.name),dis||!o.ready,'r2-o'+((o.name==='alpha'&&sel&&sel.type==='alpha')||(R2.pop&&R2.pop.o===o.name)?' on':''));
-    b.innerHTML='<span>'+keys[o.name]+' · '+dn[o.name]+'</span><span>'+nm+'</span><small>'+(o.alive?(o.ready?'READY':'USED'):'LOST')+' <i>'+'◆'.repeat(o.level)+'◇'.repeat(3-o.level)+'</i></small>';
+    b.innerHTML='<span>'+keys[o.name]+' · '+dn[o.name]+'</span><span>'+nm+'</span><small>'+(o.alive?(over||o.ready?'':'USED'):'LOST')+' <i>'+'◆'.repeat(o.level)+'◇'.repeat(3-o.level)+'</i></small>';
     orr.appendChild(b);
   });
   host.appendChild(orr);
   if(R2.pop&&R2.pop.o&&R2.pop.o!=='brace'){
+    tr.hidden=true;tr.style.display='none';tr.previousElementSibling.style.display='none';   /* the order's own choices take the place of the tactics, so nothing runs under the fire button */
     const pp=r2Row();
     if(R2.pop.o==='reroute'){pp.appendChild(r2Note('OVERCHARGE WHICH CHANNEL:'));R2_CH.forEach(c=>pp.appendChild(r2Btn(r2U(c),R2_CHC[c],()=>{const r=RC.order(f,'reroute',{channel:c});R2.pop=null;r2Snd(r.ok?'gain':'err');if(r.ok)r2Say('ORDER: REROUTE TO '+r2U(c));r2Save();r2Render();},false,'sm')));}
     if(R2.pop.o==='weakpoint'){pp.appendChild(r2Note('MARK AN ENEMY PART. THE NEXT HIT STRIKES IT:'));def.parts.forEach(pt=>pp.appendChild(r2Btn(r2U(pt.name),'blue',()=>{const r=RC.order(f,'weakpoint',{part:pt.id});R2.pop=null;r2Snd(r.ok?'scan':'err');r2Save();r2Render();},false,'sm')));}
@@ -11932,15 +12320,15 @@ function r2TacPanel(host,f,v){
   const est=r2Estimate(f,sel);
   const fire=el('div','r2-fire');
   if(over&&!R2.busy){
-    fire.innerHTML='<b class="r2-res"></b>';fire.querySelector('b').textContent=f.over==='won'?'VICTORY':f.over==='fled'?'YOU WITHDREW':'DEFEAT';
+    fire.innerHTML='<b class="r2-res"></b>';fire.querySelector('b').textContent=f.over==='won'?'THE FIELD IS OURS':f.over==='fled'?'WE GOT AWAY':'THE SHIP IS LOST';
     fire.appendChild(r2Btn(f.over==='lost'?'CONTINUE':'CLAIM THE FIELD','orange',()=>r2Finish(),false,'big'));
   }else if(R2.busy){
     fire.innerHTML='<b class="r2-res">RESOLVING THE ROUND</b>';fire.appendChild(r2Btn('SKIP · SPACE','peri',()=>r2Skip(),false,'big'));
   }else{
-    fire.appendChild(r2Btn(sel?'SPACE · '+est.head:'PICK AN ACTION','orange',()=>r2Commit(),dis||!sel,'big'));
+    fire.appendChild(r2Btn(sel?est.head:'PICK A MOVE','orange',()=>r2Commit(),dis||!sel,'big'));
     const e=el('div','r2-est');e.innerHTML='<small></small><b></b><em></em>';
-    e.querySelector('small').textContent=sel?'YOUR PICK · THE ENEMY PICKS TOO':'BOTH SIDES PICK. SPEED DECIDES WHO GOES FIRST';
-    e.querySelector('b').textContent=sel?est.sub:'ONE ACTION EACH. ORDERS ARE FREE.';
+    e.querySelector('small').textContent=sel?'SPACE, OR PRESS IT AGAIN':'BOTH SIDES PICK. THE FASTER SHIP GOES FIRST';
+    e.querySelector('b').textContent=sel?est.sub:'ONE ACTION EACH A TURN';
     e.querySelector('em').textContent=sel?est.order:'';e.querySelector('em').className=est.first?'you':'enemy';
     fire.appendChild(e);
   }
@@ -11955,7 +12343,7 @@ function r2Estimate(f,s){
     const kin=!!RC.wstat(f,s.slot,'w.kinetic',0),hc=Math.round(RC.hitChance(f,s.slot,kin));
     let hint='';if(!kin)hint=E.screen>0?' · X1.5 VS SCREEN':E.armour>0?' · X0.5 VS ARMOUR':'';else hint=E.screen>0?' · X0.5 VS SCREEN':E.armour>0?' · X1.5 VS ARMOUR':'';
     if(E.cloaked&&!E.scanned)hint=' · IT IS CLOAKED';else if(kin&&RC.isSlug(f,s.slot))hint=' · RACKS EMPTY: SLUGS, 45% DAMAGE';
-    return o('FIRE '+r2WShort(f,s.slot),'HIT '+hc+'% · ABOUT '+Math.round(RC.expectedShot(f,s.slot))+' DAMAGE'+hint+(f.range!=='standard'?' · '+r2U(f.range)+' RANGE':''));
+    return o('FIRE '+r2WShort(f,s.slot),hc+'% TO HIT · '+r2Odds(f,s.slot,kin).dmg+' DAMAGE'+hint);
   }
   if(s.type==='alpha')return o('ALPHA STRIKE','FIRES EVERY READY WEAPON AT ONCE');
   if(s.type==='scan')return o('SCAN','SHOWS WHICH ARC THEY AIM AT FOR THE NEXT '+Math.max(1,RC.stat(f,'scanTurns',2)+(RC.channelPower(f,'sensors')>=30?1:0)-1)+' MOVE(S)');
@@ -12029,7 +12417,7 @@ function r2Finish(){
     if(R.ship.unlocked.length>before.ul)r2Say('WEAPON SLOT '+(R.ship.unlocked.length)+' UNLOCKED');
     if(R.offers&&R.offers.auto){const d=R.offers.free[0];r2Say(r2U(d.grade)+' DROP: '+r2OfferText(d)+(d.converted?' (HOLD FULL, SOLD)':''));}
     r2Snd('win');
-  }else if(res.result==='fled'){r2Say('YOU WITHDREW. NO SALVAGE');}
+  }else if(res.result==='fled'){r2Say('YOU WITHDREW. NO SALVAGE');if(before.m.guardian)r2Say('IT STILL HOLDS THE WAY OUT. NOTHING ELSE LEADS ON');}
   });
   if(res.result!=='lost')rows.push('HULL '+Math.round(R.ship.hull)+' OF '+R.ship.hullMax);
   r2VoxCard((res.result==='won'?'VICTORY: ':res.result==='fled'?'WITHDREW FROM ':'LOST TO ')+eName,rows,res.result==='won'?'good':'red');
@@ -12506,7 +12894,7 @@ function tlEdge(x,s,w0,now){
 function tlIconEl(k){const c=el('canvas','tl-ic');c.width=c.height=9;c.setAttribute('aria-hidden','true');tlIcon(c.getContext('2d'),k,0,0,(TL_KIND[k]||TL_KIND.unknown).col);return c;}
 function tlTag(box,ep,id){
   const sc=TL.sc;if(!sc||!sc.tell||sc.busy||sc.v.over)return;const T=sc.tell,g=el('div','tl-tag'+(T.arc?' read':'')+(T.hit?' hit':''));g.appendChild(tlIconEl(T.k));const s=el('span');s.textContent=T.s+(T.arc?' · '+r2U(T.arc):T.hit&&!T.read?' · ?':'');g.appendChild(s);
-  const y=ep[1]/CF_U+tlW(id)*.35+1;g.style.top=(y/CF_H*100).toFixed(2)+'%';box.appendChild(g);
+  const y=ep[1]/CF_U+tlW(id)*.35+1;g.style.top=Math.min(y/CF_H*100,54).toFixed(2)+'%';box.appendChild(g);
 }
 function tlReadout(host,f,v,D,opt){
   const E=v.enemy,def=RD.ENEMIES[f.enemyId]||{},home=!!(opt&&opt.home),sc=TL.sc,T=sc?sc.tell:null,n=el('div','tl-es'+(home?' home':''));
@@ -12678,6 +13066,8 @@ const CAP_BANK={
   winPlain:['We won.','They came off worse.','It is behind us now.'],
   winLong:['It went on far too long.','{n} rounds of it. My hands were still going afterwards, so I put them in my pockets.','I counted {n} rounds and then stopped counting.','It dragged. Somewhere past the middle I noticed I was still holding a cold mug.','A long one. The night watch slept through none of it.','{n} rounds, start to finish. Everyone on the bridge has lost their voice.','Neither of us would give up, and it took most of the watch to settle.'],
   fled:['We could not win it, so we left. I would do the same again.','I called the withdrawal. Nobody said anything, which was kind of them.','We ran. The log should say so plainly.','Got us out of there. Pride mends for free.'],
+  tollPaid:['A Toll Corsair wanted paying to let us by. We paid. It was cheaper than the paint.','We paid a corsair\'s toll today. He gave me a receipt, and I have filed it.','There was a toll. I argued for a while, and then I looked at his guns and found the money.','Paid off a Toll Corsair. Security thinks I should have haggled. Security was not doing the talking.'],
+  tollNo:['A Toll Corsair named a price and I said no.','We were asked for a toll and I declined it, politely, the first time.','A corsair wanted paying. I told him we were a Navy ship. He said that was why it was double.'],
   settled:['It ended without anyone being shot to pieces, which I would like more of.','We came to an arrangement. Not my finest hour, but everyone is still here.'],
   guardWin:['The gate is ours.','The way out of the sector is open.','That was the last thing between us and the gate.'],
   unlock:['The yard crew say they can open up another weapon mount now.','There is room for another gun, and Security is already measuring.'],
@@ -12709,6 +13099,7 @@ const CAP_BANK={
   late:['He is close. I have stopped rehearsing.','I keep thinking of Kael as my captain. I should stop doing that before we meet.','Not far now. Everyone can feel it.'],
   endWon:['It is over. Kael is beaten and the lanes are open. I have set a course for home and I do not intend to hurry.','We did it. I thought I would feel more, and then {nm} started laughing and I could not stop either.','Kael is finished. He told me once that a captain\'s job is to bring them back. I am going to go and do that.'],
   endLost:['Hull is open and the lights are going. They were a fine crew. If anyone finds this, tell their families I said so.','This will be the last one. We did not get him, but we got close enough that the next ship will know the way.','I have ordered everyone to the boats. I will send this after them. It has been the best ship I ever had.'],
+  endAbandon:['I have given the order to stop here. Nobody argued, and I noticed nobody arguing. We are going home.','We are turning back. I wrote out the reasons, and then I crossed out all but one. The crew come first.','That is as far as this voyage goes. I have signed the log and told them it was my decision, because it was.'],
   endDry:['The tank is empty and there is nothing in reach. We have the beacon on and the heating off. Somebody will be along.','No lumite, no way to fold. I did the sums four times. We are safe enough, but the chase is over for us.']
 };
 const CAP_ITEM={salvage:'salvage',torpedoes:'torpedoes',lumite:'lumite',repair:'hull plate',data:'data cores',part:'a spare part'};
@@ -12768,7 +13159,9 @@ function capTake(R,C,e,w){
       c.ev={id:e.id,name:def?def.name:e.id,kind:def&&def.kind,ch:lab,bad:!!e.bad};if(e.bad)C.cnt.bad++;C.sec.kinds.anomaly=1;
       cdxEv(C,e.id,e.s,e.p,lab,!!e.bad);break;}
     case 'unlock':c.unlock=1;break;
-    case 'end':c.end=e.result;if(lf&&!lf.res){if(e.result==='won')capWon(R,C,c,lf,D,w);else{lf.res='lost';cdxFoe(lf.foe,'l',e.s);}}break;
+    case 'tollPaid':c.toll='tollPaid';cdxFoe(e.foe||'corsair','n',e.s);break;
+    case 'tollRefused':c.toll='tollNo';break;
+    case 'end':c.end=R.flags&&R.flags.abandoned?'abandoned':e.result;if(c.end==='abandoned'){if(lf&&!lf.res)lf.res='left';}else if(lf&&!lf.res){if(e.result==='won')capWon(R,C,c,lf,D,w);else{lf.res='lost';cdxFoe(lf.foe,'l',e.s);}}break;
   }
 }
 function capWon(R,C,c,lf,D,w){
@@ -12804,11 +13197,12 @@ const capRank=n=>['Ensign','Lieutenant','Lieutenant Commander','Commander'][clam
 /* ---- the entry: what happened first, then what it cost, then a thought if there is room ---- */
 function capClose(R,C){
   const c=C.cur;C.cur=null;if(!c)return;
-  const T=[],put=(k,v)=>{const s=capLine(C,k,v);if(s)T.push(s);},hullP=Math.round(R.ship.hull/Math.max(1,R.ship.hullMax)*100),live=(R.sector-c.s)*7+R.passage-c.p<=1;   /* an old save is caught up in one go: its past has no state to describe */
+  const T=[],put=(k,v)=>{const s=capLine(C,k,v);if(s)T.push(s);},hullP=Math.round(R.ship.hull/Math.max(1,R.ship.hullMax)*100),live=(R.sector>c.s?RM.passages(R,c.s):0)+R.passage-c.p<=1&&R.sector-c.s<=1;   /* an old save is caught up in one go: its past has no state to describe */
   const heavy=c.lost.length>0||!!c.end;
   if(C.newSec===c.s){put('sector'+c.s);C.newSec=0;}
   if(c.sc>=4&&!heavy&&!T.length)put('scanMany',{n:capNum(c.sc,1)});
   if(c.slip)put('slip');
+  if(c.toll)put(c.toll);
   c.fights.forEach(f=>{
     const E=RD.ENEMIES[f.foe]||{name:'unknown ship'},a=capFoe(f.foe),v={a,A:capUp(a),foe:E.name,n:capNum(f.n)};
     if(f.foe==='kael')put('kael');else if(f.h!=null)put('hunt'+clamp(f.nh||1,1,3),v);else if(f.g)put('guard',v);else put(f.n>1?'again':'meet',v);
@@ -12826,7 +13220,7 @@ function capClose(R,C){
   if(c.pro.length&&!c.lost.length){const x=c.pro[0];put('promo',{nm:x.nm,rank:capRank(x.lv)});}
   /* a death goes last, and the lighter lines (the promotion, the new gun, the long count) stay out of that entry */
   c.lost.forEach(x=>{const d=r2U(R2_DEPT[x.d]||x.d||'').toLowerCase();put('lost',{nm:x.nm,dept:capUp(d),Dept:capUp(d)});C.gone=(C.gone||[]).concat([x.nm]).slice(-5);C.goneP=c.s*10+c.p;});
-  if(c.end){put(c.end==='won'?'endWon':c.fights.some(f=>f.res==='lost')?'endLost':'endDry',{nm:capAnyone(R,C)});}
+  if(c.end){put(c.end==='won'?'endWon':c.end==='abandoned'?'endAbandon':c.fights.some(f=>f.res==='lost')?'endLost':'endDry',{nm:capAnyone(R,C)});}
   else if(!c.lost.length&&live){
     /* one closing thought at most: the state of the ship if it matters, else someone aboard */
     const r=capRnd(C),room=T.length<4,k=c.s*10+c.p;
@@ -12850,7 +13244,7 @@ function capList(a){const u=a.filter((x,i)=>a.indexOf(x)===i);return u.length<2?
 function capWhen(e){
   if(e.p===0)return 'DAY 1 · DEPARTURE';
   const d=e.m!=null?r2ShipTime({shipMin:e.m}):null;
-  return (d?'DAY '+d.day+', '+d.hm+' · ':'')+r2U(capSecName(e.s))+' · PASSAGE '+Math.min(e.p,7);
+  return (d?'DAY '+d.day+', '+d.hm+' · ':'')+r2U(capSecName(e.s))+' · PASSAGE '+e.p;
 }
 function capEntries(out,newest){
   const w=el('div','cap-log'),L=(out||[]).filter(e=>e&&typeof e.t==='string');
@@ -12982,7 +13376,7 @@ const cdxEvent=id=>cdxEvents().find(e=>e.id===id)||(RM.ANOMALIES||[]).find(e=>e.
 const CDX_PLACE={
   wreck:{name:'Wreck',t:'A dead ship with its cargo still aboard. Two finds are safe to take. Two are better, and cost you something.',node:'derelict'},
   outpost:{name:'Outpost',t:'A small trader. Two things on the shelf, a little cheaper than the big shops.',node:'base'},
-  shop:{name:'Shop',t:'The big trader, once a sector. Parts, supplies and hull plate, and new stock if you pay to see it.',node:'base'},
+  shop:{name:'Shop',t:'The big trader, once a sector. Parts, supplies and hull plate, and new stock in exchange for data.',node:'base'},
   trace:{name:'Kael trace',t:'Where Kael has been. Data from his logs, and whatever he left behind in a hurry.',node:'mystery'},
   gate:{name:'Refit gate',t:'The end of a sector. Repairs, supplies and better marks for your parts, all for salvage.',node:'gate'}
 };
@@ -13204,7 +13598,7 @@ function cdxMilestones(R,C,w){
 function cdxRuns(){
   if(!CDX.runs){let j=null;try{j=JSON.parse(localStorage.getItem(CDX_RUNS_KEY)||'null');}catch(e){}
     const L=Array.isArray(j)?j:Array.isArray(cdxObj(j).runs)?j.runs:[],arr=x=>Array.isArray(x)?x:[];
-    CDX.runs=L.filter(r=>r&&typeof r==='object'&&typeof r.seed==='string').slice(0,CDX_RUNS_MAX).map(r=>({id:cdxStr(r.id,40),ts:cdxN(r.ts),won:!!r.won,sector:clamp(cdxN(r.sector)||1,1,5),passage:clamp(cdxN(r.passage)||1,1,7),why:cdxStr(r.why,160),seed:cdxStr(r.seed,12),score:cdxN(r.score),secs:cdxN(r.secs),m:cdxN(r.m),fights:cdxN(r.fights),fwon:cdxN(r.fwon),
+    CDX.runs=L.filter(r=>r&&typeof r==='object'&&typeof r.seed==='string').slice(0,CDX_RUNS_MAX).map(r=>({id:cdxStr(r.id,40),ts:cdxN(r.ts),won:!!r.won,ab:r.ab?1:0,sector:clamp(cdxN(r.sector)||1,1,5),passage:clamp(cdxN(r.passage)||1,1,8),why:cdxStr(r.why,160),seed:cdxStr(r.seed,12),score:cdxN(r.score),secs:cdxN(r.secs),m:cdxN(r.m),fights:cdxN(r.fights),fwon:cdxN(r.fwon),
       lost:arr(r.lost).filter(x=>x&&typeof x.nm==='string').map(x=>({nm:cdxStr(x.nm,40),d:cdxStr(x.d,20)})),best:arr(r.best).filter(x=>typeof x==='string').slice(0,5),ms:arr(r.ms).filter(x=>typeof x==='string'),
       log:arr(r.log).filter(e=>e&&typeof e.t==='string').map(e=>({s:cdxN(e.s)||1,p:cdxN(e.p),m:typeof e.m==='number'?e.m:null,t:e.t}))}));}
   return CDX.runs;
@@ -13217,7 +13611,7 @@ function cdxRunsSave(){
 function r2RunRecord(R){
   const C=R.cap||{},lf=R.lastFight,E=lf&&RD.ENEMIES[lf.foe],byFoe=R.over==='lost'&&lf&&lf.result==='lost',kinds={};
   const best=(C.best||[]).slice().sort((a,b)=>b.v-a.v).filter(b=>{const k=b.k.slice(0,3);kinds[k]=(kinds[k]||0)+1;return kinds[k]<=2;}).slice(0,4).map(b=>b.t);
-  return {id:C.id||'',ts:Date.now(),won:R.over==='won',sector:R.sector,passage:Math.min(R.passage,7),seed:R.seed,score:R.score||0,secs:Math.round(R.secs||0),m:Math.round(R.shipMin||0),
+  return {id:C.id||'',ts:Date.now(),won:R.over==='won',ab:erKind(R)==='abandoned'?1:0,sector:R.sector,passage:Math.min(R.passage,RM.passages(R)),seed:R.seed,score:R.score||0,secs:Math.round(R.secs||0),m:Math.round(R.shipMin||0),
     why:R.over==='won'?'Kael was beaten.':byFoe?'Lost to '+(E?capFoe(lf.foe):'an unknown ship')+'.':capUp(String(R.why||'Lost').toLowerCase()),
     fights:R.stats.fights||0,fwon:R.stats.won||0,lost:(R.lostCrew||[]).map(x=>({nm:x.nm,d:x.d})),best,ms:(R.msNew||[]).slice(),log:(C.out||[]).map(e=>({s:e.s,p:e.p,m:e.m,t:e.t}))};
 }
@@ -13232,7 +13626,7 @@ function lcRuns(main){
   L.forEach(r=>{
     const w=el('div','sr-run'+(r.won?' win':'')),b=el('button','sr-h');b.type='button';b.setAttribute('aria-expanded','false');
     b.innerHTML='<b></b><span></span><small></small>';const d=r.ts?new Date(r.ts):null;
-    b.children[0].textContent=r.won?'KAEL BEATEN':'SECTOR '+r.sector+', PASSAGE '+r.passage;b.children[1].textContent=r.why;b.children[2].textContent=(d&&!isNaN(d)?d.toLocaleDateString()+' · ':'')+'SEED '+r.seed;
+    b.children[0].textContent=r.won?'KAEL BEATEN':(r.ab?'ABANDONED · ':'')+'SECTOR '+r.sector+', PASSAGE '+r.passage;b.children[1].textContent=r.why;b.children[2].textContent=(d&&!isNaN(d)?d.toLocaleDateString()+' · ':'')+'SEED '+r.seed;
     const x=el('div','sr-b');x.hidden=true;
     b.addEventListener('click',()=>{SND.tap();x.hidden=!x.hidden;b.setAttribute('aria-expanded',x.hidden?'false':'true');w.classList.toggle('open',!x.hidden);if(!x.hidden&&!x.childElementCount)fill();});
     const fill=()=>{
@@ -13719,6 +14113,8 @@ const TIPS=[
   /* finding somewhere to go */
   {id:'scan',who:'science',t:'We can only fold to what we can see. Run a scan, captain, and whatever is out there goes on the map.',
     at:()=>$('#mc-hint .sp-scan'),when:R=>thMap(R)&&!thCards(R).length,done:R=>SP.anim||thCards(R).length>0},
+  {id:'turn',side:'down',who:'science',t:'Nothing that way. The sensors face the bow, so turn the ship and try another side. Every scan costs half an hour or so.',
+    at:()=>$('#mc-hint .sp-turn'),when:R=>thMap(R)&&!thCards(R).length&&(R.emptyScans||0)>0,done:R=>!!SP.aim||thCards(R).length>0},
   {id:'pick',side:'up',who:'operations',t:'Each card is somewhere we could go. Point at one to see the course, then pick it.',
     at:()=>$('#mc-hint .dc-row')||$('#mc-hint'),when:R=>thMap(R)&&thCards(R).length&&!S.homeSel,done:()=>!!S.homeSel||S.engaged},
   {id:'fold',side:'up',who:'operations',t:'A faster fold burns more lumite. A slower one is cheap, but it gives the Rearguard longer to catch up. Set it, then engage.',
@@ -13731,7 +14127,7 @@ const TIPS=[
   {id:'intercept',who:'security',t:'Kael\'s Rearguard has our scent. They reach us on the next scan or fold, so set the power the way you want it now.',
     at:()=>$('.tb-thr'),when:R=>R.phase==='choose'&&!!R.intercept&&!S.engaged,done:R=>!R.intercept},
   {id:'threat',who:'security',t:'This is how close the Rearguard is. It climbs with ship time, so scans and folds feed it. At 25, 50 and 75 someone catches up with us.',
-    at:()=>$('.tb-thr'),when:R=>R.phase==='choose'&&R.threat>=9&&!S.engaged},
+    at:()=>$('.tb-thr'),when:R=>R.phase==='choose'&&R.threat>=9&&!S.engaged&&(R.stats.folds||0)>=1},
   {id:'lumite',who:'engineering',t:'Lumite is getting low. A gentler fold factor stretches it, and traders, wrecks and the gate all carry more.',
     at:()=>$('.tb-r[data-k="lum"]'),when:R=>R.phase==='choose'&&!S.engaged&&R.ship.lumite<4},
   /* the ship */
@@ -13746,12 +14142,12 @@ const TIPS=[
   /* a first fight, a turn at a time */
   {id:'fight',who:'security',t:'We each take one action a turn. Pick a weapon, check the odds at the bottom, then press it again or hit Space to fire.',
     at:()=>$('#view .r2-wl'),when:R=>thFight(R),done:R=>R.fight&&R.fight.turn>1},
-  {id:'fscan',side:'left',who:'science',t:'We are guessing at their next move. A scan costs our turn, and then I can tell you what they will do and where they are aiming.',
-    at:()=>thBtn('#view .r2-tr .btn',/SCAN/),when:R=>thFight(R)&&R.fight.turn>=2&&!RC.view(R.fight).enemy.intent,done:R=>R.fight&&!!RC.view(R.fight).enemy.intent},
-  {id:'fbrace',side:'left',who:'engineering',t:'Now we know where that shot is going. Brace that side and we shrug off a good part of it.',
+  {id:'fscan',side:'down',who:'science',t:'We can see them winding up, but not which side they are aiming at. A scan costs our turn and tells us exactly.',
+    at:()=>thBtn('#view .r2-tr .btn',/SCAN/),when:R=>thFight(R)&&R.fight.turn>=2&&!RC.view(R.fight).enemy.intent&&!!(TL.sc&&TL.sc.tell&&TL.sc.tell.hit),done:R=>R.fight&&!!RC.view(R.fight).enemy.intent},
+  {id:'fbrace',side:'down',who:'engineering',t:'Now we know where that shot is going. Brace that side and we shrug off a good part of it.',
     at:()=>thBtn('#view .r2-tr .btn',/BRACE/),when:R=>{if(!thFight(R))return false;const i=RC.view(R.fight).enemy.intent;return !!(i&&i.arc);},done:()=>!!(R2.sel&&R2.sel.type==='brace')},
   {id:'fscreen',who:'security',t:'Their screen comes down fastest to lances. Once it is gone, torpedoes are what gets through armour.',
-    at:()=>$('#view .r2-ei'),when:R=>{if(!thFight(R)||R.fight.turn<2)return false;const e=RC.view(R.fight).enemy;return e.screenPips>0||e.armour>0;}},
+    at:()=>$('#view .tl-es'),when:R=>{if(!thFight(R)||R.fight.turn<2)return false;const e=RC.view(R.fight).enemy;return e.screenPips>0||e.armour>0;}},
   {id:'frange',who:'operations',t:'Distance matters. Lances like it long, torpedoes like it close, and I can move us either way.',
     at:()=>$('#view .r2-rg'),when:R=>thFight(R)&&R.fight.turn>=3},
   {id:'forder',who:null,t:'Officer orders are free, once each per fight. They do not use your turn, and nobody gets a prize for saving them.',
@@ -13759,14 +14155,14 @@ const TIPS=[
   /* places */
   {id:'shop',who:'operations',t:'Traders take salvage. The clock stops while we are docked, so read everything twice if you like.',
     at:()=>$('#enc .choices'),when:R=>R.phase==='offers'&&!$('#enc').hidden&&!!R.offers&&!!(R.offers.shop||R.offers.trader),done:R=>R.phase!=='offers'},
-  {id:'loot',who:'operations',t:'One thing comes with us and the rest stays. Orange is free and clear. Red tends to be better, and it costs what it says.',
+  {id:'loot',who:'operations',t:'One thing comes with us and the rest stays. The safe ones are safe. The others tend to be better, and they cost what they say.',
     at:()=>$('#enc .choices'),when:R=>R.phase==='offers'&&!$('#enc').hidden&&!!R.offers&&!R.offers.auto&&!R.offers.shop&&!R.offers.trader&&!R.offers.taken,done:R=>R.phase!=='offers'||!R.offers||!!R.offers.taken},
   {id:'event',who:null,t:'Ship time is stopped. Each answer shows what it costs, what it pays and what could go wrong. Take as long as you want.',
     at:()=>$('#enc .choices'),when:R=>R.phase==='event'&&!$('#enc').hidden,done:R=>R.phase!=='event'},
   {id:'gate',who:'engineering',t:'A proper dock at last. Hull first, then supplies, then raise a part to a better mark. Past the gate the threat starts low again.',
     at:()=>$('#enc .choices'),when:R=>R.phase==='refit'&&!$('#enc').hidden,done:R=>R.phase!=='refit'},
-  {id:'hail',who:null,t:'Someone is calling. Answering is free, and you can let it ring if you would rather.',
-    at:()=>{const b=$$('.hail-ask').find(x=>x.offsetParent);return b||$('.hail-card.live .mini');},when:R=>!!(R.hails&&R.hails.length&&hailLive(R.hails[R.hails.length-1]))&&!HP.h&&!thFight(R),done:()=>!!HP.h}
+  {id:'hail',side:'right',who:null,t:'Someone is calling. Answering is free, and you can let it ring if you would rather.',
+    at:()=>{const b=$$('.hail-ask').find(x=>x.offsetParent);return b||$('.hail-card.live .mini');},when:R=>!!(R.hails&&R.hails.length&&hailLive(R.hails[R.hails.length-1]))&&!HP.h&&R.phase!=='fight',done:()=>!!HP.h}
 ];
 /* each sector's hazard is explained once, in the engine's own words */
 Object.keys(RD.HAZARDS||{}).forEach(n=>{const h=RD.HAZARDS[n];TIPS.splice(TIPS.findIndex(d=>d.id==='lumite'),0,{id:'hz-'+h.id,who:'science',t:'Something to know about this sector. '+(h.text||h.name),at:()=>$('#fd-now'),when:R=>thMap(R)&&R.sector===+n});});
@@ -13801,7 +14197,7 @@ function thPlace(a){
 }
 const thVis=a=>{if(!a)return false;const r=a.getBoundingClientRect();return r.width>4&&r.height>4&&r.bottom>0&&r.top<innerHeight;};
 function thTick(){
-  const R=R2.R,now=performance.now(),quiet=!R2.live||!R||R.over||R2.pause||document.hidden||!thOn()||!!HP.h||!$('#launch').hidden||toastActive();
+  const R=R2.R,now=performance.now(),quiet=!R2.live||!R||!!SEC.el||R.over||R2.pause||document.hidden||!thOn()||!!HP.h||!$('#launch').hidden||toastActive();
   if(TCH.on){
     const d=TCH.on;let a=null,ok=false,fin=false;
     try{fin=!quiet&&d.done&&d.done(R);a=!quiet&&d.at(R);ok=!quiet&&d.when(R);}catch(e){}
@@ -13910,7 +14306,7 @@ function erTurns(R){
   const top=N.rows.filter(x=>x[k]>0).sort((a,b)=>b[k]-a[k]).slice(0,3).sort((a,b)=>a.t-b.t);
   return top.map(x=>{
     if(won)return ['TURN '+x.t,(x.slot?'The '+x.slot+' got through':'We got through')+' for '+Math.round(x.dealt)+' hull.'+(x.t===N.turns?' That was the last of it.':'')];
-    const how=x.src==='turret'?'Gate turret fire':x.atk?(/broadside/.test(x.atk)?'A broadside':/lance/.test(x.atk)?'A lance':'A '+String(x.atk).replace(/_/g,' ')):'A hit';
+    const how=x.src==='turret'?'Gate turret fire':x.atk?(/broadside/.test(x.atk)?'A broadside':/lance/.test(x.atk)?'A lance':(/^[aeiou]/.test(x.atk)?'An ':'A ')+String(x.atk).replace(/_/g,' ')):'A hit';
     return ['TURN '+x.t,how+' into the '+(ER_SIDE[x.arc]||'hull')+', '+Math.round(x.hull)+' hull.'+(x.bare?' That screen was already down.':'')+(x.parts.length?' It took the '+x.parts[0]+' with it.':'')];
   });
 }
@@ -13985,7 +14381,7 @@ const erLen=R=>typeof RM.passages==='function'?RM.passages(R):7;
 /* ---- choices made, from the log ---- */
 function erChoices(R){
   const all=((window.RunEvents&&window.RunEvents.EVENTS)||[]).concat(RM.ANOMALIES||[]);
-  return R.log.filter(e=>e.t==='event').map(e=>{const a=all.find(x=>x.id===e.id);if(!a)return null;const c=a.choices&&a.choices[e.choice];return [a.name,(e.label||c&&c.label||'Moved on').replace(/\.$/,'')+(e.bad?'. It went badly.':'.'),e.s];}).filter(Boolean);
+  return R.log.filter(e=>/^(event|tollPaid|tollRefused)$/.test(e.t)).map(e=>{if(e.t!=='event')return ['A corsair\'s toll',e.t==='tollPaid'?'Paid it.':'Refused, and fought.',e.s];const a=all.find(x=>x.id===e.id);if(!a)return null;const c=a.choices&&a.choices[e.choice];return [a.name,(e.label||c&&c.label||'Moved on').replace(/\.$/,'')+(e.bad?'. It went badly.':'.'),e.s];}).filter(Boolean);
 }
 
 /* ---- the screen ---- */
@@ -14019,7 +14415,7 @@ function erBuild(R){
   h4(b,'COMMENDATIONS');line(b,co&&co.cm?'+'+co.cm+' EARNED. '+crewP().cm+' TO SPEND ON TRAINING IN THE CREW.':'NONE THIS TIME. CLEAR A SECTOR OR BRING HOME A RANKED OFFICER TO EARN SOME.',co&&co.cm?'good':'');
   if(co&&co.rows.length)line(b,co.rows.map(t=>r2U(t).replace(/: \+/,' +')).join(' · '),'dim');
   if(co&&co.news.length)line(b,'NEW VETERAN'+(co.news.length>1?'S':'')+': '+co.news.map(r2U).join(', ')+'. READY TO SERVE AGAIN.','good');
-  const ms=erMiles(R);if(ms.length){h4(b,'MILESTONES');ms.forEach(t=>line(b,'◆ '+t,'good'));}
+  const ms=erMiles(R);if(ms.length){h4(b,'MILESTONES');if(ms.length>2)line(b,ms.map(t=>'◆ '+t.split(':')[0]).join('  '),'good');else ms.forEach(t=>line(b,'◆ '+t,'good'));}
   /* the score */
   b=panel('SCORE','yellow');const best=R.prevBest;
   b.appendChild(Object.assign(el('div','er-sc'),{textContent:R.score}));
@@ -14210,13 +14606,13 @@ function ttMusicStart(){
 }
 function ttMusicStop(fade){const M=TT.mus;if(!M)return;TT.mus=null;clearInterval(M.timer);try{M.out.gain.setTargetAtTime(.0001,M.c.currentTime,(fade||.5)/3);setTimeout(()=>{try{M.out.disconnect();}catch(_){}},(fade||.5)*1000+300);}catch(_){}}
 /* ---- launch screen ---- */
-const LC={back:false,view:(()=>{try{const v=sessionStorage.getItem('pf-lc-view');sessionStorage.removeItem('pf-lc-view');return v||'main';}catch(e){return 'main';}})(),mode:'campaign',diff:'green',kit:'standard',seed:'',ex:null,im:null,msg:''};
+const LC={back:false,view:(()=>{try{const v=sessionStorage.getItem('pf-lc-view');sessionStorage.removeItem('pf-lc-view');return v||'main';}catch(e){return 'main';}})(),mode:'run',diff:'green',kit:'standard',seed:'',ex:null,im:null,msg:''};
 try{LC.back=sessionStorage.getItem('pf-lc-back')==='1';sessionStorage.removeItem('pf-lc-back');}catch(e){}
 const LAUNCH_BUILD='V0.2 BUILD 1';
 const MODES={
-  campaign:{n:'CAMPAIGN',d:'THE WRECKERS STORY. A HAND-WRITTEN MYSTERY ACROSS ONE SECTOR, IN THREE ACTS, WITH ELEVEN ENDINGS.',ok:true},
-  run:{n:'RUN: THE HUNT',d:'FIVE SECTORS, ONE SHIP, ONE PURSUER. FOLD BETWEEN PASSAGES, FIGHT TURN BY TURN, REFIT AT THE GATES, AND BEAT KAEL. PERMADEATH.',ok:true},
-  endless:{n:'ENDLESS',d:'A PATROL THAT NEVER ENDS. AUTOMATION, PRODUCTION, AND PRESTIGE. COMING IN A LATER UPDATE.',ok:false}
+  run:{n:'RUN: THE HUNT',d:'Five sectors, one ship, one man to catch. A different voyage every time, about an hour long. If the ship is lost, the Run is over.',ok:true},
+  campaign:{n:'CAMPAIGN',d:'The Wreckers story. A hand-written mystery across one sector, in three acts, with eleven endings.',ok:true},
+  endless:{n:'ENDLESS',d:'A patrol that never ends. Coming in a later update.',ok:false}
 };
 const bakKey=m=>'lcars-backup-'+m;
 function backupSlot(m){try{const raw=localStorage.getItem(SLOT[m]);if(raw)localStorage.setItem(bakKey(m),raw);}catch(e){}}
@@ -14235,7 +14631,7 @@ function slotLines(m){
   if(!d)return null;
   if(m==='run'&&d.run2){
     const r=d.run2;
-    if(r.over)return ['RUN ENDED: '+(r.over==='won'?'VICTORY':'LOST')+'. SCORE '+r.score+'.','SECTOR '+r.sector+' OF 5. RUN TIME '+r2Time(r.secs)+'.','SEED '+r.seed+'. '+ago(d.ts)];
+    if(r.over)return ['RUN ENDED: '+(r.over==='won'?'VICTORY':r.flags&&r.flags.abandoned?'ABANDONED':'LOST')+'. SCORE '+r.score+'.','SECTOR '+r.sector+' OF 5. RUN TIME '+r2Time(r.secs)+'.','SEED '+r.seed+'. '+ago(d.ts)];
     return ['SECTOR '+r.sector+' OF 5, PASSAGE '+r2PassN(r)+'.','HULL '+Math.round(r.ship.hull/r.ship.hullMax*100)+'%. THREAT '+Math.round(r.threat)+'%. RUN TIME '+r2Time(r.secs)+'.','SEED '+r.seed+'. '+ago(d.ts)];
   }
   if(m==='run'&&d.run){
@@ -14293,7 +14689,7 @@ function renderLaunch(){
   top.innerHTML='<div><div class="lc-title">PATHFINDER WATCHSTATION</div><div class="lc-sub">CNS PATHFINDER CN-4417</div></div><div class="lc-ver">'+LAUNCH_BUILD+'</div>';
   L.appendChild(top);
   const body=el('div','lc-body'),side=el('div','lc-side'),main=el('div','lc-main');
-  const nav=[['main','CONTINUE'],['new','NEW GAME'],['crew','THE CREW'],['slots','SAVE SLOTS'],['record','SERVICE RECORD'],['guide','HOW TO PLAY']];
+  const nav=[['main',lastSlot()?'CONTINUE':'WELCOME'],['new','NEW GAME'],['crew','THE CREW'],['slots','SAVE SLOTS'],['record','SERVICE RECORD'],['guide','HOW TO PLAY']];
   nav.forEach(n=>{const b=el('button','lc-nav'+(LC.view===n[0]?' on':''));b.textContent=n[1];b.addEventListener('click',()=>lcSet(n[0]));side.appendChild(b);});
   const au=el('div','lc-aud');
   au.appendChild(plainBtn(S.mute?'SOUND: OFF':'SOUND: ON','var(--blue)',()=>{S.mute=!S.mute;if(S.mute)klaxon(false);applyAudio();saveSettings();renderLaunch();},'sm'));
@@ -14310,9 +14706,9 @@ function lcMain(main){
   const m=lastSlot(),h=el('h2');
   if(!m){
     h.textContent='WELCOME ABOARD';main.appendChild(h);
-    main.appendChild(el('p','lc-p','TWO WAYS TO FLY. THE HUNT IS A NEW VOYAGE EVERY TIME, ABOUT AN HOUR LONG. THE CAMPAIGN IS ONE LONG STORY.'));
+    main.appendChild(el('p','lc-p','Two ways to fly. The Hunt is a new voyage every time, about an hour long. The Campaign is one long story.'));
     const r=el('div','rowbtn lc-first');r.appendChild(plainBtn('START A RUN: THE HUNT','var(--orange)',()=>lcLaunch('run',{fresh:true}),'lc-go big'));r.appendChild(plainBtn('START THE CAMPAIGN','var(--peri)',()=>lcLaunch('campaign',{fresh:true}),'big'));main.appendChild(r);
-    main.appendChild(el('p','lc-p','PRESS ENTER FOR A RUN. NEW GAME ALSO TAKES A SEED.'));return;
+    main.appendChild(el('p','lc-p','New here? The Hunt explains itself as you go.'));lcArt(main,1);return;
   }
   const d=readSlot(m),over=!!(m==='run'&&d&&d.run2&&d.run2.over),old=!!(m==='run'&&d&&!d.run2);
   h.textContent=(over?'LAST TIME OUT: ':'CONTINUE: ')+MODES[m].n;main.appendChild(h);
@@ -14323,7 +14719,13 @@ function lcMain(main){
     if(m==='run')row.appendChild(holdBtnEl('HOLD FOR A NEW RUN','var(--salmon)',900,()=>lcLaunch('run',{fresh:true}),'big'));}
   const o=m==='run'?'campaign':'run',od=readSlot(o),live=!!(od&&(o!=='run'||(od.run2&&!od.run2.over)));   /* the other mode, one press away */
   if(o!=='run'||live||!od||od.run2)row.appendChild(plainBtn((live?'CONTINUE ':'START ')+(o==='run'?'THE HUNT':'THE CAMPAIGN'),'var(--peri)',()=>lcLaunch(o,{fresh:!live}),'big'));
-  main.appendChild(el('p','lc-p',(over||old)?'PRESS ENTER FOR A NEW RUN. THE OLD ONE IS KEPT AS A BACKUP IN SAVE SLOTS.':'PRESS ENTER TO CARRY ON WHERE YOU LEFT OFF.'));
+  if(over||old)main.appendChild(el('p','lc-p','A new Run replaces this one. The old one is kept in Save Slots.'));
+  lcArt(main,m==='run'&&d.run2?d.run2.sector:1);
+}
+/* the sector you are in (or the first one) fills the rest of the page (ui-sector.js) */
+function lcArt(main,n){
+  main.classList.add('has-art');const c=el('canvas','lc-art');c.setAttribute('aria-hidden','true');main.appendChild(c);
+  requestAnimationFrame(()=>{if(!c.isConnected||c.clientHeight<60){c.remove();return;}const sc=secScene(clamp(n,1,5),'LAUNCH',c.clientHeight/Math.max(1,c.clientWidth));const f=now=>{if(!c.isConnected||$('#launch').hidden)return;requestAnimationFrame(f);secPaint(c,sc,now,.3,.42);};requestAnimationFrame(f);});
 }
 function lcNew(main){
   main.appendChild(Object.assign(el('h2'),{textContent:'NEW GAME'}));
@@ -14337,7 +14739,7 @@ function lcNew(main){
     const o=el('div','lc-opts');
     o.appendChild(Object.assign(el('h4'),{textContent:'SEED'}));
     const si=el('input','lc-seed');si.placeholder='RANDOM';si.maxLength=12;si.value=LC.seed;si.addEventListener('input',()=>{LC.seed=si.value.toUpperCase().replace(/[^A-Z0-9]/g,'');});
-    o.appendChild(si);o.appendChild(el('p','lc-p','TYPE A SEED TO REPLAY OR SHARE A SECTOR. LEAVE IT BLANK FOR A NEW ONE.'));
+    o.appendChild(si);o.appendChild(el('p','lc-p','Type a seed to replay or share a voyage. Leave it blank for a new one.'));
     main.appendChild(o);
   }
   const has=!!readSlot(LC.mode),go=()=>lcLaunch(LC.mode,{fresh:true,run:{diff:LC.diff,kit:LC.kit,seed:LC.seed}});

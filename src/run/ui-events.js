@@ -4,7 +4,7 @@
    caller's silhouette (ui-comms.js) or the place itself. Text types out once; a click or any choice finishes it.
    Keys: 1 to 4 choose, Enter or Space goes on. */
 const REV=window.RunEvents,EVW={key:'',t0:0,ch:0,done:true,raf:0,buf:null};
-const EV_COL={anomaly:'lav',distress:'salmon',colony:'blue',signal:'peri',person:'yellow',kael:'salmon'};
+const EV_COL=Object.assign({kael:'salmon'},SP_KCOL);   /* the colours of the map icons */
 const evName=d=>{const o=r2Officer(d);return o&&o.alive?o.nm:null;};
 const evFill=t=>REV.fill(t,evName);
 /* a card's type in words: encounters are one card type in the engine, with a kind */
@@ -42,11 +42,10 @@ function evHail(E){
 function evDrawPlace(c,E,now){
   fit(c);const W=c.width,H=c.height,LH=108,LW=Math.max(64,Math.round(LH*W/Math.max(1,H)));
   if(!EVW.buf)EVW.buf=document.createElement('canvas');if(EVW.buf.width!==LW||EVW.buf.height!==LH){EVW.buf.width=LW;EVW.buf.height=LH;}
-  const x=EVW.buf.getContext('2d'),mood=SCA_SEC[R2.R.sector]||SCA_SEC[1],rn=saRand(hashStr(E.id));x.imageSmoothingEnabled=false;
-  x.fillStyle='rgb('+mood.bg.join(',')+')';x.fillRect(0,0,LW,LH);
-  for(let i=0;i<70;i++){const a=.25+rn()*.6;x.fillStyle='rgba(220,228,255,'+a.toFixed(2)+')';x.fillRect(Math.floor(rn()*LW),Math.floor(rn()*LH),1,1);}
+  const x=EVW.buf.getContext('2d');x.imageSmoothingEnabled=false;
+  evSky(x,LW,LH,R2.R.sector,E.id);
   let cv=null;try{mdPump(6);const w=evArt(E.id);cv=w&&mdCanvas(Object.assign({},entryDef(w.art,E.id),{res:[128,96]}),REDUCED?0:now);}catch(_){}
-  if(cv){const h=LH*.86,w=h*cv.width/cv.height,bob=REDUCED?0:Math.round(Math.sin(now/1300)*1.5);x.drawImage(cv,Math.round(LW/2-w/2),Math.round((LH-h)/2)+bob,Math.round(w),Math.round(h));}
+  if(cv){const h=Math.min(LH*.86,LW*.92*cv.height/cv.width),w=h*cv.width/cv.height,bob=REDUCED?0:Math.round(Math.sin(now/1300)*1.5);x.drawImage(cv,Math.round(LW/2-w/2),Math.round((LH-h)/2)+bob,Math.round(w),Math.round(h));}
   const X=c.getContext('2d');X.imageSmoothingEnabled=false;X.drawImage(EVW.buf,0,0,W,H);
   const d=c.dpr||1;X.fillStyle='rgba(0,0,0,.14)';for(let yy=0;yy<H;yy+=3*d)X.fillRect(0,yy,W,1*d);
 }
@@ -96,6 +95,7 @@ function evWindow(pn,tr,ch,h3){
     });
     if(E.choices.every(c=>RM.eventLock(R,c)))ch.appendChild(r2Choice('MOVE ON',[],()=>r2Do(RM.leave(R)),false,'orange'));   /* never a dead end */
   }
+  tr.style.flex='1 1 auto';ch.style.flex='0 0 auto';
   say.addEventListener('click',()=>evFinish());
   if(!EVW.raf)EVW.raf=requestAnimationFrame(evFrame);
 }

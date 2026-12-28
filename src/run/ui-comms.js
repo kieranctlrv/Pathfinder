@@ -124,21 +124,30 @@ function hsDraw(c,h,now,talk){
     /* no figure: a waveform that moves while the signal plays */
     for(let xx=0;xx<LW;xx++){const yv=Math.round(cy+Math.sin(xx*.35+now/120)*(talk?LH*.18:LH*.04)*Math.sin(xx*.07+now/900));x.fillStyle='rgba('+col+',.9)';x.fillRect(xx,yv,1,1);x.fillStyle='rgba(244,244,244,.5)';x.fillRect(xx,yv-1,1,1);}
   }else{
-    const M=new Uint8Array(LW*LH),set=(xx,yy)=>{if(xx>=0&&yy>=0&&xx<LW&&yy<LH)M[yy*LW+xx]=1;};
+    let tag=1;const M=new Uint8Array(LW*LH),set=(xx,yy)=>{if(xx>=0&&yy>=0&&xx<LW&&yy<LH)M[yy*LW+xx]=tag;};   /* 1 body, 2 face, 3 hat, hair or hood */
     const ell=(ex,ey,rx,ry)=>{for(let yy=Math.floor(ey-ry);yy<=ey+ry;yy++)for(let xx=Math.floor(ex-rx);xx<=ex+rx;xx++){if(((xx-ex)/rx)**2+((yy-ey)/ry)**2<=1)set(xx,yy);}};
     const rect=(x0,y0,w,hh)=>{for(let yy=y0;yy<y0+hh;yy++)for(let xx=x0;xx<x0+w;xx++)set(Math.round(xx),Math.round(yy));};
     const bob=talk?Math.round(Math.sin(now/90)):0,hx=Math.round(cx),hy=Math.round(LH*.42)+bob,sp=h.species;
-    ell(cx,LH+LH*.12,LW*.36,LH*.38);rect(hx-5,hy+8,10,10);   /* shoulders, neck */
+    ell(cx,LH+LH*.08,LW*.37,LH*.42);rect(hx-6,hy+8,12,12);   /* shoulders, neck */
+    const hood=h.kind==='wrecker'||h.kind==='trader'||(h.kind==='outpost'&&sp==='human'&&rn()>.5);tag=2;
     if(sp==='machine'){rect(hx-11,hy-11,22,20);rect(hx-1,hy-19,2,8);if(rn()>.5)rect(hx+6,hy-16,1,5);}
     else if(sp==='ashkar'){ell(hx,hy-2,10,15);for(let i=-2;i<=2;i++)rect(hx+i*3,hy-18-(2-Math.abs(i)),1,4);}
     else if(sp==='thessine'){ell(hx,hy,14,11);for(const s of[-1,1])for(let i=0;i<7;i++)rect(hx+s*(13+i),hy-3+i,1,Math.max(1,6-i));}
-    else ell(hx,hy,10,13);
-    if(h.kind==='cordon'||h.kind==='rear'||h.kind==='kael'){rect(hx-12,hy-14,24,4);rect(hx-14,hy-11,28,2);rect(hx-9,hy+10,3,8);rect(hx+6,hy+10,3,8);rect(hx-26,hy+20,8,2);rect(hx+18,hy+20,8,2);if(h.kind==='kael'){rect(hx-20,hy+12,6,10);rect(hx+14,hy+12,6,10);}}
-    if(h.kind==='wrecker'||h.kind==='trader'||(h.kind==='outpost'&&rn()>.5))ell(hx,hy-1,13,16);   /* hood */
-    for(let yy=0;yy<LH;yy++)for(let xx=0;xx<LW;xx++){if(!M[yy*LW+xx])continue;const edge=!M[yy*LW+xx-1]||!M[yy*LW+xx+1]||!M[(yy-1)*LW+xx]||!(yy+1<LH&&M[(yy+1)*LW+xx]);x.fillStyle=edge?'rgba('+col+',.85)':'#0b0d18';x.fillRect(xx,yy,1,1);}
+    else{ell(hx,hy,10,13);rect(hx-12,hy-2,2,5);rect(hx+11,hy-2,2,5);
+      if(!hood&&!/^(cordon|rear|kael)$/.test(h.kind)||h.kind==='cordon'&&h.who&&/VAEL/.test(h.who)){tag=3;const st=h.seed%4;for(let yy=-14;yy<=(st===1?12:-4);yy++)for(let xx=-13;xx<=13;xx++){const q=(xx/(11.5+(st===3?1:0)))**2+(yy/14)**2;if(q<=1.08&&(yy<-7+(st===2?Math.abs(xx)*.2:st===0?-xx*.15:0)||(st===1&&Math.abs(xx)>8)))set(hx+xx,hy+yy);}if(st===3)ell(hx,hy-15,5,4);}}
+    tag=3;
+    if(/^(cordon|rear|kael)$/.test(h.kind)&&!/VAEL/.test(h.who||'')){rect(hx-12,hy-14,24,4);rect(hx-14,hy-11,28,2);rect(hx-9,hy+10,3,8);rect(hx+6,hy+10,3,8);rect(hx-26,hy+20,8,2);rect(hx+18,hy+20,8,2);if(h.kind==='kael'){rect(hx-20,hy+12,6,10);rect(hx+14,hy+12,6,10);}}
+    if(hood){ell(hx,hy-1,14,17);tag=2;ell(hx,hy+1,9,11);}   /* hood, and the face inside it */
+    for(let yy=0;yy<LH;yy++)for(let xx=0;xx<LW;xx++){if(!M[yy*LW+xx])continue;const edge=!M[yy*LW+xx-1]||!M[yy*LW+xx+1]||!M[(yy-1)*LW+xx]||!(yy+1<LH&&M[(yy+1)*LW+xx]);const m=M[yy*LW+xx],inner=!edge&&(M[yy*LW+xx-1]!==m||M[(yy-1)*LW+xx]!==m);
+      /* lit from the left in the caller's colour, in dithered steps, so there is a person there and not an outline */
+      const l=(m===1?.2+(cx-xx)/LW*.55-(yy-LH*.72)/LH*.5:m===2?.5+(hx-xx)*.035-(yy-hy)*.012:.12+(hx-xx)*.016-(yy-hy)*.008)*3,f=clamp(Math.floor(l)+(l-Math.floor(l)>(TT_BAYER[yy&3][xx&3]+.5)/16?1:0),0,3);
+      x.fillStyle='#0b0d18';x.fillRect(xx,yy,1,1);x.fillStyle='rgba('+col+','+(edge?.85:inner?.12:[.06,.2,.38,.58][f])+')';x.fillRect(xx,yy,1,1);}
+    /* a face: eyes that blink, a brow, a nose, a mouth that moves with the words */
+    if(sp!=='machine'&&h.kind!=='wrecker'){const bl=(now/1000+h.seed)%4.3<.14,dk='#07080f',ew=sp==='thessine'?7:5,ey=hy-(sp==='ashkar'?3:1);
+      x.fillStyle=dk;[-1,1].forEach(s2=>{const ex=hx+s2*ew-(s2>0?0:2);x.fillRect(ex,ey,3,bl?1:2);if(!bl){x.fillStyle='#f4f4f4';x.fillRect(ex+1,ey,1,1);x.fillStyle=dk;}x.fillRect(ex-(s2<0?1:0),ey-3,4,1);});
+      x.fillRect(hx,ey+3,1,2);const mo=talk&&Math.sin(now/70)>-.1?2:1;x.fillRect(hx-2,hy+6,5,mo);}
     /* details that catch the light */
     if(sp==='machine'){x.fillStyle='rgba('+col+',.95)';x.fillRect(hx-7,hy-3,14,2);}
-    if(h.kind==='trader'){x.fillStyle='#f4f4f4';x.fillRect(hx-5,hy-2,2,1);x.fillRect(hx+3,hy-2,2,1);}
     if(h.kind==='wrecker'){x.fillStyle='rgba('+col+',.7)';for(let i=0;i<14;i++)x.fillRect(hx+3+Math.round(i*.8),hy+5+Math.round(Math.sin(i*.5)*3+i*.9),1,1);}
     if(h.kind==='kael'){x.fillStyle='#ffcd75';x.fillRect(hx-1,hy-13,2,2);x.fillStyle='rgba(239,125,87,.9)';x.fillRect(hx+3,hy-1,2,1);}
   }
@@ -159,7 +168,7 @@ function r2HailCard(e){
   return n;
 }
 /* the prompt in the trade or event window */
-function r2HailPrompt(box){const R=R2.R,h=(R.hails||[]).slice(-1)[0];if(!hailLive(h)||h.tx||!box)return;const ph=box.querySelector('.ph');if(!ph||ph.querySelector('.hail-ask'))return;
+function r2HailPrompt(box){const R=R2.R,h=(R.hails||[]).slice(-1)[0];if(!hailLive(h)||h.tx||!box||(R.offers&&R.offers.auto)||(R.fight&&R.fight.over))return;const ph=box.querySelector('.ph');if(!ph||ph.querySelector('.hail-ask'))return;
   const b=el('button','mini hail-ask');b.type='button';b.textContent='INCOMING HAIL · ANSWER';b.addEventListener('click',()=>r2HailAnswer(h.id));ph.insertBefore(b,ph.firstChild);}
 
 /* ---- quiet chatter on Comms: flavour that matches the Run ---- */

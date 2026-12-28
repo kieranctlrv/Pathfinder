@@ -24,27 +24,31 @@ function r2PartDept(p){if(!p)return null;if(p.slot==='weapon')return 'security';
 function r2OfferChoices(host){
   const R=R2.R,O=R.offers;if(!O)return;
   const mk=(o,free)=>{
-    const tags=[];
-    const gone=(free&&O.taken)||o.sold,mine=!!(R2.took&&R2.took.k===R.sector+'|'+R.passage&&R2.took.id===o.id);
-    if(o.grade&&!O.auto)tags.push([r2U(o.grade),'info']);
-    if(o.risk){const lowL=o.risk.type==='lumite'&&R.ship.lumite<o.risk.amount;tags.push(['COST: '+r2RiskText(o.risk),'bad']);if(lowL)tags.push(['NOT ENOUGH LUMITE','bad']);}
-    else if(free&&!O.auto&&O.node)tags.push(['SAFE','good']);
-    if(!free)tags.push([o.sold?'SOLD':o.price+' SALVAGE','info']);
+    const tags=[],gone=(free&&O.taken)||o.sold,mine=!!(R2.took&&R2.took.k===R.sector+'|'+R.passage&&R2.took.id===o.id),lowL=!!(o.risk&&o.risk.type==='lumite'&&R.ship.lumite<o.risk.amount),dear=!free&&!o.sold&&R.ship.salvage<o.price;
+    if(gone)tags.push([o.sold?'Sold':mine?'Taken':'Left behind','info']);
+    else{
+      if(!free)tags.push([o.price+' salvage',dear?'lock':'risk']);
+      if(o.risk)tags.push([lowL?'Not enough lumite':o.risk.type==='part'||!o.risk.amount?'Breaks a part':r2RiskText(o.risk),lowL?'lock':'cost']);
+      else if(free&&O.node)tags.push(['Safe','gain']);
+      if(o.grade&&!/^(scrap|common)$/i.test(o.grade))tags.push([o.grade,'info']);
+    }
     const fn=()=>{const r=RM.claim(R,o.id);if(r&&r.ok){if(free)R2.took={k:R.sector+'|'+R.passage,id:o.id};r2Say(o.kind==='part'?(r.converted?'HOLD FULL: SOLD FOR '+r.converted+' SALVAGE':'IN THE HOLD: '+r2PName(o)):r2OfferText(o));if(o.kind==='torpedoes'||o.kind==='lumite')r2Snd('gain');}r2Do(r);};
-    const lock=gone||(!free&&R.ship.salvage<o.price)||(o.risk&&o.risk.type==='lumite'&&R.ship.lumite<o.risk.amount);
-    host.appendChild(r2Choice(r2OfferText(o)+(free&&O.taken?(mine?' (TAKEN)':' (PASSED)'):o.sold?' (SOLD)':''),tags,fn,lock,free?(o.risk?'salmon':'orange'):'peri'));
+    ofRow(host,{t:r2OfferText(o),icon:ofIcon(o.kind==='part'?o.part:OF_RES[o.kind],'blue'),tags,sub:o.kind==='part'?ofPartLine(o):'',lock:gone||dear||lowL,fn,col:gone?'lav':o.risk?'salmon':free?'orange':'blue',cls:mine?'of-mine':''});
   };
-  O.free.forEach(o=>mk(o,true));O.paid.forEach(o=>mk(o,false));
+  OFW.n=0;O.free.forEach(o=>mk(o,true));O.paid.forEach(o=>mk(o,false));
 }
 function r2GateButtons(host){
   const R=R2.R,sh=R.ship,rc=RM.repairCost(R);
   const free=!!r2Stat('gateHullFree',0);
-  host.appendChild(r2Choice('REPAIR HULL +50',[[free?'FREE':'COSTS '+rc+' SALVAGE',free?'good':'bad'],['HULL '+Math.round(sh.hull)+' OF '+sh.hullMax,'info']],()=>r2Do(RM.refit(R,'hull')),sh.hull>=sh.hullMax||(!free&&sh.salvage<rc),'orange'));
-  host.appendChild(r2Choice('+2 TORPEDOES',[['COSTS 3 SALVAGE','bad']],()=>r2Do(RM.refit(R,'torpedoes')),sh.salvage<3,'salmon'));
-  host.appendChild(r2Choice('+4 LUMITE',[['COSTS 3 SALVAGE','bad']],()=>r2Do(RM.refit(R,'lumite')),sh.salvage<3,'blue'));
+  const pay=c=>[c?c+' salvage':'Free',c&&sh.salvage<c?'lock':c?'risk':'gain'];
+  OFW.n=0;ofHead(host,'REPAIR AND RESUPPLY');
+  ofRow(host,{t:'Repair hull +50',icon:ofIcon('hull'),tags:sh.hull>=sh.hullMax?[['Hull is full','info']]:[pay(free?0:rc)],lock:sh.hull>=sh.hullMax||(!free&&sh.salvage<rc),fn:()=>r2Do(RM.refit(R,'hull')),col:'orange'});
+  ofRow(host,{t:'+2 torpedoes',icon:ofIcon('trp'),tags:[pay(3)],lock:sh.salvage<3,fn:()=>r2Do(RM.refit(R,'torpedoes')),col:'orange'});
+  ofRow(host,{t:'+4 lumite',icon:ofIcon('lum'),tags:[pay(3)],lock:sh.salvage<3,fn:()=>r2Do(RM.refit(R,'lumite')),col:'orange'});
+  ofHead(host,'RAISE A PART TO ITS NEXT MARK: A FIFTH STRONGER EACH TIME');
   Object.keys(sh.fitted).forEach(sl=>{
-    const f=sh.fitted[sl],pt=r2Part(f.part);if(!pt)return;const c=RM.tierCost(R,sl);if(c==null&&f.tier<3)return;   /* nothing to strengthen */
-    host.appendChild(r2Choice('RAISE '+r2U(pt.name)+' MK '+R2_MK[f.tier-1]+(f.tier<3?' TO MK '+R2_MK[f.tier]:' (MAX)'),f.tier<3?[['COSTS '+c+' SALVAGE','bad']]:[],()=>r2Do(RM.refit(R,'tier',sl)),f.tier>=3||sh.salvage<c,'peri'));
+    const f=sh.fitted[sl],pt=r2Part(f.part);if(!pt)return;const c=RM.tierCost(R,sl);if(c==null&&f.tier<3)return;   const max=f.tier>=3;   /* nothing to strengthen: not listed */
+    ofRow(host,{t:pt.name.replace('Standard ','')+' '+R2_MK[Math.min(2,f.tier)],icon:ofIcon(f.part),tags:max?[['As good as it gets','info']]:[pay(c)],lock:max||sh.salvage<c,fn:()=>r2Do(RM.refit(R,'tier',sl)),col:'blue'});
   });
 }
 function r2CostText(c){const t=[];if(c.hull)t.push('HULL -'+c.hull);if(c.lumite)t.push('LUMITE -'+c.lumite);if(c.salvage)t.push('SALVAGE -'+c.salvage);if(c.data)t.push('DATA -'+c.data);return t.join(', ')||'FREE';}
@@ -75,29 +79,11 @@ function r2Enc(){
     ch.appendChild(r2Choice('RETURN TO THE LAUNCH SCREEN',[],()=>r2Exit(),false,'lav'));
     return;
   }
-  if(R.phase==='offers'){
-    const O=R.offers,t=R.cur&&R.cur.type;pn.style.setProperty('--pc','var(--blue)');
-    h3.textContent=O.auto?(O.source==='guardian'?'GUARDIAN DROP':'SALVAGE DROP'):O.shop?'THE SHOP':O.trader?'THE TRADER':t==='trace'?'THE KAEL TRACE':'THE WRECK';
-    if(O.auto){const d=O.free[0];line(r2U(d.grade)+' DROP: '+r2OfferText(d)+(d.kind==='part'?(d.converted?'. HOLD FULL, SOLD FOR '+d.converted+' SALVAGE.':'. ADDED TO THE HOLD.'):'. ADDED.'));}
-    else if(O.shop||O.trader)line('SPEND SALVAGE: YOU HAVE '+R.ship.salvage+'. THE HOLD HAS '+R.ship.hold.length+' OF '+r2Stat('holdSlots',0)+' SLOTS USED.');
-    else line(O.taken?'YOU TOOK ONE.':'TAKE ONE. ORANGE IS SAFE, RED HAS A COST.');
-    ch.appendChild(r2Choice(O.auto?'CONTINUE':'LEAVE',[],()=>{const r=RM.leave(R);r2Do(r);},false,'orange'));
-    if(O.shop)ch.appendChild(r2Choice('NEW STOCK',[[RM.rerollCost(O)+' DATA','info']],()=>{const r=RM.reroll(R);r2Do(r);},R.data<RM.rerollCost(O),'lav'));
-    if(!O.auto)r2OfferChoices(ch);
-    r2HoldCards(ch);
-    return;
-  }
   if(R.phase==='event'){
     evWindow(pn,tr,ch,h3);   /* ui-events.js */
     return;
   }
-  if(R.phase==='refit'){
-    pn.style.setProperty('--pc','var(--blue)');h3.textContent='REFIT GATE';
-    line('A GATE STATION HOLDS ORBIT. REPAIRS, SUPPLIES AND TIER UPGRADES COST SALVAGE: YOU HAVE '+R.ship.salvage+'.');
-    ch.appendChild(r2Choice(R.sector>=5?'LEAVE':'LEAVE THE GATE: SECTOR '+(R.sector+1),[],()=>r2LeaveGate(),false,'orange'));
-    r2GateButtons(ch);
-    r2HoldCards(ch);
-  }
+  ofWindow(pn,tr,ch,h3);   /* offers and the refit gate: ui-offers.js */
 }
 
 /* ---- screens: Run versions of the original views ---- */
@@ -285,7 +271,7 @@ R2V.cargo=root=>{
 /* the Rearguard: threat, intercept marks and what is coming (shown on Tactical) */
 function r2RearPanel(root){
   const R=R2.R,m=r2NextMark();
-  const p=r2P('KAEL REARGUARD','salmon'),b=r2Body(p);
+  const p=r2P('KAEL\'S REARGUARD','salmon'),b=r2Body(p);
   const bar=el('div','r2-tbar');const i=el('i');i.style.width=clamp(R.threat,0,100)+'%';bar.appendChild(i);
   RM.MARKS.forEach((mk,ix)=>{const t=el('u',R.marks>ix?'hit':'');t.style.left=mk+'%';t.innerHTML='<em>INTERCEPT '+['I','II','III'][ix]+'</em>';bar.appendChild(t);});
   b.appendChild(bar);

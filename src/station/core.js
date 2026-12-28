@@ -25,6 +25,7 @@ function cfont(px,bold){const p=document.body.classList.contains('skin-pixel');r
 function refreshColors(){
   const cs=getComputedStyle(document.body);
   ['orange','peach','lav','peri','blue','salmon','yellow'].forEach(n=>{COL[n]=(cs.getPropertyValue('--'+n)||'').trim()||'#fff';});
+  COL.violet=(cs.getPropertyValue('--violet')||'').trim()||'#a99bff';COL.green='#a7f070';
 }
 
 /* ---------- state ---------- */

@@ -258,3 +258,11 @@ Where older notes above disagree with this part (threat per hour, passages 6 and
 - `src/run/ui-teach.js`: tips (`TIPS`), each shown once ever, How to Play, and the pause menu. Tips are off in tests unless `__TIPS__=1`.
 - `src/run/ui-endrun.js`: the end screen. Closing lines come from `RunEvents.EPILOGUE`, else `ER_TEXT`.
 - `python3 tests/shell.py [quick]` plays launch, tips, pause and three endings. `python3 tests/audio_levels.py [folder]` renders every sound offline and can write wav files.
+
+## Where the pass stands
+
+- **Bot results** (400 seeds each, 95% intervals about 4 points): fresh crew careless 0%, simple 9%, near-perfect 76%; trained crew 0%, 44%, 87%. A won Run is about 46 to 54 estimated minutes. The near-perfect bot reads every move correctly, so a person should land between it and the simple one. `node tests/balance-report.js all` prints this; its header lists the other reports (spread, economy, worth, events, crew, exploit).
+- **Rules changed by the balance pass:** counts and clocks no longer grow with a part's Mk, no single blow takes more than half the hull, a marked screen array drops two pips instead of the whole screen, raising a part costs 9 then 18 salvage, new shop stock is paid in data.
+- A guardian, a gate and Kael can no longer be skipped by doubling back.
+- `python3 tests/soak.py` plays whole Runs through the real buttons (wins, losses, stranding, every enemy, reloads in every phase). It serves the game over http on purpose: Chromium sometimes hands a reloaded `file://` page empty storage, so play from a web address if you want saves you can trust.
+- **Unfinished:** the balance pass stopped before tuning the crew economy, event values and dead choices; the polish pass had more on its list.

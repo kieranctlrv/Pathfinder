@@ -80,7 +80,7 @@ function r2View(c,dt){
     R.cards.forEach((cc,ix)=>{if(!cc.p||!cc.found||(tg&&tg.ix===ix))return;const v=cc.p.map((q,i)=>q-ship[i]),dd=Math.hypot(v[0],v[1],v[2]);if(dd<.05)return;const q=vwProj(B,v.map(t=>t/dd),LW,LH,F);if(!q)return;
       const cx=Math.round(q[0]),cy=Math.round(q[1]);if(cx<2||cy<2||cx>LW-3||cy>LH-3)return;
       if(!cc.id){for(let i=0;i<7;i++){const ox=Math.round((Math.random()-.5)*4),oy=Math.round((Math.random()-.5)*3);x.fillStyle='rgba(154,166,204,'+(.25+Math.random()*.4).toFixed(2)+')';x.fillRect(cx+ox,cy+oy,1,1);}}
-      else saIcon(x,SCA_ICON[cc.type]||SCA_ICON.wreck,cx,cy,'rgb('+saRGB(SP_TCOL[cc.type]||'orange').join(',')+')','#ffffff');});
+      else saIcon(x,spIcon(cc),cx,cy,'rgb('+saRGB(spCol(cc)).join(',')+')','#ffffff');});
   }
   /* the target: picked, under way, or where we are; it grows as the distance closes */
   let tbox=null;
@@ -95,7 +95,7 @@ function r2View(c,dt){
       const lw=LH*.1+Math.sin(now/400)*LH*.006;tbox=[cx,cy,lw,lw*.75];VW.lock=tbox.slice();}
     else if(tg.mode==='pick'&&cc.id){
       /* picked but not yet visited: just its map icon; the camera first sees it on the drop out of the fold */
-      saIcon(x,SCA_ICON[cc.type]||SCA_ICON.wreck,Math.round(cx),Math.round(cy),'rgb('+saRGB(SP_TCOL[cc.type]||'orange').join(',')+')','#ffffff');tbox=[cx,cy,LH*.1,LH*.075];VW.lock=tbox.slice();}
+      saIcon(x,spIcon(cc),Math.round(cx),Math.round(cy),'rgb('+saRGB(spCol(cc)).join(',')+')','#ffffff');tbox=[cx,cy,LH*.1,LH*.075];VW.lock=tbox.slice();}
     else if(cc.p&&!cc.id&&!here){const r=Math.max(2,Math.round(hgt*.12));for(let i=0;i<r*6;i++){const a=Math.random()*Math.PI*2,rr=Math.random()*r;x.fillStyle='rgba(154,166,204,'+(.2+Math.random()*.5).toFixed(2)+')';x.fillRect(Math.round(cx+Math.cos(a)*rr),Math.round(cy+Math.sin(a)*rr*.7),1,1);}tbox=[cx,cy,r+3,r+3];}
     else{const art=vwArt(cc,tg.ix,now);
       if(art&&hgt>=3){const w=hgt*art.width/art.height;
@@ -105,7 +105,7 @@ function r2View(c,dt){
           if(e>.7){x.fillStyle='rgba(235,245,255,'+((e-.7)/.3*.8).toFixed(2)+')';const fr=Math.round(LH*.05*(1-e)/.3+2);x.fillRect(Math.round(cx-fr*3),Math.round(cy),fr*6,1);x.fillRect(Math.round(cx-fr),Math.round(cy-fr/2),fr*2,Math.max(1,fr));}
           const tb=[cx,cy,w*.42+3,hgt*.42+3],L0=VW.lock||tb;tbox=tb.map((v,i)=>i<2?v:v+(L0[i]-v)*Math.min(1,e*1.4));}
         else{x.drawImage(art,Math.round(cx-w/2),Math.round(cy-hgt/2),Math.round(w),Math.round(hgt));tbox=[cx,cy,w*.42+3,hgt*.42+3];}}
-      else{x.fillStyle='rgb('+saRGB(SP_TCOL[cc.type]||'orange').join(',')+')';x.fillRect(Math.round(cx)-1,Math.round(cy)-1,3,3);tbox=[cx,cy,5,5];}}
+      else{x.fillStyle='rgb('+saRGB(spCol(cc)).join(',')+')';x.fillRect(Math.round(cx)-1,Math.round(cy)-1,3,3);tbox=[cx,cy,5,5];}}
   }
   /* the bow dome and the front of the ring, always at the bottom of the frame */
   {const dw=LW*.42,dh=LH*.11,dcx=LW/2,dcy=LH+dh*.35;

@@ -89,6 +89,7 @@ async function step(o) {
       if (on() !== 'home') tab('home'); return 60;
     }
     if (on() !== 'home') { tab('home'); return 80; }
+    if (r.ship.lumite < 0.05 && !o.boost) { const st = btn(/ACCEPT THE STRANDING/); if (st) { tap(st); saw('stranded'); return 200; } }
     const to = $('#toast'); if (vis(to)) { const b = btn(/DISMISS/, to); if (b) tap(b); }
     if (S().homeSel) {
       const g = $('#mc-go'); if (!vis(g)) { key('Escape'); return 80; }
@@ -115,7 +116,7 @@ async function step(o) {
     if (o.orders !== false && f.turn >= 2) { const od = v.orders.find(x => x.ready && !P['o' + r.stats.fights + x.name]); if (od) { P['o' + r.stats.fights + od.name] = 1; saw('order ' + od.name); key({ reroute: 'z', dodge: 'x', weakpoint: 'c', alpha: 'v', triage: 'b' }[od.name]); await nap(20); if (od.name === 'reroute') { const b = btn(/^WEAPONS$/); if (b) tap(b); else bug('overcharge offers no channel'); } if (od.name === 'weakpoint') { const n = $$('#view .rowbtn .btn.sm').filter(vis); if (n[0]) tap(n[0]); } if (od.name === 'alpha') key(' '); return 30; } }
     if (o.flee && !P['fl' + r.stats.fights]) { if (f.over) return 20; key('f'); key(' '); saw('tried to flee'); return 40; }
     if (f.arcLock && P.lock !== r.stats.fights) { P.lock = r.stats.fights; const n0 = f.turn; for (let i = 0; i < 5; i++) { key('g'); if (__R2.sel && __R2.sel.arc === f.arcLock.arc) break; } if (__R2.sel && __R2.sel.arc === f.arcLock.arc) { key(' '); await nap(20); saw('brace on a locked arc'); if (f.turn !== n0) bug('bracing a locked arc used the turn'); if (__R2.busy) bug('bracing a locked arc plays a round'); } return 30; }
-    if (Object.keys(f.ship.offline).length && f.ship.salvage >= RC.repairCost(f) && K.n % 3 === 0) { key('y'); key(' '); saw('repair in a fight'); return 30; }
+    if (Object.values(f.ship.offline).some(x => x.frac < 1) && f.ship.salvage >= RC.repairCost(f) && K.n % 3 === 0) { key('y'); key(' '); saw('repair in a fight'); return 30; }
     if (f.turn === 1 || v.enemy.cloaked && !v.enemy.scanned) { key('s'); key(' '); return 30; }
     if (it && it.heavy && it.arc) { key('g'); key(' '); saw('braced a blow'); return 30; }
     if (f.turn === 3) { key(v.range === 'close' ? 't' : 'r'); key(' '); return 30; }
