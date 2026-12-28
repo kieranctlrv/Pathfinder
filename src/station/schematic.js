@@ -7,9 +7,7 @@ const BUB={side:[524,330,424,150],top:[524,380,424,150],front:[500,262,150,150]}
 const spindleD=cy=>'M176,'+(cy-18)+' L684,'+(cy-18)+' C716,'+(cy-18)+' 744,'+(cy-30)+' 796,'+(cy-30)+' C866,'+(cy-30)+' 908,'+(cy-14)+' 913,'+cy+' C908,'+(cy+14)+' 866,'+(cy+30)+' 796,'+(cy+30)+' C744,'+(cy+30)+' 716,'+(cy+18)+' 684,'+(cy+18)+' L176,'+(cy+18)+' Z';
 const bellD=cy=>'M176,'+(cy-18)+' L150,'+(cy-21)+' L136,'+(cy-15)+' L136,'+(cy+15)+' L150,'+(cy+21)+' L176,'+(cy+18)+' Z';
 const podD=py=>'M150,'+(py-8)+' L172,'+(py-11)+' L520,'+(py-11)+' C537,'+(py-11)+' 545,'+(py-5)+' 545,'+py+' C545,'+(py+5)+' 537,'+(py+11)+' 520,'+(py+11)+' L172,'+(py+11)+' L150,'+(py+8)+' Z';
-const mir=(pts,cy)=>pts.map(p=>[p[0],2*cy-p[1]]);
 const f1=n=>(Math.round(n*10)/10);
-const poly=pts=>pts.map((p,i)=>(i?'L':'M')+f1(p[0])+','+f1(p[1])).join('');
 
 /* each system: id, name, view anchors [x,y] (absolute svg coords), label side */
 const SYSCAT={bridge:'cmd',battle:'cmd',tenfwd:'cmd',nacelle:'eng',bussard:'eng',core:'eng',dilithium:'eng',impulse_s:'eng',impulse_m:'eng',cryo:'eng',engineering:'eng',eps:'eng',phasers:'tac',torp_f:'tac',torp_a:'tac',shields:'tac',sensors:'sci',deflector:'sci',tractor:'sci',shuttle:'sup'};
@@ -275,19 +273,5 @@ function shieldGridSVG(){
   });
   g+='<text class="qt" data-q="fore" x="946" y="372" text-anchor="end"></text><text class="qt" data-q="aft" x="102" y="372"></text><text class="qt" data-q="port" x="524" y="66" text-anchor="middle"></text><text class="qt" data-q="star" x="524" y="654" text-anchor="middle"></text>';
   return g+'<g class="cfx"></g></svg>';
-}
-let gridPrev={};
-function updateShieldGrid(svg){
-  if(!svg)return;
-  const incT={};if(S.fight)S.fight.foes.forEach(f=>{if(f.alive&&f.aim&&!(f.delay>0)){const t=Math.max(0,f.per-f.charge);if(incT[f.aim]==null||t<incT[f.aim])incT[f.aim]=t;}});
-  SHIELD_ARCS.forEach(q=>{
-    const v=clamp(S.quad[q[0]]/100,0,1),arc=svg.querySelector('.arc[data-q="'+q[0]+'"]'),val=arc.querySelector('.val');
-    val.style.strokeDasharray=(v*100)+' 100';arc.classList.toggle('low',v<.35);arc.classList.toggle('threat',incT[q[0]]!=null);arc.classList.toggle('now',incT[q[0]]!=null&&incT[q[0]]<=1.3&&S.set.brace!==false);
-    {const t=svg.querySelector('.qt[data-q="'+q[0]+'"]'),x=t.getAttribute('x');t.innerHTML='<tspan class="qn" x="'+x+'">'+q[3]+'</tspan><tspan class="qv" x="'+x+'" dy="34">'+Math.round(v*100)+'%</tspan>'+(incT[q[0]]!=null?'<tspan class="qc" x="'+x+'" dy="26">STRIKE '+incT[q[0]].toFixed(0)+'S</tspan>':'');arc.classList.toggle('inc',incT[q[0]]!=null);}
-    const prev=gridPrev[q[0]];
-    if(prev!=null&&prev-v>=.04&&!REDUCED){arc.classList.remove('hit');void arc.getBoundingClientRect();arc.classList.add('hit');}
-    gridPrev[q[0]]=v;
-  });
-  svg.classList.toggle('armed',!!S.phasersArmed);svg.classList.toggle('up',!!S.shields);
 }
 

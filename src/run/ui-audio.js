@@ -336,13 +336,14 @@ document.addEventListener('visibilitychange',()=>{if(!R2.live||!AC)return;auTick
 
 /* ---- the sound controls, shared by Settings and the pause menu ---- */
 function auPanel(host){
-  const upd=()=>{mb.textContent=S.mute?'SOUND: OFF':'SOUND: ON';mb.classList.toggle('on',!S.mute);rows.forEach(r=>{const v=Math.round(r.get()*100);r.i.value=v;r.i.style.setProperty('--p',v+'%');r.b.textContent=v+'%';});};
+  const upd=()=>{mb.textContent=S.mute?'SOUND: OFF':'SOUND: ON';mb.classList.toggle('on',!S.mute);am.textContent=S.set.amb!==false?'AMBIENCE: ON':'AMBIENCE: OFF';am.classList.toggle('on',S.set.amb!==false);rows.forEach(r=>{const v=Math.round(r.get()*100);r.i.value=v;r.i.style.setProperty('--p',v+'%');r.b.textContent=v+'%';});};
   const mb=el('button','btn sm');mb.type='button';mb.style.setProperty('--bc','var(--blue)');mb.addEventListener('click',()=>{setMute(!S.mute);auTick();upd();});host.appendChild(mb);
   const rows=[['VOLUME','blue',()=>VOL(),v=>{S.set.vol=v;saveSettings();applyAudio();},'ok'],['MUSIC','peri',()=>AUV.m,v=>{AUV.m=v;auSave();},null],['EFFECTS','orange',()=>AUV.f,v=>{AUV.f=v;auSave();},'hScreen'],['VOICES','yellow',()=>AUV.v,v=>{AUV.v=v;auSave();},'v']].map(d=>{
     const l=el('label','srow');l.style.setProperty('--rc','var(--'+d[1]+')');l.innerHTML='<span></span><input type="range" min="0" max="100" step="5"><b></b>';l.children[0].textContent=d[0];const i=l.children[1];i.setAttribute('aria-label',d[0]+' volume');
     i.addEventListener('input',()=>{d[3](+i.value/100);MU.prev=performance.now()+6000;auTick();upd();});
     i.addEventListener('change',()=>{if(d[4]==='v')'Loud and clear.'.split('').forEach((ch,n)=>setTimeout(()=>hbBlip({kind:'outpost',seed:2},ch,n,15),n*50));else if(d[4])r2Snd(d[4]);});
     host.appendChild(l);return {i,b:l.children[2],get:d[2]};});
+  const am=el('button','btn sm');am.type='button';am.style.setProperty('--bc','var(--blue)');am.addEventListener('click',()=>{S.set.amb=S.set.amb===false;SND.ok();applyAudio();saveSettings();upd();});host.appendChild(am);
   upd();
 }
 

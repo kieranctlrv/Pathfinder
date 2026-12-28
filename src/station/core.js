@@ -1,6 +1,5 @@
 
 (function(){
-'use strict';
 
 /* ---------- utilities ---------- */
 const $=(s,r)=>(r||document).querySelector(s);
@@ -43,10 +42,6 @@ const S={
   t0:Date.now()-((2*24+3)*3600+12*60)*1000,lastAct:Date.now(),lastCycle:Date.now(),limitedAt:0
 };
 const maxWarp=()=>Math.min(clamp(1.5+S.power.prop*0.14-S.mods.warp,0,9.9),S.inv.dilithium<=0?4:9.9);
-const shieldCap=()=>clamp(S.power.shld*3-S.mods.shld+(S.upg.shld?10:0)+perk('shield')*8,0,100);
-const sensorRange=()=>Math.max(2,6+S.power.sens*0.9-S.mods.sens+(S.upg.sens?2:0)+perk('sensor')*3);
-const phaserRate=()=>(1.5+S.power.weap*0.25)*(1+.25*perk('phcap'));
-const avgShield=()=>(S.quad.fore+S.quad.aft+S.quad.port+S.quad.star)/4;
 function stardate(){return 23295+S.gt/86400;}
 
 /* ---------- audio: synthesized ship sounds ---------- */
@@ -236,7 +231,6 @@ function toast(msg,btns,snd,opt){
   opt=opt||{};
   const t=$('#toast');t.innerHTML='';t.dataset.hero=opt.noDismiss?'1':'0';
   const p=el('p');p.textContent=msg;t.appendChild(p);
-  if(opt.advice){const a=el('p','advice');a.textContent=CREW[opt.advice.k].s+' ('+CREW[opt.advice.k].d+'): '+opt.advice.t;t.appendChild(a);}
   const row=el('div','rowbtn');
   const all=(btns||[]).concat(opt.noDismiss?[]:[{t:'DISMISS',fn:null,c:'--lav'}]);
   const choose=b=>{t.hidden=true;clearTimeout(toastTimer);lastToast=null;if(b.fn)b.fn();else SND.back();};
@@ -255,5 +249,4 @@ function toast(msg,btns,snd,opt){
   toastTimer=setTimeout(()=>{t.hidden=true;lastToast=null;if(opt.onTimeout)opt.onTimeout();},ms);
 }
 const toastActive=()=>!$('#toast').hidden;
-function flash(){if(noFlash())return;const f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');}
 

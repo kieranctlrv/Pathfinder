@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Browser smoke test: opens the built game, starts the Campaign and a Run,
+"""Browser smoke test: opens the built game, starts a Run,
 visits every station tab, starts a Run fight, and fails on any script error.
 
     python3 build.py && python3 tests/smoke.py [path/to/index.html]
@@ -53,10 +53,6 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
         for name, vp in VIEWPORTS.items():
-            page = open_game(browser, vp, "campaign", errors)
-            visit_tabs(page, "campaign_" + name)
-            page.close()
-
             page = open_game(browser, vp, "run", errors)
             phase = page.evaluate("()=>window.__R2&&__R2.R&&__R2.R.phase")
             if phase != "choose":
@@ -77,7 +73,7 @@ def main():
         for e in errors:
             print("  " + e)
         sys.exit(1)
-    print("smoke test passed: campaign and run, desktop and phone, no script errors")
+    print("smoke test passed: a Run, desktop and phone, no script errors")
 
 
 if __name__ == "__main__":

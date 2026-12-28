@@ -146,6 +146,23 @@ function thHowto(host){
   w.appendChild(l);w.appendChild(r);host.appendChild(w);
 }
 
+/* ---- the Settings station in a Run ---- */
+function r2SettingsView(root){
+  const R=R2.R,lp=r2P('SOUND AND COMFORT','blue'),l=r2Body(lp),rp=r2P('THIS RUN','peach'),r=r2Body(rp),head=(b,t)=>b.appendChild(Object.assign(el('h4'),{textContent:t}));
+  [lp,rp].forEach(p=>root.appendChild(p));root.style.gridTemplateColumns='minmax(0,1fr) minmax(0,1fr)';l.classList.add('st-b');r.classList.add('st-b');
+  head(l,'SOUND');const a=el('div','au-p');l.appendChild(a);auPanel(a);l.appendChild(r2Note('Ambience is the hum of the bridge. It rises as the ship folds.'));
+  head(l,'READING AND COMFORT');const w=r2Row(),t=r2Btn('','blue',()=>{cycleTextSize();u();},false,'sm'),f=r2Btn('','blue',()=>{S.set.noflash=!noFlash();saveSettings();applyA11y();u();},false,'sm'),u=()=>{t.textContent='TEXT SIZE: '+tsName();f.textContent='REDUCE FLASHING: '+(noFlash()?'ON':'OFF');f.classList.toggle('on',noFlash());};
+  u();w.appendChild(t);w.appendChild(f);l.appendChild(w);l.appendChild(r2Note('Reduce flashing also stops the screen shaking.'));
+  head(l,'TIPS');thButtons(l);
+  const go1=(x,c,fn)=>{const b=r2Btn(x,c,fn,!!R.over);r.appendChild(b);return b;},page=p=>()=>{R2.pause=true;PM.page=p;r2Save();r2Render();};
+  const q=lcShip(R.shipId);
+  r.appendChild(r2KV((q&&lcShips().length>1?[['SHIP',r2U(q.name)]]:[]).concat([['SECTOR',R.sector+' OF 5: '+r2U(r2Sec().name)],['RUN TIME',r2Time(R.secs)],['FOLDS',R.stats.folds],['FIGHTS WON',R.stats.won+' OF '+R.stats.fights],['PARTS FOUND',R.stats.partsFound||0],['SEED',R.seed]])));
+  r.appendChild(r2Note('The Run saves after everything you do. The clock stops while you are paused or on another tab.'));
+  const bt=el('div','st-go');r.appendChild(bt);[['PAUSE','orange','main'],['HOW TO PLAY','blue','howto']].forEach(x=>bt.appendChild(r2Btn(x[0],x[1],page(x[2]),!!R.over)));
+  bt.appendChild(r2Btn('SAVE AND EXIT','peri',()=>r2Exit('main')));bt.appendChild(r2Btn('ABANDON THE RUN','salmon',page('abandon'),!!R.over));
+  onView(null);
+}
+
 /* ---- the pause menu ---- */
 const PM={page:'main'};
 /* arrow keys move between the buttons of a menu; the browser does the rest */

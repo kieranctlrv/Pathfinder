@@ -188,7 +188,7 @@ function r2Start(o){
   if(!R){
     if(d)backupSlot('run');
     const seed=(o.run&&o.run.seed)||Math.random().toString(36).slice(2,8).toUpperCase();
-    R=RM.newRun(Object.assign({seed:seed,crew:crewForRun()},evCarry()));R2.last='SECTOR ENTRY';
+    const ship=o.run&&o.run.ship||lcLastShip();R=RM.newRun(Object.assign({seed:seed,crew:crewForRun(),ship:ship},evCarry()));if(ship&&!R.shipId)R.shipId=ship;R2.last='SECTOR ENTRY';
     if(!PROFILE.runs&&!window.__NOLAUNCH__){const c=R.cards.map((c,i)=>({c,i})).filter(o=>o.c.p&&!o.c.found).sort((a,b)=>a.c.d-b.c.d)[0];if(c){R.nose=spUnit(c.c.p);R.hintIx=c.i;}}   /* the very first Run: the bow already points at something, so the first scan finds it */
   }
   R2.R=R;R2.busy=false;R2.sel=null;R2.pop=null;R2.pause=false;R2.live=true;R2.course=null;R2.encHide=false;R2.encKey='';
@@ -219,7 +219,7 @@ function r2Start(o){
   if(!(R.shipMin>0)&&R.phase==='choose')secShow();   /* a new Run opens on its orders (ui-sector.js) */
 }
 function r2NewRun(seed){
-  const R=RM.newRun({seed:seed||Math.random().toString(36).slice(2,8).toUpperCase(),crew:crewForRun(),...evCarry()});
+  const R=RM.newRun({seed:seed||Math.random().toString(36).slice(2,8).toUpperCase(),crew:crewForRun(),ship:lcLastShip(),...evCarry()});if(!R.shipId)R.shipId=lcLastShip();   /* the same ship as last time (launch.js) */
   R2.R=R;R2.busy=false;R2.sel=null;R2.pop=null;R2.pause=false;R2.course=null;R2.encHide=false;R2.encKey='';R2.last='SECTOR ENTRY';
   S.homeSel=null;S.logs=[];S.clog=[];r2Alert('green');r2Save();go('home');r2Render();secShow();
   r2Say('RUN STARTED. SEED '+R.seed+'.');
@@ -240,9 +240,9 @@ function r2Skin(){
 }
 function r2WrapViews(){
   if(R2.wrapped)return;R2.wrapped=true;
-  ['science','engineering','tactical','comms','missions','cargo'].forEach(n=>{const o=VIEWS[n];VIEWS[n]=root=>R2.live?R2V[n](root):o(root);});
-  const so=VIEWS.settings;VIEWS.settings=root=>{so(root);if(R2.live)r2SettingsTweak(root);};
-  r2WrapLibrary();
+  ['science','engineering','tactical','comms','missions','cargo'].forEach(n=>{VIEWS[n]=root=>R2V[n](root);});
+  VIEWS.settings=r2SettingsView;   /* ui-teach.js */
+  VIEWS.library=r2CodexView;       /* ui-codex.js */
 }
 
 /* ---- builders in the shell's own components ---- */
@@ -360,23 +360,6 @@ function r2ShipFeed(){
   R2.fdLast=v.length?v[v.length-1].id:0;
   st.scrollTop=0; /* with column-reverse, 0 is the newest entry */
 }
-function r2SettingsTweak(root){
-  const first=root.querySelector('section.panel');if(first&&/LIVE EVENTS/.test(first.textContent))first.remove();
-  const g=$('#st-guide',root);if(g)g.remove();
-  const rs=$('#st-reset',root);if(rs)rs.replaceWith(r2Btn('ABANDON THIS RUN','salmon',()=>{R2.pause=true;PM.page='abandon';r2Save();r2Render();},!!R2.R.over));   /* asks first, then the Run is scored and goes in the service record */
-  $$('p',root).forEach(p=>{if(/^each mode keeps its own save/i.test(p.textContent.trim()))p.remove();});   /* about erasing saves, which a Run no longer does from here */
-  $$('h4',root).forEach(h=>{if(h.textContent==='COMBAT'){const a=h.nextElementSibling,b=a&&a.nextElementSibling;if(b)b.remove();if(a)a.remove();h.remove();}});
-  {const v=$('#st-vol',root),l=v&&v.closest('.srow'),sn=$('#st-snd',root);if(l&&sn){const h=el('div','au-p');sn.parentElement.remove();l.replaceWith(h);auPanel(h);}}   /* a Run has its own volumes */
-  const R=R2.R,p=r2P('THIS RUN','peach'),b=r2Body(p);
-  const row=r2Row();
-  row.appendChild(r2Btn('PAUSE THE RUN','orange',()=>{R2.pause=true;r2Save();r2Render();},!!R.over));
-  row.appendChild(r2Btn('HOW TO PLAY','blue',()=>{R2.pause=true;PM.page='howto';r2Save();r2Render();},!!R.over));
-  b.appendChild(row);b.appendChild(Object.assign(el('h4'),{textContent:'TIPS'}));thButtons(b);
-  b.appendChild(r2KV([['SEED',R.seed],['RUN TIME',r2Time(R.secs)],['SECTOR',R.sector+' OF 5'],['FOLDS',R.stats.folds],['FIGHTS WON',R.stats.won+' OF '+R.stats.fights],['INTERCEPTS',R.stats.hunts],['PARTS FOUND',R.stats.partsFound]]));
-  b.appendChild(r2Note('THE RUN SAVES AFTER EVERY ACTION. THE RUN CLOCK STOPS WHEN YOU PAUSE OR LEAVE THE TAB. ESC PAUSES.'));
-  root.appendChild(p);
-}
-
 /* ---- HOME panels (hooks called from the original render functions) ---- */
 function r2PhaseText(){
   const R=R2.R;

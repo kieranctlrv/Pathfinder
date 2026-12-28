@@ -26,17 +26,6 @@ function updateBadge(){
   const b=$('.tab[data-go="comms"] [data-nm]');if(b)b.textContent=S.unread?'COMMS ('+S.unread+')':'COMMS';
   const m=$('.mi[data-go="comms"] span');if(m)m.textContent=S.unread?'COMMS ('+S.unread+')':'COMMS';
 }
-function buildMenu(){
-  const ul=$('#menu');
-  const items=[['helm','HELM','--orange'],['science','SCIENCE','--blue'],['engineering','ENGINEERING','--peri'],['tactical','TACTICAL','--salmon'],['comms','COMMS','--orange'],['missions','MISSIONS','--blue']];
-  items.forEach(it=>{
-    const li=el('li'),b=el('button','mi');
-    b.dataset.go=it[0];b.style.setProperty('--mc','var('+it[2]+')');
-    b.innerHTML='<i>\u25CF</i><span>'+it[1]+'</span>';
-    b.addEventListener('click',()=>go(it[0]));
-    li.appendChild(b);ul.appendChild(li);
-  });
-}
 function buildStrips(){
   const s1=[['--lav',7],['sq','--orange'],['--lav',2.4],['--lav',6],['--peri',1.2],['--lav',9],['--lav',1.5],['--lav',4]];
   const s2=[['--salmon',7],['sq','--orange'],['--peach',2.4],['--lav',6],['--salmon',1.2],['--lav',9],['--salmon',1.5],['--salmon',4]];
@@ -90,23 +79,7 @@ function drawSpark(){
   x.strokeStyle=COL.lav;x.globalAlpha=.4;x.lineWidth=d;x.beginPath();x.moveTo(0,H-1);x.lineTo(W,H-1);x.stroke();x.globalAlpha=1;
 }
 function homeTick(){
-  if(R2.live){r2HomeTick();return;}
-  const C=S.core,we=S.warpEff;
-  const tgt=820+we*48+S.power.prop*2;
-  C.out=clamp(C.out+(tgt-C.out)*.12+vrnd(-7,7),600,1700);
-  C.temp=clamp(C.temp+((68+we*2.2)-C.temp)*.1+vrnd(-.6,.6),50,99);
-  C.eps=clamp(C.eps+((S.fluct?68:96)-C.eps)*.25+vrnd(-.5,.5),40,100);
-  C.deu=clamp(C.deu+vrnd(-.25,.2)-(S.engaged?.02:0),70,98);
-  C.am=clamp(C.am+vrnd(-.2,.2)-(S.engaged?.02:0),72,98);
-  SPARK.push(clamp((C.out-600)/1100+vrnd(-.02,.02),.02,.98));SPARK.shift();
-  if(curView!=='home')return;
-  const up=Math.floor((Date.now()-S.t0)/1000);
-  $('#r-up').textContent=pad(Math.floor(up/86400))+'D '+pad(Math.floor(up/3600)%24)+':'+pad(Math.floor(up/60)%60)+':'+pad(up%60);
-  $('#r-out').textContent=Math.round(C.out).toLocaleString('en-US')+' TW';
-  $('#r-eps').textContent=Math.round(C.eps)+'%';$('#r-deu').textContent=Math.round(clamp(S.inv.dilithium/30*100,0,100))+'%';$('#r-am').textContent=fmt(C.am)+'%';
-  const vals=[S.power.prop,S.power.shld,S.power.sens,S.power.weap,C.temp,C.eps];
-  vals.forEach((v,i)=>{$('#gp'+i).textContent=Math.round(v)+'%';$('#gf'+i).style.height=clamp(v,0,100)+'%';});
-  drawSpark();
+  r2HomeTick();
 }
 /* gantt */
 const G=[];

@@ -1,12 +1,4 @@
-/* ---------- the art catalogue: every picture, and the game asset it stands for ---------- */
-const apBAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
-const apRnd=seed=>{let s=seed;return()=>{s=(s*16807)%2147483647;return s/2147483647;};};
-const apR=(c,x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));};
-const apP=(c,x,y,col)=>apR(c,x,y,1,1,col);
-const apBg=c=>{if(c._nobg)return;c.fillStyle='#060B16';c.fillRect(0,0,80,50);};
-function apStars(c,seed,n){if(c._nobg)return;const r=apRnd(seed);for(let i=0;i<n;i++){const x=Math.floor(r()*80),y=Math.floor(r()*50),b=r();apP(c,x,y,b>.85?'#E8EEF7':b>.5?'#8FA3C4':'#4A5878');}}
-function apDisc(c,cx,cy,rx,ry,pal){const L=[-.55,-.45,.7],ll=Math.hypot(L[0],L[1],L[2]);
-  for(let y=-ry;y<=ry;y++)for(let x=-rx;x<=rx;x++){const nx=x/rx,ny=y/ry,r2=nx*nx+ny*ny;if(r2>1)continue;const nz=Math.sqrt(1-r2),lam=(nx*L[0]+ny*L[1]+nz*L[2])/ll,th=apBAY[(((cy+y)&3)<<2)|((cx+x)&3)]/16-.5,i=Math.max(0,Math.min(pal.length-1,Math.floor(Math.max(0,lam)*pal.length*.95+th+.3)));apP(c,cx+x,cy+y,pal[i]);}}
+
 
 /* ---------- the model library: kits, skins, and a progressive renderer ---------- */
 const MR={W:128,H:80,N:12};
@@ -437,7 +429,6 @@ function mdCanvas(def,tms){
   if(c.shown==null)c.shown=tms;
   return c.cv;
 }
-const mdFade=(def,tms)=>{const c=MCACHE[mdSig(def)];return c&&c.shown!=null?Math.max(0,Math.min(1,(tms-c.shown)/500)):0;};
 
 /* the registry. id = KIND-SUBJECT-NN. refs say which game assets the picture stands for:
    convkey (a contact's conversation family), contact, foe, system, station and planet (a body at a system), nodetype (a Run node), vessel, theme.
@@ -491,17 +482,7 @@ const FLD=(kit,params,skin,x,y,s,v,res)=>({kit:kit,params:params,skin:skin,x:x,y
 [['SHP-HAULER-01','Guild hauler','SHP-FREIGHT-01'],['SHP-NAVY-01','Concord cruiser','SHP-CRUISER-01'],['SHP-ASHKAR-01','Ashkar patrol ship','SHP-WING-01'],['SHP-THESSINE-01','Thessine survey ship','SHP-LENS-01'],['SHP-RAIDER-01','Wrecker raider','SHP-PATCH-01'],['SHP-DRONE-01','Lathe drone','SHP-DRONE-02'],['SHP-WRECKFLAG-01','Wrecker flagship','SHP-FLAGSHIP-01'],['STN-ANCH74-01','Anchorage 74','STN-ANCH74-02'],['STN-CORVANE-01','Corvane platform','STN-CORVANE-02'],['STN-BRANDT-01','Brandt\u2019s Rest rig','STN-BRANDT-02'],['PLC-SALVAGE-01','Salvage Site','PLC-SALVAGE-02'],['PLC-ASTER-01','Aster Field','PLC-ASTER-02'],['PLC-DERELICT-01','Derelict','PLC-DERELICT-02'],['PLC-DEADZONE-01','The Dead Zone','PLC-DEADZONE-02',1],['PLC-SHROUD-01','The Shroud','PLC-SHROUD-02',1]].forEach(r=>artAdd({id:r[0],name:r[1],kind:r[0].slice(0,3)==='SHP'?'ship':r[0].slice(0,3)==='STN'?'station':'place',refs:[],fmt:'retired',status:'retired',usage:['none'],notes:'Retired. '+(r[3]?'A hand-coded 2D shader that looked poor in the game.':'Hand-placed flat sprite that looked poor beside the planets.')+' Replaced by '+r[2]+'.'}));
 const hasArt=e=>!!(e&&(e.draw||e.model));
 const artFind=(t,k)=>{const id=ART_IDX[t+':'+k],a=id&&ART[id];return hasArt(a)?a:null;};
-const artRefOf=(t,k)=>{const id=ART_IDX[t+':'+k];return id?ART[id]:null;};
 
-/* ---------- the viewer reads the catalogue ---------- */
-const VAC={};
-function artCanvas(a,tick){
-  let o=VAC[a.id];
-  if(!o){const cv=document.createElement('canvas');cv.width=80;cv.height=50;o=VAC[a.id]={cv:cv,cx:cv.getContext('2d'),t:-1};o.cx._nobg=true;}
-  if(o.t!==tick){o.t=tick;o.cx.clearRect(0,0,80,50);a.draw(o.cx,tick);}
-  return o.cv;
-}
-const artTick=()=>Math.floor(performance.now()/230);
 function entryDef(a,seed){
   const m=a.model,P=Object.assign({},m.params||{});
   if(a.vary&&seed!=null){const r=mRnd(hashStr(String(seed)));
@@ -514,7 +495,6 @@ function entryDef(a,seed){
   }
   return {kit:m.kit,params:P,skin:m.skin,pitch:m.pitch,sweep:m.sweep,frames:m.frames,res:m.res};
 }
-const artEase=p=>p*p*(3-2*p);
 const artPool=k=>Object.values(ART).filter(a=>a.status==='built'&&hasArt(a)&&(a.refs||[]).some(r=>r.t==='pool'&&r.k===k));
 /* a location is exactly one asset: a planet, a model, a field, or a shader scene */
 function worldAsset(id){
@@ -530,261 +510,10 @@ function worldAsset(id){
   }
   return s.cls&&VPAL[s.cls]?{id:id,cls:s.cls}:null;
 }
-function artWarm(a,id){
-  if(!a||!a.model)return;
-  if(a.scene&&a.scene.kind==='field'){a.scene.items.forEach(it=>mdGet({kit:it.kit,params:it.params,skin:it.skin,res:it.res,frames:8,pitch:-.4,sweep:360}));return;}
-  mdGet(entryDef(a,id));
-}
-function viewerPrewarm(){const id=(S.dest&&S.dest.id)||homeAt(),a=id&&worldAsset(id);if(a&&a.art)artWarm(a.art,id);}
-function worldScene(){
-  let id=null,p=0;
-  if(S.engaged&&S.dest&&S.dest.id){id=S.dest.id;const lim=Math.min(S.distTotal||1,5);p=clamp(1-S.distLeft/lim,0,1);}
-  else{id=homeAt();p=id?1:0;}
-  const a=id&&worldAsset(id);if(!a)return null;
-  if(REDUCED&&p<1)return null;
-  return Object.assign({p:p,scene:!!a.art},a);
-}
-const artFit=(W,H,p)=>Math.max(.05,artEase(p))*Math.min(H/50,W/80)*.96;
-function viewerMask(W,H){
-  const sc=worldScene();if(!sc||!sc.scene||!sc.art.mask)return null;
-  const m=sc.art.mask;
-  if(sc.art.model){const h=H*.8*Math.max(.05,artEase(sc.p)),w=h*1.6;return {cx:W/2,cy:H/2,rx:m.rx*w,ry:m.ry*h};}
-  const k=artFit(W,H,sc.p);
-  return {cx:W/2+(m.cx-.5)*80*k,cy:H/2+(m.cy-.5)*50*k,rx:m.rx*80*k,ry:m.ry*50*k};
-}
-function drawArtImage(x,cv,left,top,w,h,alpha){
-  const sm=x.imageSmoothingEnabled,ga=x.globalAlpha;x.imageSmoothingEnabled=false;x.globalAlpha=alpha==null?1:alpha;
-  x.drawImage(cv,Math.round(left),Math.round(top),Math.round(w),Math.round(h));x.imageSmoothingEnabled=sm;x.globalAlpha=ga;
-}
-function drawModelAt(x,def,left,top,h,alpha){
-  const c=mdGet(def),tms=performance.now(),cv=mdCanvas(def,tms);if(!cv)return;
-  drawArtImage(x,cv,left,top,h*c.W/c.H,h,(alpha==null?1:alpha)*mdFade(def,tms));
-}
-function drawField(x,W,H,sc){
-  const a=sc.art,tms=performance.now(),e=artEase(sc.p);
-  a.scene.items.forEach(it=>{
-    const def={kit:it.kit,params:it.params,skin:it.skin,res:it.res,frames:8,pitch:-.4,sweep:360},c=mdGet(def),h=H*it.s*(.05+.95*e),w=h*c.W/c.H;
-    const px=(((it.x-tms/1000*it.v)%1.25)+1.25)%1.25-.12;
-    const cv=mdCanvas(def,tms);if(cv)drawArtImage(x,cv,px*W,it.y*H,w,h,mdFade(def,tms));
-  });
-  if(a.scene.beacon){const ph=(tms/900)%2,rr=(ph<1?ph:0)*H*.2,al=(ph<1?1-ph:0)*e;if(al>0){x.strokeStyle='rgba(255,107,94,'+al.toFixed(2)+')';x.lineWidth=Math.max(1,H/150);x.beginPath();x.ellipse(W*.5,H*.5,rr*1.5,rr*.9,0,0,Math.PI*2);x.stroke();}x.fillStyle=(Math.floor(tms/450)%2)?'#FF6B5E':'#5B2A25';x.fillRect(W*.5-3,H*.5-3,6,6);}
-}
-const HZ={};
-function hazeCanvas(cols){
-  const k=cols.join();if(HZ[k])return HZ[k];
-  const cv=document.createElement('canvas');cv.width=128;cv.height=80;const x=cv.getContext('2d'),img=x.createImageData(128,80),d=img.data,rc=cols.map(mHex);
-  for(let py=0;py<80;py++)for(let px=0;px<128;px++){const dx=(px-64)/60,dy=(py-40)/37,v=1-Math.hypot(dx,dy),w=.5+.5*Math.sin(px*.21+py*.33)*Math.sin(py*.27-px*.11),lev=Math.max(0,v)*(.55+.55*w)*cols.length*1.5,th=BAYR[((py&3)<<2)|(px&3)]/16,idx=Math.floor(lev+th-.5);
-    if(idx>=0&&lev>.2){const c=rc[Math.min(cols.length-1,idx)],o=(py*128+px)*4;d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=255;}}
-  x.putImageData(img,0,0);return HZ[k]=cv;
-}
-function drawModelScene(x,W,H,dt,sc){
-  const a=sc.art,tms=performance.now();
-  if(a.scene&&a.scene.haze){const hh=H*1.02*Math.max(.05,artEase(sc.p));drawArtImage(x,hazeCanvas(a.scene.haze),W/2-hh*.8,H*.5-hh/2,hh*1.6,hh,.92);}
-  if(a.scene&&a.scene.kind==='field'){drawField(x,W,H,sc);return;}
-  const def=entryDef(a,sc.id),c=mdGet(def),h=H*.8*Math.max(.05,artEase(sc.p)),w=h*c.W/c.H,cv=mdCanvas(def,tms);
-  if(cv)drawArtImage(x,cv,W/2-w/2,H*.5-h/2,w,h,mdFade(def,tms));
-}
-function drawWorld(x,W,H,dt){
-  const sc=worldScene();if(!sc)return;
-  if(sc.scene){
-    if(sc.art.model){drawModelScene(x,W,H,dt,sc);return;}
-    const k=artFit(W,H,sc.p),w=80*k,h=50*k;drawArtImage(x,artCanvas(sc.art,artTick()),W/2-w/2,H/2-h/2,w,h);return;
-  }
-  drawPlanetWorld(x,W,H,dt,sc);
-}
-/* a ship that hails us drifts into the viewer and holds while we talk */
-const VSP={key:null,def:null,t:0,fade:0};
-function viewerShipTarget(){
-  if(S.engaged)return null;
-  const pool=S.contacts.filter(c=>c.known),c=pool.find(q=>convActive(q))||pool.find(q=>q.hail);
-  const a=c&&artFind('convkey',convKey(c));return a?{a:a,seed:c.name}:null;
-}
-const viewerShipId=()=>{const t=viewerShipTarget();return t?t.a.id:null;};
-function drawViewerShip(x,W,H,dt){
-  const tg=viewerShipTarget(),want=tg?tg.a.id+':'+tg.seed:null;
-  if(want&&want!==VSP.key){VSP.key=want;VSP.def=entryDef(tg.a,tg.seed);VSP.t=0;VSP.fade=1;}
-  if(!want&&VSP.key){VSP.fade-=dt/.8;if(VSP.fade<=0){VSP.key=null;VSP.fade=0;}}
-  if(!VSP.key)return;
-  VSP.t+=dt;
-  const h=H*.32,c=mdGet(VSP.def),w=h*c.W/c.H,e=REDUCED?1:Math.min(1,VSP.t/2.4),ease=1-Math.pow(1-e,3);
-  const rest=W*.1,from=-w*1.1,xx=from+(rest-from)*ease-(want?0:(1-VSP.fade)*w*.6),bob=REDUCED?0:Math.round(Math.sin(performance.now()/1400)*1.2)*(H/120);
-  const tms=performance.now(),cv=mdCanvas(VSP.def,tms);if(cv)drawArtImage(x,cv,xx,H*.14+bob,w,h,(want?1:Math.max(0,VSP.fade))*mdFade(VSP.def,tms));
-}
 
 function drawStars(dt,cv){
   const c=cv||$('#stars');if(!c||c.hidden||!STARS)return;
-  if(R2.live&&typeof r2View==='function'){r2View(c,dt);return;}   /* in a Run the viewer is the bow camera feed (ui-viewer.js) */
-  fit(c);
-  const x=c.getContext('2d'),W=c.width,H=c.height,cx=W/2,cy=H/2,d=c.dpr;
-  x.fillStyle='#060B16';x.fillRect(0,0,W,H);
-  const wm=viewerMask(W,H),sp=(S.warpEff>=.3?.05+.07*S.warpEff:.006)*(REDUCED?.25:1);
-  STARS.forEach(s=>{
-    s.z-=dt*sp;
-    if(s.z<=.02){s.x=vrnd(-1,1);s.y=vrnd(-1,1);s.z=1;return;}
-    const px=cx+s.x/s.z*cx*.35,py=cy+s.y/s.z*cy*.35;
-    if(wm){const ex=(px-wm.cx)/wm.rx,ey=(py-wm.cy)/wm.ry;if(ex*ex+ey*ey<1)return;}
-    const trail=S.warpEff>=1?Math.min(.35,sp*.09):0,zp=s.z+trail,qx=cx+s.x/zp*cx*.35,qy=cy+s.y/zp*cy*.35;
-    const a=clamp(1.15-s.z,.15,1);
-    x.strokeStyle='rgba('+(S.warpEff>=1?'170,200,255':'255,255,255')+','+a+')';x.lineWidth=(S.warpEff>=1?1.6:1.2)*d;
-    x.beginPath();x.moveTo(qx,qy);x.lineTo(px+(trail?0:.6*d),py);x.stroke();
-  });
-  try{mdPump(9);viewerPrewarm();drawWorld(x,W,H,dt);drawViewerShip(x,W,H,dt);}catch(e){}
-}
-function arrive(){
-  const d=S.dest,s=SYS[d.id];
-  S.engaged=false;S.dest=null;S.distLeft=0;S.distTotal=0;
-  S.pos={x:s.x,y:s.y};S.from={x:s.x,y:s.y};S.homeSel=null;
-  const first=!S.visited[d.id];S.visited[d.id]=true;
-  if(S.run)runArrive(d.id);
-  if(first&&d.id!=='sb74'&&!S.run)addData(5,'NEW SYSTEM SURVEYED');if(d.id==='sb74'&&!S.run)S.stock={dil:20,parts:3,torp:4};else if(!S.run&&SYS[d.id]&&SYS[d.id].depot)S.stock=Object.assign({},SYS[d.id].depot.stock);
-  log('ARRIVED AT '+s.name+'. DROPPING TO CRUISE','','helm');clog('Arrived at '+s.name+'.');
-  if(s.cls&&!PLANETS.some(p=>p.name===s.name)){
-    pushPlanet(genPlanet(s.name,s.cls));
-  }
-  S.catUser=false;S.catIdx=0;catalogAuto(true);if(S.run)renderPData(true);
-  S.contacts=genContacts();S.selContact=null;S.target=null;
-  {const hz={zone:[14,'SUBSPACE DISTORTION'],aster:[18,'ASTEROID FIELD DEBRIS'],shroud:[22,'SHROUD TURBULENCE'],halcyon:[5,'GRAVITY SHEAR'],wreck:[8,'DEBRIS FIELD']}[d.id];if(hz)hullHit(hz[0],hz[1]);}
-  {const am={zone:.35,aster:.5}[d.id];if(am&&chance(am)&&Date.now()-(S.lastFight||0)>120000)setTimeout(()=>{if(!S.fight)startFight(d.id==='zone'?['cutter']:['raider','raider']);},3000);}
-  const e=ENC[d.id];
-  if(e&&(first||e.repeat))S.pend=d.id;
-  queueSave();
-  if(S.pend===d.id)toast('ARRIVED AT '+s.name+'.',[{t:'INVESTIGATE',fn:()=>openPending()}],SND.arrive);
-  else toast('ARRIVED AT '+s.name+'. NOTHING NEW HERE.',[{t:'RUN SCAN',fn:()=>{go('science');startScan('long');}}],SND.arrive);
-}
-
-
-/* sensors */
-function scanRangeView(){return S.scanMode==='short'?sensorRange()*.4:sensorRange();}
-function startScan(mode){
-  if(S.scanning){SND.err();return;}
-  S.scanning=true;S.scanMode=mode==='planet'?'long':mode;S.scanStart=Date.now();S.scanDur=mode==='planet'?2600:3200;S.planetScan=(mode==='planet');
-  S.sweep=0;SND.scan();
-  log((mode==='planet'?'PLANETARY':mode==='short'?'SHORT RANGE':'LONG RANGE')+' SCAN INITIATED');
-}
-function finishScan(){
-  S.scanning=false;
-  if(S.planetScan){
-    const p=PLANETS[S.planetIdx];
-    if(!S.scanned[p.name]){S.scanned[p.name]=1;addData(4,'PLANETARY SURVEY');}
-    S.report='PLANETARY SCAN OF '+p.name+' COMPLETE. '+p.cls+', GRAVITY '+fmt(p.g,2)+' G, ATMOSPHERE '+p.atm+', SURFACE TEMPERATURE '+p.temp+' K. LIFE SIGNS: '+p.life+'.';
-    log('PLANETARY SCAN COMPLETE: '+p.name);
-  }else{
-    const n=S.contacts.filter(c=>c.known&&c.dist<=scanRangeView()).length;
-    const fresh=S.contacts.filter(c=>c.known&&c.dist<=scanRangeView()&&!c.charted);fresh.forEach(c=>{c.charted=true;});if(fresh.length)addData(Math.min(6,fresh.length*2),'SENSOR SWEEP');
-    S.report='SCAN COMPLETE. '+n+' CONTACT'+(n===1?'':'S')+' WITHIN '+fmt(scanRangeView())+' LIGHT YEARS.';
-    log('SCAN COMPLETE: '+n+' CONTACTS IN RANGE');
-  }
-  SND.ok();
-}
-function analyze(c){
-  const ln={
-    fed:()=>c.name+': CONCORD STARSHIP. FOLD SIGNATURE NOMINAL. '+ri(150,1000)+' LIFE SIGNS. SHIELDS AT '+ri(90,100)+'%.',
-    freighter:()=>c.name+': CIVILIAN CARGO VESSEL. UNARMED. '+ri(4,30)+' LIFE SIGNS. HOLDS CONTAIN '+pick(['LUMITE ORE','FOODSTUFFS','INDUSTRIAL MACHINERY','MEDICAL SUPPLIES'])+'.',
-    ally:()=>c.name+': ALLIED VESSEL. WEAPONS POWERED DOWN. '+ri(40,400)+' LIFE SIGNS.',
-    unknown:()=>c.name+': UNKNOWN DESIGN. SENSORS CANNOT CONFIRM ORIGIN. '+ri(2,60)+' LIFE SIGNS. NO WEAPONS DETECTED.',
-    anomaly:()=>c.name+': LOCALIZED SUBSPACE DISTORTION. NATURAL ORIGIN. NO THREAT TO NAVIGATION.',
-    drone:()=>c.name+': AUTOMATED TARGET. SAFE FOR WEAPONS CALIBRATION.'
-  }[c.type]();
-  S.report=ln;log('ANALYSIS: '+c.name);SND.ok();
-}
-VIEWS.science=root=>{
-  root.innerHTML='<section class="panel" style="--pc:var(--peach)"><div class="ph"><h3>SENSOR ARRAY</h3></div><div class="pb"><canvas id="radar" class="fill"></canvas></div></section>'+
-    '<section class="panel" style="--pc:var(--blue)"><div class="ph"><div class="rowbtn" style="gap:4px"><button class="mini" data-sm="scan">SCAN</button><button class="mini" data-sm="cat">CATALOG</button></div><h3>SCIENCE</h3></div><div class="pb vcol"><div id="sn-scan" class="vcol" style="overflow:visible">'+
-    '<div class="rowbtn"><button class="btn" data-scan="long" style="--bc:var(--peach)">LONG RANGE</button><button class="btn" data-scan="short" style="--bc:var(--orange)">SHORT RANGE</button><button class="btn" data-scan="planet" style="--bc:var(--lav)">PLANETARY</button></div>'+
-    '<dl class="kv" id="sn-kv"></dl><h4>CONTACTS</h4><div class="list" id="sn-list"></div>'+
-    '<div class="rowbtn" id="sn-act"></div><div class="report" id="sn-rep"></div></div>'+
-    '<div id="sn-cat" class="vcol" style="overflow:visible" hidden><div class="list" id="cat-list"></div><dl class="kv" id="cat-kv"></dl></div></div></section>';
-  let key='',ckey='';
-  const upd=()=>{
-    const cat=S.sciMode==='cat';
-    $('#sn-scan',root).hidden=cat;$('#sn-cat',root).hidden=!cat;
-    $$('[data-sm]',root).forEach(b=>b.classList.toggle('on',b.dataset.sm===S.sciMode));
-    if(cat){
-      S.catSel=clamp(S.catSel,0,PLANETS.length-1);
-      const k3=PLANETS.map(p=>p.name).join()+'|'+S.catSel;
-      if(k3!==ckey){ckey=k3;
-        const host=$('#cat-list');host.innerHTML='';
-        PLANETS.forEach((p,i)=>{
-          const b=el('button','row'+(i===S.catSel?' sel':''));b.style.setProperty('--rcol','var(--lav)');
-          b.innerHTML='<span></span><span></span><span></span>';b.children[0].textContent=p.name;b.children[1].textContent=p.cls;
-          b.addEventListener('click',()=>{S.catSel=i;SND.tap();upd();});host.appendChild(b);
-        });
-      }
-      const p=PLANETS[S.catSel];
-      $('#cat-kv').innerHTML='<dt>RADIUS</dt><dd>'+p.radius.toLocaleString('en-US',{maximumFractionDigits:1})+' KM</dd><dt>GRAVITY</dt><dd>'+fmt(p.g,2)+' G</dd><dt>ATMOSPHERE</dt><dd>'+p.atm+'</dd><dt>SURFACE TEMP</dt><dd>'+p.temp+' K</dd><dt>ORBIT</dt><dd>'+p.orbit+' DAYS</dd><dt>MOONS</dt><dd>'+p.moons+'</dd><dt>LIFE SIGNS</dt><dd>'+p.life+'</dd>';
-    }
-    $('#sn-kv').innerHTML='<dt>SENSOR RANGE</dt><dd>'+fmt(scanRangeView())+' LY</dd><dt>STATUS</dt><dd>'+(S.scanning?'SCANNING':'STANDBY')+'</dd>';
-    $$('[data-scan]',root).forEach(b=>b.disabled=S.scanning);
-    const known=S.contacts.filter(c=>c.known&&c.dist<=scanRangeView());
-    const k2=known.map(c=>c.id).join()+'|'+S.selContact;
-    if(k2!==key){key=k2;
-      const host=$('#sn-list');host.innerHTML='';
-      if(!known.length){host.appendChild(el('p','note','NO CONTACTS. RUN A SCAN.'));}
-      known.forEach(c=>{
-        const b=el('button','row'+(S.selContact===c.id?' sel':''));b.style.setProperty('--rcol','var('+CT[c.type].c+')');
-        b.innerHTML='<span>'+c.name+'</span><span>'+pad(Math.round(c.bearing),3)+' MK '+c.mark+'</span><span>'+fmt(c.dist)+' LY</span>';
-        b.addEventListener('click',()=>{S.selContact=c.id;SND.tap();upd();});host.appendChild(b);
-      });
-      const act=$('#sn-act');act.innerHTML='';
-      const sel=S.contacts.find(c=>c.id===S.selContact);
-      if(sel){
-        [['ANALYZE','--blue',()=>{analyze(sel);upd();}],['HAIL','--peri',()=>{S.commsSel=sel.id;go('comms');}],['TARGET','--salmon',()=>{S.target=sel.id;SND.ok();go('tactical');}]].forEach(a=>{
-          const b=el('button','btn');b.textContent=a[0];b.style.setProperty('--bc','var('+a[1]+')');b.addEventListener('click',a[2]);act.appendChild(b);
-        });
-      }
-    }
-    $('#sn-rep').textContent=S.report||'SELECT A SCAN TYPE. SENSORS WILL SWEEP THE AREA AND REPORT CONTACTS.';
-  };
-  $$('[data-scan]',root).forEach(b=>b.addEventListener('click',()=>{startScan(b.dataset.scan);upd();}));
-  $$('[data-sm]',root).forEach(b=>b.addEventListener('click',()=>{S.sciMode=b.dataset.sm;SND.tap();upd();}));
-  onView(upd);
-};
-function drawRadar(dt){
-  const c=$('#radar');if(!c)return;fit(c);
-  const x=c.getContext('2d'),W=c.width,H=c.height,cx=W/2,cy=H/2,d=c.dpr,R=Math.min(W,H)/2-10*d,rng=scanRangeView();
-  x.fillStyle='#060B16';x.fillRect(0,0,W,H);
-  x.strokeStyle=COL.peri;x.lineWidth=d;x.fillStyle=COL.peri;x.font=cfont(12*d);
-  for(let i=1;i<=4;i++){x.globalAlpha=.5;x.beginPath();x.arc(cx,cy,R*i/4,0,Math.PI*2);x.stroke();x.globalAlpha=.9;x.fillText(fmt(rng*i/4,0),cx+3*d,cy-R*i/4+12*d);}
-  x.globalAlpha=.3;x.beginPath();x.moveTo(cx-R,cy);x.lineTo(cx+R,cy);x.moveTo(cx,cy-R);x.lineTo(cx,cy+R);x.stroke();x.globalAlpha=1;
-  const a=(S.sweep-90)*Math.PI/180;
-  const g=x.createConicGradient?x.createConicGradient(a-1.1,cx,cy):null;
-  if(g){g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.17,COL.orange);g.addColorStop(.1750,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,0)');x.globalAlpha=.4;x.fillStyle=g;x.beginPath();x.arc(cx,cy,R,0,Math.PI*2);x.fill();x.globalAlpha=1;}
-  x.strokeStyle=COL.orange;x.lineWidth=2*d;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R);x.stroke();
-  x.fillStyle=COL.blue;x.beginPath();x.arc(cx,cy,4*d,0,Math.PI*2);x.fill();
-  S.contacts.forEach(ct=>{
-    if(ct.dist>rng)return;
-    const since=((S.sweep-ct.bearing)%360+360)%360;
-    if(S.scanning&&!ct.known&&since<(S.scanning?120:36)*dt*1.6+2){ct.known=true;SND.tap();}
-    if(!ct.known)return;
-    const al=.3+.7*(1-since/360),br=(ct.bearing-90)*Math.PI/180,rr=ct.dist/rng*R,px=cx+Math.cos(br)*rr,py=cy+Math.sin(br)*rr;
-    x.globalAlpha=al;x.fillStyle=COL[CT[ct.type].c.slice(2)];
-    x.beginPath();x.arc(px,py,(ct.id===S.selContact?6:4.5)*d,0,Math.PI*2);x.fill();
-    if(ct.id===S.selContact){x.strokeStyle='#fff';x.lineWidth=d;x.beginPath();x.arc(px,py,10*d,0,Math.PI*2);x.stroke();}
-    if(al>.7||ct.id===S.selContact){x.fillStyle=COL.blue;x.fillText(ct.name,px+9*d,py+4*d);}
-    x.globalAlpha=1;
-  });
-}
-
-/* tactical */
-function tacMsg(t){
-  S.tacLog.push(shipHM()+' '+t);if(S.tacLog.length>40)S.tacLog.shift();
-  log(t,'alert');if(curView==='tactical'&&viewUpd)viewUpd();
-}
-function fire(kind){
-  if(S.fight)return fightFire(kind);
-  const c=S.contacts.find(x=>x.id===S.target);
-  if(!c){SND.err();tacMsg('NO TARGET SELECTED');return;}
-  if(!S.phasersArmed){SND.err();tacMsg('WEAPONS NOT ARMED');return;}
-  if(c.type!=='drone'){SND.err();tacMsg('WEAPONS LOCK DENIED. TARGET IS NOT HOSTILE.');return;}
-  let dmg;
-  if(kind==='phaser'){if(S.phaserCharge<25){SND.err();tacMsg('LANCE BANKS CHARGING');return;}S.phaserCharge-=25;dmg=ri(12,22);SND.phaser();}
-  else{if(S.torp<=0){SND.err();tacMsg('NO TORPEDOES REMAINING');return;}S.torp--;dmg=ri(35,55);SND.torp();}
-  flash();c.hp-=dmg;
-  if(c.hp<=0){
-    tacMsg((kind==='phaser'?'LANCE':'TORPEDO')+' HIT. '+c.name+' DESTROYED.');
-    S.contacts=S.contacts.filter(x=>x!==c);S.target=null;if(S.selContact===c.id)S.selContact=null;
-    setTimeout(()=>{S.contacts.push(mkContact('drone'));log('NEW TRAINING DRONE DEPLOYED');},15000);
-  }else tacMsg((kind==='phaser'?'LANCE':'TORPEDO')+' HIT. DRONE SHIELDS AT '+Math.max(0,c.hp)+'%.');
+  r2View(c,dt);   /* the bow camera feed (ui-viewer.js) */
 }
 
 /* comms */

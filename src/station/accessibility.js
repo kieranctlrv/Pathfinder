@@ -8,18 +8,6 @@ function applyA11y(){
   document.body.classList.toggle('noflash',noFlash());
   if(typeof placeLog==='function')try{placeLog();}catch(e){}
 }
-function buildA11ySettings(root){
-  const host=$('#st-a11y',root);if(!host)return;
-  const upd=()=>{
-    host.innerHTML='';
-    const t=el('button','btn sm');t.style.setProperty('--bc','var(--blue)');t.textContent='TEXT SIZE: '+tsName();
-    t.addEventListener('click',()=>{cycleTextSize();SND.tap();upd();});host.appendChild(t);
-    const f=el('button','btn sm'+(noFlash()?' on':''));f.style.setProperty('--bc','var(--blue)');f.textContent='REDUCE FLASHING: '+(noFlash()?'ON':'OFF');
-    f.addEventListener('click',()=>{S.set.noflash=!noFlash();SND.tap();saveSettings();applyA11y();upd();});host.appendChild(f);
-    $('#st-a11yn',root).textContent='TEXT SIZE SCALES ALL TEXT. REDUCE FLASHING STOPS SCREEN FLASHES, BLINKING, AND SHAKING. IT FOLLOWS YOUR DEVICE SETTING UNTIL YOU CHANGE IT HERE.';
-  };
-  upd();
-}
 const ARIA_LABELS=[['#hmap','Sector map. Use the course buttons on the Helm screen to set a course with the keyboard.'],['#hstars','Forward viewer'],['#wf','Fold field output display'],['#planet','Planet display'],['#spark','Power output history graph'],['#smap','Sector map'],['#stars','Forward viewer'],['#radar','Sensor radar'],['#sa','Scan analysis display']];
 function applyAria(){
   ARIA_LABELS.forEach(x=>{const e=$(x[0]);if(e&&!e.getAttribute('aria-label')){e.setAttribute('role','img');e.setAttribute('aria-label',x[1]);}});

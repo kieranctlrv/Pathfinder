@@ -23,17 +23,4 @@ function readSlot(mode){
     d._migrated=migrated;return d;
   }catch(e){return null;}
 }
-function slotInfo(mode){
-  const d=readSlot(mode);
-  if(!d)return mode==='campaign'?'NEW':(mode==='run'?'EMPTY':'COMING SOON');
-  if(d.run2)return 'SECTOR '+d.run2.sector+' OF 5, PASSAGE '+d.run2.passage;
-  if(d.run)return 'ACT '+d.run.act+', '+(d.run.nodes||0)+' NODES, THREAT '+Math.round(d.run.clock||0)+'%';
-  if(d.ending)return 'COMPLETE';
-  return 'IN PROGRESS, '+Object.keys(d.visited||{}).length+' SYSTEMS, '+Object.keys(d.evid||{}).length+' EVIDENCE';
-}
-function resetSlot(mode){
-  noSave=true;
-  try{localStorage.removeItem(SLOT[mode]);if(mode==='campaign')localStorage.removeItem(LEGACY_SAVE);}catch(e){}
-  location.reload();
-}
 
