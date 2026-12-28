@@ -2,7 +2,7 @@
    There is no tutorial level. Each tip waits for its moment (when), points at the thing it is about (at), and is shown once ever
    on this device. One at a time; it never takes focus or blocks a click, and it steps aside when you do what it says (done).
    GOT IT or Q closes it. Settings and the pause menu can replay them or turn them off.
-   To add one: a row in TIPS. who is a department (spoken by that officer) or null (the ship's computer). */
+   To add one: a row in TIPS (side is where it would rather sit). who is a department (spoken by that officer) or null (the ship's computer). */
 const TCH={on:null,el:null,fr:null,next:0,t0:0,seen:{},off:false,mark:{}};
 try{const j=JSON.parse(localStorage.getItem('pf-tips')||'null');if(j){TCH.off=!!j.off;TCH.seen=j.seen&&typeof j.seen==='object'?j.seen:{};}}catch(e){}
 function thSave(){try{localStorage.setItem('pf-tips',JSON.stringify({off:TCH.off,seen:TCH.seen}));}catch(e){}}
@@ -15,9 +15,9 @@ const TIPS=[
   /* finding somewhere to go */
   {id:'scan',who:'science',t:'We can only fold to what we can see. Run a scan, captain, and whatever is out there goes on the map.',
     at:()=>$('#mc-hint .sp-scan'),when:R=>thMap(R)&&!thCards(R).length,done:R=>SP.anim||thCards(R).length>0},
-  {id:'pick',who:'operations',t:'Each card is somewhere we could go. Point at one to see the course, then pick it.',
+  {id:'pick',side:'up',who:'operations',t:'Each card is somewhere we could go. Point at one to see the course, then pick it.',
     at:()=>$('#mc-hint .dc-row')||$('#mc-hint'),when:R=>thMap(R)&&thCards(R).length&&!S.homeSel,done:()=>!!S.homeSel||S.engaged},
-  {id:'fold',who:'operations',t:'A faster fold burns more lumite. A slower one is cheap, but it gives the Rearguard longer to catch up. Set it, then engage.',
+  {id:'fold',side:'up',who:'operations',t:'A faster fold burns more lumite. A slower one is cheap, but it gives the Rearguard longer to catch up. Set it, then engage.',
     at:()=>$('#mc-go'),when:R=>thMap(R)&&S.homeSel&&!$('#mc-plan').hidden,done:()=>S.engaged},
   {id:'transit',who:null,t:'Under way. Hold F, or this button, to hurry the clock along. Nothing is lost by it.',
     at:()=>$('#hm-ff'),when:()=>curView==='home'&&S.engaged&&S.warpEff>1.5&&S.distLeft>0,done:()=>!S.engaged||R2.ff},
@@ -28,8 +28,6 @@ const TIPS=[
     at:()=>$('.tb-thr'),when:R=>R.phase==='choose'&&!!R.intercept&&!S.engaged,done:R=>!R.intercept},
   {id:'threat',who:'security',t:'This is how close the Rearguard is. It climbs with ship time, so scans and folds feed it. At 25, 50 and 75 someone catches up with us.',
     at:()=>$('.tb-thr'),when:R=>R.phase==='choose'&&R.threat>=9&&!S.engaged},
-  {id:'hazard',who:'science',t:R=>{const h=RM.hazard&&RM.hazard(R);return 'This sector has a temper. '+(h.text||h.name||'')+' Plan around it.';},
-    at:()=>$('#fd-now'),when:R=>thMap(R)&&RM.hazard&&!!RM.hazard(R)},
   {id:'lumite',who:'engineering',t:'Lumite is getting low. A gentler fold factor stretches it, and traders, wrecks and the gate all carry more.',
     at:()=>$('.tb-r[data-k="lum"]'),when:R=>R.phase==='choose'&&!S.engaged&&R.ship.lumite<4},
   /* the ship */
@@ -44,9 +42,9 @@ const TIPS=[
   /* a first fight, a turn at a time */
   {id:'fight',who:'security',t:'We each take one action a turn. Pick a weapon, check the odds at the bottom, then press it again or hit Space to fire.',
     at:()=>$('#view .r2-wl'),when:R=>thFight(R),done:R=>R.fight&&R.fight.turn>1},
-  {id:'fscan',who:'science',t:'We are guessing at their next move. A scan costs our turn, and then I can tell you what they will do and where they are aiming.',
+  {id:'fscan',side:'left',who:'science',t:'We are guessing at their next move. A scan costs our turn, and then I can tell you what they will do and where they are aiming.',
     at:()=>thBtn('#view .r2-tr .btn',/SCAN/),when:R=>thFight(R)&&R.fight.turn>=2&&!RC.view(R.fight).enemy.intent,done:R=>R.fight&&!!RC.view(R.fight).enemy.intent},
-  {id:'fbrace',who:'engineering',t:'Now we know where that shot is going. Brace that side and we shrug off a good part of it.',
+  {id:'fbrace',side:'left',who:'engineering',t:'Now we know where that shot is going. Brace that side and we shrug off a good part of it.',
     at:()=>thBtn('#view .r2-tr .btn',/BRACE/),when:R=>{if(!thFight(R))return false;const i=RC.view(R.fight).enemy.intent;return !!(i&&i.arc);},done:()=>!!(R2.sel&&R2.sel.type==='brace')},
   {id:'fscreen',who:'security',t:'Their screen comes down fastest to lances. Once it is gone, torpedoes are what gets through armour.',
     at:()=>$('#view .r2-ei'),when:R=>{if(!thFight(R)||R.fight.turn<2)return false;const e=RC.view(R.fight).enemy;return e.screenPips>0||e.armour>0;}},
@@ -66,6 +64,8 @@ const TIPS=[
   {id:'hail',who:null,t:'Someone is calling. Answering is free, and you can let it ring if you would rather.',
     at:()=>{const b=$$('.hail-ask').find(x=>x.offsetParent);return b||$('.hail-card.live .mini');},when:R=>!!(R.hails&&R.hails.length&&hailLive(R.hails[R.hails.length-1]))&&!HP.h&&!thFight(R),done:()=>!!HP.h}
 ];
+/* each sector's hazard is explained once, in the engine's own words */
+Object.keys(RD.HAZARDS||{}).forEach(n=>{const h=RD.HAZARDS[n];TIPS.splice(TIPS.findIndex(d=>d.id==='lumite'),0,{id:'hz-'+h.id,who:'science',t:'Something to know about this sector. '+(h.text||h.name),at:()=>$('#fd-now'),when:R=>thMap(R)&&R.sector===+n});});
 const thOn=()=>!TCH.off&&(!window.__NOLAUNCH__||!!window.__TIPS__);   /* tests run without tips unless they ask */
 function thText(d,R){return typeof d.t==='function'?d.t(R):d.t;}
 function thClose(seen){
@@ -90,7 +90,8 @@ function thShow(d,R,a){
 /* beside the thing it is about, never on top of it */
 function thPlace(a){
   const r=a.getBoundingClientRect(),W=innerWidth,H=innerHeight,w=TCH.el.offsetWidth,h=TCH.el.offsetHeight,g=14,cx=clamp(r.left+r.width/2-w/2,10,W-w-10),cy=clamp(r.top+r.height/2-h/2,10,H-h-10);
-  const at=r.bottom+g+h<H-6?[cx,r.bottom+g]:r.top-g-h>6?[cx,r.top-g-h]:r.left-g-w>6?[r.left-g-w,cy]:r.right+g+w<W-6?[r.right+g,cy]:[W-w-14,Math.max(10,r.top+8)];
+  const S4={down:r.bottom+g+h<H-6&&[cx,r.bottom+g],up:r.top-g-h>6&&[cx,r.top-g-h],left:r.left-g-w>6&&[r.left-g-w,cy],right:r.right+g+w<W-6&&[r.right+g,cy]};   /* a tip can ask for a side, to keep clear of controls it talks about */
+  const at=S4[TCH.on.side]||S4.down||S4.up||S4.left||S4.right||[W-w-14,Math.max(10,r.top+8)];
   TCH.el.style.left=Math.round(at[0])+'px';TCH.el.style.top=Math.round(at[1])+'px';
   TCH.fr.style.cssText='left:'+Math.round(r.left-5)+'px;top:'+Math.round(r.top-5)+'px;width:'+Math.round(r.width+10)+'px;height:'+Math.round(r.height+10)+'px';
 }
@@ -126,7 +127,7 @@ function thButtons(host){
 
 /* ---- HOW TO PLAY: one page, for the launch menu and the pause menu ---- */
 const HOWTO=[
-  ['THE VOYAGE','Five sectors, seven passages each. Every passage: scan, pick somewhere, fold there, deal with what you find. A guardian holds the way at passage six, and the gate behind it repairs and refits. Kael waits at the end of the fifth.'],
+  ['THE VOYAGE','Five sectors, a handful of passages in each. Every passage: scan, pick somewhere, fold there, deal with what you find. A guardian holds the way out, and the gate behind it repairs and refits. Kael waits at the end of the fifth.'],
   ['TIME IS THE COST','Scans and folds spend ship time, and ship time brings the Rearguard closer. At 25, 50 and 75 percent threat they catch you. Fights, talks, traders and pausing stop the clock.'],
   ['LUMITE','Fold fuel. Distance and fold factor both raise the price. If there is none left and nothing in reach, the voyage is over.'],
   ['FIGHTS','One action each per turn: fire, scan, move, brace, repair. Lances strip screens and torpedoes break armour. Scan to read their next move, then brace the side they aim at. Officer orders are free.'],
@@ -165,11 +166,11 @@ function pmEl(focus){
     b.appendChild(r);big('BACK','orange',()=>pmGo('main'));
   }else if(PM.page==='abandon'){
     head('ABANDON THIS RUN?');
-    const p=el('p','pm-p');p.textContent='The voyage ends here, in '+(RM.SECTORS[clamp(R.sector,1,5)-1].name)+'. It is scored as it stands, and the crew keep the commendations they have earned. There is no coming back to it.';b.appendChild(p);
+    const p=el('p','pm-p');p.textContent='The voyage ends here, in '+RM.SECTORS[clamp(R.sector,1,5)-1].name.replace(/^The /,'the ')+'. It is scored as it stands, and the crew keep the commendations they have earned. There is no coming back to it.';b.appendChild(p);
     big('KEEP GOING','orange',()=>pmGo('main'));big('ABANDON THE RUN','salmon',()=>{PM.page='main';R2.pause=false;R.flags.abandoned=1;RM.endRun(R,'lost','ABANDONED BY ORDER OF THE CAPTAIN.');r2Alert('green');r2Save();r2Render();});
   }else{
     head('PAUSED');
-    const p=el('p','note');p.textContent='SECTOR '+R.sector+', '+r2U(r2Sec().name)+' · PASSAGE '+Math.min(R.passage,7)+' OF 7 · RUN TIME '+r2Time(R.secs)+' · SEED '+R.seed;b.appendChild(p);
+    const p=el('p','note');p.textContent='SECTOR '+R.sector+', '+r2U(r2Sec().name)+' · PASSAGE '+Math.min(R.passage,erLen(R))+' OF '+erLen(R)+' · RUN TIME '+r2Time(R.secs)+' · SEED '+R.seed;b.appendChild(p);
     big('RESUME','orange',pmResume);big('HOW TO PLAY','blue',()=>pmGo('howto'));big('SETTINGS','blue',()=>pmGo('settings'));big('SAVE AND EXIT','peri',()=>r2Exit('main'));big('ABANDON THE RUN','salmon',()=>pmGo('abandon'));
   }
   o.appendChild(b);

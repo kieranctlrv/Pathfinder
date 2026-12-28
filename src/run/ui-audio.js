@@ -299,9 +299,10 @@ function auStep(l){
   }
   if(e.t==='enemy'){
     if(!e.atk)return true;const def=RD.ENEMIES[f&&f.enemyId]||{};
-    r2Snd(/broadside|torp|shell|ram/.test(e.atk)?'eBroad':def.id==='swarm'?'eSwarm':def.id==='kael'?'eKael':def.faction==='Wreckers'?'eRust':'eCordon');return true;
+    r2Snd(/broadside|torp|shell|ram|cut/.test(e.atk)?'eBroad':def.id==='swarm'?'eSwarm':def.id==='kael'?'eKael':def.faction==='Wreckers'?'eRust':'eCordon');return true;
   }
   if(e.t==='hitTaken'){if(e.screen)r2Snd('hScreen');if(e.hull)r2Snd('hHull');return true;}
+  if(e.t==='special'){r2Snd({phase:'rear',turret:'eBroad',board:'hPart',injured:'hArcDown',grapple:'fit',lock:'hArcDown',relay:'eCordon',strain:'hPart',shear:'foldOut',cloak:'scanNone',decloak:'blipId',charge:'foldIn',dronesLost:'hFoeLost',boardHeld:'braceHold',boardSnapped:'braceHold',lockBroken:'braceUp',lockMissed:'hMiss'}[e.id]||'blip');return true;}   /* the new enemies' moves */
   const n={screenBreak:'hBreak',arcBreak:'hArcDown',offline:'hPart',dodge:'hMiss',enemyMiss:'hMiss',brace:'braceUp',braced:'braceHold',negated:'braceHold',scan:'read',repair:'fix',recover:'fix',instantRestore:'fix',won:'hFoeLost',lost:'hShipLost',casualty:'hArcDown',fleeFailed:'err'}[e.t];
   if(n)r2Snd(n);return true;
 }

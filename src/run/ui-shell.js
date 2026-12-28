@@ -360,12 +360,12 @@ function r2SettingsTweak(root){
   const g=$('#st-guide',root);if(g)g.remove();
   const rs=$('#st-reset',root);if(rs)rs.textContent='ABANDON AND ERASE THIS RUN';
   $$('h4',root).forEach(h=>{if(h.textContent==='COMBAT'){const a=h.nextElementSibling,b=a&&a.nextElementSibling;if(b)b.remove();if(a)a.remove();h.remove();}});
-  {const v=$('#st-vol',root),l=v&&v.closest('.srow'),sn=$('#st-snd',root);   /* a Run has its own volumes, and tips */
-   if(l&&sn){const h=el('div','vcol'),old=sn.parentElement;l.replaceWith(h);old.remove();auPanel(h);h.appendChild(Object.assign(el('h4'),{textContent:'TIPS'}));thButtons(h);const w=el('button','btn sm');w.type='button';w.style.setProperty('--bc','var(--blue)');w.textContent='HOW TO PLAY';w.addEventListener('click',()=>{R2.pause=true;PM.page='howto';r2Save();r2Render();});h.lastChild.previousSibling.appendChild(w);}}
+  {const v=$('#st-vol',root),l=v&&v.closest('.srow'),sn=$('#st-snd',root);if(l&&sn){const h=el('div','au-p');sn.parentElement.remove();l.replaceWith(h);auPanel(h);}}   /* a Run has its own volumes */
   const R=R2.R,p=r2P('THIS RUN','peach'),b=r2Body(p);
   const row=r2Row();
-  row.appendChild(r2Btn('PAUSE THE RUN','orange',()=>{R2.pause=true;r2Save();r2Render();}));
-  b.appendChild(row);
+  row.appendChild(r2Btn('PAUSE THE RUN','orange',()=>{R2.pause=true;r2Save();r2Render();},!!R.over));
+  row.appendChild(r2Btn('HOW TO PLAY','blue',()=>{R2.pause=true;PM.page='howto';r2Save();r2Render();},!!R.over));
+  b.appendChild(row);b.appendChild(Object.assign(el('h4'),{textContent:'TIPS'}));thButtons(b);
   b.appendChild(r2KV([['SEED',R.seed],['RUN TIME',r2Time(R.secs)],['SECTOR',R.sector+' OF 5'],['FOLDS',R.stats.folds],['FIGHTS WON',R.stats.won+' OF '+R.stats.fights],['INTERCEPTS',R.stats.hunts],['PARTS FOUND',R.stats.partsFound]]));
   b.appendChild(r2Note('THE RUN SAVES AFTER EVERY ACTION. THE RUN CLOCK STOPS WHEN YOU PAUSE OR LEAVE THE TAB. ESC PAUSES.'));
   root.appendChild(p);

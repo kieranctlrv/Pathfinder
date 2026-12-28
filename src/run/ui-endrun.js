@@ -9,7 +9,7 @@ function erNote(R,f){
   if(!f||!f.log)return;const T={},on=t=>T[t]=T[t]||{t,hull:0,arc:null,atk:null,bare:false,parts:[],dealt:0,slot:null};let atk=null;
   f.log.forEach(e=>{const x=on(e.turn||1);
     if(e.t==='enemy')atk=e.atk||null;
-    else if(e.t==='hitTaken'){if(e.hull>=x.hull){x.arc=e.arc;x.atk=atk;x.bare=!e.screen;}x.hull+=e.hull||0;}
+    else if(e.t==='hitTaken'){if(e.hull>=x.hull){x.arc=e.arc;x.atk=atk;x.src=e.src;x.bare=!e.screen;}x.hull+=e.hull||0;}
     else if(e.t==='offline')x.parts.push((RC.slotById(e.slot)||{}).name||e.slot);
     else if(e.t==='hit'&&(e.hull||0)>0){if((e.hull||0)>=(x.best||0)){x.best=e.hull;x.slot=(r2Part((f.ship.fitted[e.slot]||{}).part)||{}).name||null;}x.dealt+=e.hull;}});
   R.endNote={foe:(f.enemy&&f.enemy.name)||((RD.ENEMIES[f.enemyId]||{}).name)||'the enemy',id:f.enemyId,turns:f.turn,result:f.over,sector:R.sector,passage:R.passage,guardian:!!(f.meta&&f.meta.guardian),hunt:f.meta&&f.meta.hunt!=null&&f.meta.hunt>=0?f.meta.hunt:null,rows:Object.keys(T).map(k=>T[k]).filter(x=>x.hull||x.dealt)};
@@ -20,7 +20,7 @@ function erTurns(R){
   const top=N.rows.filter(x=>x[k]>0).sort((a,b)=>b[k]-a[k]).slice(0,3).sort((a,b)=>a.t-b.t);
   return top.map(x=>{
     if(won)return ['TURN '+x.t,(x.slot?'The '+x.slot+' got through':'We got through')+' for '+Math.round(x.dealt)+' hull.'+(x.t===N.turns?' That was the last of it.':'')];
-    const how=x.atk?(/broadside/.test(x.atk)?'A broadside':/lance/.test(x.atk)?'A lance':'A '+String(x.atk).replace(/_/g,' ')):'A hit';
+    const how=x.src==='turret'?'Gate turret fire':x.atk?(/broadside/.test(x.atk)?'A broadside':/lance/.test(x.atk)?'A lance':'A '+String(x.atk).replace(/_/g,' ')):'A hit';
     return ['TURN '+x.t,how+' into the '+(ER_SIDE[x.arc]||'hull')+', '+Math.round(x.hull)+' hull.'+(x.bare?' That screen was already down.':'')+(x.parts.length?' It took the '+x.parts[0]+' with it.':'')];
   });
 }
@@ -57,22 +57,20 @@ function erFill(t,R){
   const v={foe:N.foe||L.name||'enemy',sector:RM.SECTORS[clamp(R.sector,1,5)-1].name.replace(/^The /,'the '),turns:N.turns||L.turns||'a few',ops:nm('operations','The helm'),med:nm('medical','The Med Deck'),eng:nm('engineering','the engineer')};
   return t.replace(/\{(\w+)\}/g,(m,k)=>v[k]!=null?v[k]:m);
 }
-/* RunEvents.EPILOGUE may be a function of the Run, a list, or lists by ending ('won', 'lost', or one of the kinds above);
-   an entry may be text, a list of lines, or {text|lines, when(R)} */
+/* the event writers' closing lines: RunEvents.EPILOGUE = {win:[...], byStance:{...}, loss:{default, stranded, <enemy id>}}.
+   Used where they fit this ending; anything they do not cover falls back to ER_TEXT */
 function erGiven(R,kind){
   try{
-    let E=window.RunEvents&&window.RunEvents.EPILOGUE;if(!E)return null;
-    if(typeof E==='function')E=E(R,kind);
-    if(E&&!Array.isArray(E)&&typeof E==='object')E=E.text||E.lines?[E]:(E[kind]||E[R.over]||E[kind==='won'?'win':'loss']);
-    if(typeof E==='function')E=E(R,kind);
-    if(typeof E==='string')return E;if(!Array.isArray(E))return null;
-    const ok=E.filter(x=>x&&(typeof x==='string'||Array.isArray(x)||((x.text||x.lines)&&(typeof x.when!=='function'||x.when(R)))));if(!ok.length)return null;
-    const x=ok[hashStr(R.seed+':epi')%ok.length],t=typeof x==='string'?x:Array.isArray(x)?x.join(' '):x.text||x.lines;return Array.isArray(t)?t.join(' '):String(t);
+    const X=window.RunEvents,E=X&&X.EPILOGUE;if(!E)return null;const N=R.endNote||{},L=E.loss||E.lost||{},h=hashStr(R.seed+':epi:'+(R.secs||0));
+    const b=kind==='won'?E.win||E.won:kind==='stranded'?L.stranded:({contact:1,guardian:1,intercept:1,kael:1})[kind]?(Array.isArray(L)?L:L[N.id||(R.lastFight||{}).foe]||L.default):null;
+    if(!b||!b.length)return null;const out=[typeof b==='string'?b:b[h%b.length]];
+    if(kind==='won'&&E.byStance){const st=R.stance||{},top=Object.keys(st).sort((p,q)=>st[q]-st[p])[0];if(E.byStance[top])out.push(E.byStance[top]);}
+    return typeof X.fill==='function'?out.map(t=>X.fill(t,d=>{const o=r2Officer(d);return o&&o.alive?o.nm:null;})):out;
   }catch(e){return null;}
 }
 function erPassage(R){
   const kind=erKind(R),L=(R.lostCrew||[]).map(x=>x.nm),out=[],given=erGiven(R,kind);
-  if(given)out.push(erFill(given,R));
+  if(given)given.forEach(t=>out.push(erFill(t,R)));
   else{
     const bank=ER_TEXT[kind];let i=hashStr(R.seed+':end:'+(R.secs||0))%bank.length,last=null;
     if(R.endPick==null){try{last=localStorage.getItem('pf-end');}catch(e){}if(last===kind+i)i=(i+1)%bank.length;R.endPick=i;try{localStorage.setItem('pf-end',kind+i);}catch(e){}}
@@ -89,22 +87,23 @@ function erScore(R){
   add('SECTORS CLEARED: '+(R.sector-1),(R.sector-1)*100);add('FIGHTS WON: '+R.stats.won,R.stats.won*10);add('DATA EARNED',R.stats.dataEarned||0);if(R.over==='won')add('KAEL BEATEN',300);add('HULL LEFT',Math.round(R.ship.hull/4));
   add('OTHER',R.score-rows.reduce((a,x)=>a+x[1],0));return rows;
 }
-function erMiles(R){
-  if(R.erMs)return R.erMs;let m=[];try{if(typeof r2NewMilestones==='function')m=r2NewMilestones(R)||[];}catch(e){}
-  R.erMs=(Array.isArray(m)?m:[]).map(x=>typeof x==='string'?x:x&&(x.name||x.n||x.title||x.t)?String(x.name||x.n||x.title||x.t)+(x.text||x.d?': '+(x.text||x.d):''):null).filter(Boolean);return R.erMs;
+function erMiles(R){let m=[];try{if(typeof r2NewMilestones==='function')m=r2NewMilestones(R)||[];}catch(e){}
+  return m.map(x=>typeof x==='string'?x:x&&x.n?x.n+(x.t?': '+x.t:''):'').filter(Boolean);
 }
+/* sectors differ in length: ask the engine when it can say */
+const erLen=R=>typeof RM.passages==='function'?RM.passages(R):7;
 /* ---- choices made, from the log ---- */
 function erChoices(R){
   const all=((window.RunEvents&&window.RunEvents.EVENTS)||[]).concat(RM.ANOMALIES||[]);
-  return R.log.filter(e=>e.t==='event').map(e=>{const a=all.find(x=>x.id===e.id);if(!a)return null;const c=a.choices&&a.choices[e.choice];return [a.name,(c&&c.label||'Moved on').replace(/\.$/,'')+(e.bad?'. It went badly.':'.'),e.s];}).filter(Boolean);
+  return R.log.filter(e=>e.t==='event').map(e=>{const a=all.find(x=>x.id===e.id);if(!a)return null;const c=a.choices&&a.choices[e.choice];return [a.name,(e.label||c&&c.label||'Moved on').replace(/\.$/,'')+(e.bad?'. It went badly.':'.'),e.s];}).filter(Boolean);
 }
 
 /* ---- the screen ---- */
 function erSync(R){
   if(!R.over||R2.encHide){erHide();return false;}
   const box=$('#enc');if(box&&!box.hidden){box.hidden=true;box.innerHTML='';box.dataset.r2='';}
-  if(ER.el&&ER.R===R)return true;
-  erHide();ER.R=R;erBuild(R);return true;
+  if(ER.el&&ER.R===R&&ER.ms===erMiles(R).length)return true;const again=ER.R===R&&!!ER.el;
+  erHide();ER.R=R;ER.ms=erMiles(R).length;erBuild(R);if(again)ER.el.classList.add('still');return true;
 }
 function erHide(){if(ER.el){ER.el.remove();ER.el=null;}cancelAnimationFrame(ER.raf);ER.R=null;}
 function erBuild(R){
@@ -112,15 +111,15 @@ function erBuild(R){
   const o=ER.el=el('div','er'+(won?' won':''));o.id='endrun';o.setAttribute('role','dialog');o.setAttribute('aria-label','End of the Run');
   o.innerHTML='<canvas class="er-cv" aria-hidden="true"></canvas><div class="er-in"><header class="er-top"><h1></h1><h2></h2><div class="er-say"></div></header><div class="er-route"></div><div class="er-cols"></div><div class="er-btn"></div></div>';
   $('h1',o).textContent=won?'KAEL IS BEATEN':kind==='abandoned'?'THE VOYAGE IS ABANDONED':kind==='stranded'?'THE PATHFINDER IS STRANDED':'THE PATHFINDER IS LOST';
-  $('h2',o).textContent=(won?'PAST THE SILL, AT THE EDGE OF KNOWN SPACE':(({contact:1,guardian:1,intercept:1,kael:1})[kind]&&foe?(kind==='kael'?'BY WARDEN IDRIS KAEL':(kind==='intercept'?'CAUGHT BY THE REARGUARD: ':kind==='guardian'?'AT THE GATE, BY THE GUARDIAN: ':'BY A ')+r2U(foe))+' · ':'')+r2U(sec.name)+', PASSAGE '+Math.min(R.passage,7)+' OF 7')+' · DAY '+r2ShipTime(R).day;
+  $('h2',o).textContent=(won?'PAST THE SILL, AT THE EDGE OF KNOWN SPACE':(({contact:1,guardian:1,intercept:1,kael:1})[kind]&&foe?(kind==='kael'?'BY WARDEN IDRIS KAEL':(kind==='intercept'?'CAUGHT BY THE REARGUARD: ':kind==='guardian'?'AT THE GATE, BY THE GUARDIAN: ':'BY A ')+r2U(foe))+' · ':'')+r2U(sec.name)+', PASSAGE '+Math.min(R.passage,erLen(R))+' OF '+erLen(R))+' · DAY '+r2ShipTime(R).day;
   erPassage(R).forEach(t=>$('.er-say',o).appendChild(Object.assign(el('p'),{textContent:t})));
   erRoute(R,$('.er-route',o));
   const cols=$('.er-cols',o),panel=(t,c)=>{const p=r2P(t,c);cols.appendChild(p);return r2Body(p);},line=(b,t,k)=>{const p=el('p','er-l'+(k?' '+k:''));p.textContent=t;b.appendChild(p);return p;},pair=(b,a,t,k)=>{const p=el('div','er-r'+(k?' '+k:''));p.appendChild(Object.assign(el('b'),{textContent:a}));p.appendChild(Object.assign(el('span'),{textContent:t}));b.appendChild(p);};
   const h4=(b,t)=>b.appendChild(Object.assign(el('h4'),{textContent:t}));
   /* what decided it, and what you chose */
   let b=panel(won?'HOW IT WAS WON':'HOW IT ENDED',won?'blue':'salmon');const tr=({stranded:1,abandoned:1,other:1})[kind]?[]:erTurns(R);
-  if(tr.length){h4(b,r2U(foe)+', '+N.turns+' TURNS');tr.forEach(x=>pair(b,x[0],x[1]));}
-  else line(b,kind==='stranded'?'The last of the lumite went in '+sec.name+' with '+Math.round(R.ship.hull)+' hull still to spare.':kind==='abandoned'?'Ended on your order, with '+Math.round(R.ship.hull)+' of '+R.ship.hullMax+' hull left and threat at '+Math.round(R.threat)+'%.':R.why?R.why.charAt(0)+R.why.slice(1).toLowerCase():'The log stops here.');
+  if(tr.length){h4(b,r2U(foe)+', '+N.turns+' TURNS');tr.forEach(x=>pair(b,x[0],x[1],'tn'));}
+  else line(b,kind==='stranded'?'The last of the lumite went in '+sec.name.replace(/^The /,'the ')+' with '+Math.round(R.ship.hull)+' hull still to spare.':kind==='abandoned'?'Ended on your order, with '+Math.round(R.ship.hull)+' of '+R.ship.hullMax+' hull left and threat at '+Math.round(R.threat)+'%.':R.why?R.why.charAt(0)+R.why.slice(1).toLowerCase():'The log stops here.');
   const ch=erChoices(R);h4(b,'CHOICES ON THE WAY');if(!ch.length)line(b,'None worth a log entry. A quiet voyage, apart from the noise.');ch.slice(-6).forEach(c=>pair(b,r2U(c[0]),c[1]));if(ch.length>6)line(b,'And '+(ch.length-6)+' more before that.','dim');
   /* the crew */
   b=panel('THE CREW','orange');
@@ -151,8 +150,8 @@ function erRoute(R,host){
     d.innerHTML='<b></b><div class="er-p"></div><small></small>';$('b',d).textContent=n+' · '+r2U(sc.name);const p=$('.er-p',d);
     folds.slice(-8).forEach(f=>{const x=el('i');x.style.background='var(--'+(ER_PIP[f.type]||'lav')+')';x.title=R2_TYPE[f.type]||'';p.appendChild(x);});
     const have=Math.min(8,folds.length);if(st==='here'&&R.over!=='won'){const x=el('i','x');x.textContent='×';p.appendChild(x);}
-    if(st!=='done')for(let k=have+(st==='here'?1:0);k<7;k++)p.appendChild(el('i','no'));
-    $('small',d).textContent=st==='not'?'NOT REACHED':(st==='done'?'CROSSED':'AS FAR AS PASSAGE '+Math.min(R.passage,7))+' · '+fights+' FIGHT'+(fights===1?'':'S');
+    if(st!=='done')for(let k=have+(st==='here'?1:0);k<(st==='here'?erLen(R):7);k++)p.appendChild(el('i','no'));
+    $('small',d).textContent=st==='not'?'NOT REACHED':(st==='done'?'CROSSED':'TO PASSAGE '+Math.min(R.passage,erLen(R)))+' · '+fights+' FIGHT'+(fights===1?'':'S');
     host.appendChild(d);
   });
 }
@@ -182,7 +181,7 @@ function erDraw(cv,now,R,kind){
   }
   const x=P.buf.getContext('2d');x.drawImage(P.bg,0,0);
   try{mdPump(6);}catch(_){}let art=null;try{art=mdCanvas(r2ArtDef('pf'),REDUCED?0:now*(won?1:.25));}catch(_){}
-  const cx=won?BW*.7+Math.sin(t*.12)*4:BW*.77,cy=BH*(won?.2:.18)+Math.sin(t*.5)*1.2;
+  const cx=won?BW*.79+Math.sin(t*.12)*4:BW*.79,cy=BH*(won?.2:.18)+Math.sin(t*.5)*1.2;
   if(art){
     x.imageSmoothingEnabled=false;const aw=art.width,ah=art.height;
     if(won){for(let i=0;i<12;i++){x.fillStyle=i<3?'#fff1c2':i<7?'#ffcd75':'#ef7d57';if(((now/60+i)|0)%5)x.fillRect(Math.round(cx-aw*.42)-i,Math.round(cy),1,1);}x.drawImage(art,Math.round(cx-aw/2),Math.round(cy-ah/2));}
@@ -199,9 +198,9 @@ function erDraw(cv,now,R,kind){
     }
   }
   if(!won){
-    if(!whole)P.bits.forEach(b=>{let px=(b.x+t*b.v)%BW;if(px<0)px+=BW;x.fillStyle=b.c;x.fillRect(Math.round(px),Math.round(b.y),b.w,b.h);});
+    if(!whole)P.bits.forEach(b=>{let px=(b.x+t*b.v)%BW;if(px<0)px+=BW;if(px<BW*.56)return;x.fillStyle=b.c;x.fillRect(Math.round(px),Math.round(b.y),b.w,b.h);});
     if(kind==='stranded'&&(now/900|0)%2){x.fillStyle='#f0506e';x.fillRect(Math.round(cx+8),Math.round(cy-9),1,1);}
-    if(kind!=='stranded')P.boats.forEach((b,i)=>{const px=((cx-20-(t*b.v+b.o))%(BW*.75)+BW*.75)%(BW*.75);x.fillStyle='#94b0c2';x.fillRect(Math.round(px),Math.round(b.y),2,1);x.fillStyle=(now/400+i|0)%2?'#a7f070':'#38b764';x.fillRect(Math.round(px)+2,Math.round(b.y),1,1);});   /* the boats, away */
+    if(kind!=='stranded')P.boats.forEach((b,i)=>{const px=cx-(t*b.v+b.o)%(cx-BW*.57);x.fillStyle='#94b0c2';x.fillRect(Math.round(px),Math.round(b.y),2,1);x.fillStyle=(now/400+i|0)%2?'#a7f070':'#38b764';x.fillRect(Math.round(px)+2,Math.round(b.y),1,1);});   /* the boats, away */
   }
   const X=cv.getContext('2d');X.imageSmoothingEnabled=false;X.drawImage(P.buf,0,0,W,H);
 }
