@@ -113,7 +113,7 @@ R2V.tactical=root=>{
   const lp=r2P(title,kael?'orange':'salmon'),lb=r2Body(lp);lb.style.gap='4px';lb.style.position='relative';if(kael)lp.classList.add('cf-kael');
   r2Stage(lb,f,v);
   root.appendChild(lp);
-  const rp=r2P(R2.busy?'TURN '+((R2.pre&&R2.pre.turn)||v.turn):f.over?'FIGHT OVER':'TURN '+v.turn+' · PICK YOUR MOVE','orange'),rb=r2Body(rp);rb.style.gap='5px';rb.style.overflow='auto';
+  const rp=r2P(R2.busy?'TURN '+((R2.pre&&R2.pre.turn)||v.turn):f.over?'FIGHT OVER':'TURN '+v.turn+' · PICK YOUR MOVE','orange'),rb=r2Body(rp);rb.style.gap='3px';rb.style.overflow='auto';
   r2TacPanel(rb,f,v);root.appendChild(rp);
 };
 /* ---- the tactical stage (R2e): pixel ships, arcs, weapon nodes, a round that plays out step by step ---- */
@@ -207,7 +207,7 @@ function r2Stage(host,f,v,opt){
   if(fx){let g='';
     /* shots, beams and impacts are drawn by the pixel effects layer (ui-combatfx.js); numbers land with the shot, and a big hit has a bigger number */
     const nd=(fx.flashAt||0)/cfRate(),sz=fx.big===2?58:fx.big?46:36;
-    const base=fx.at==='foe'?[Math.min(ep[0],S0.W-120),Math.max(sz+10+34*((fx.n||[]).length-1),ep[1]-96*fsz)]:fx.at==='arc'&&fx.arc?(()=>{const t=r2Pt(R2_ARCANG[fx.arc],rx+30,ry+30);return [clamp(t[0],150,S0.W-260),fx.arc==='port'?t[1]+58:fx.arc==='stbd'?t[1]-52:t[1]-20];})():[cx,cy-52];
+    const base=fx.at==='foe'?[Math.min(ep[0],S0.W-120),Math.max(sz+10+34*((fx.n||[]).length-1),ep[1]-96*fsz)]:fx.at==='arc'&&fx.arc?(()=>{const t=r2Pt(R2_ARCANG[fx.arc],rx+30,ry+30);return [clamp(t[0],150,S0.W-260),fx.arc==='port'?t[1]+72:fx.arc==='stbd'?t[1]-40:t[1]-20];})():[cx,cy-52];
     (fx.n||[]).forEach((t,i)=>{g+='<text class="r2-fl'+(/FIRE|BURN/.test(t)?' fire':/^\+|BACK$|MENDS/.test(t)?' good':/HULL|DOWN/.test(t)?' hull':/MISS|EVADED|SLIPPED|DECOY|NO EFFECT/.test(t)?' miss':/BRACE|NOTHING|NEGATED/.test(t)?' br':'')+'" x="'+P(base[0])+'" y="'+P(base[1]-i*(sz+4))+'" text-anchor="middle" style="animation-delay:'+nd.toFixed(2)+'s;font-size:'+(/HULL|SHIELD DOWN/.test(t)?sz:36)+'px">'+t+'</text>';});
     fxg=g+fxg;
   }
@@ -315,7 +315,7 @@ function r2TacPanel(host,f,v){
   {const n=v.offline.length,nx=v.repair&&v.repair.next;peek(key('Y','REPAIR',n?(nx?r2U(cfSlotName(nx)):'ONE PART'):'ALL FINE',{type:'repair'},can('repair'),'lav',is('repair')),{type:'repair'});}
   {const chance=Math.round(Math.min(95,40+RC.stat(f,'retreat',0)+RC.channelPower(f,'propulsion')*0.5)),b=key('F','FLEE',chance+'% CHANCE, NO LOOT',{type:'flee'},true,'salmon',is('flee'));b.classList.add('wide');peek(b,{type:'flee'});}
   host.appendChild(tr);
-  if(is('brace')){const ar=el('div','r2-tr r2-arcs');['fore','port','aft','stbd'].forEach(a=>ar.appendChild(r2Btn(r2U(a)+(E.intent&&E.intent.arc===a?' · TARGET':'')+(v.arcLock&&v.arcLock.arc===a?' · LOCKED':''),'lav',()=>r2Pick({type:'brace',arc:a},true),dis||!can('brace','arc',a),'sm'+(sel.arc===a?' on':''))));host.appendChild(ar);}
+  if(is('brace')){tr.previousElementSibling.style.display='none';const ar=el('div','r2-tr r2-arcs');['fore','port','aft','stbd'].forEach(a=>ar.appendChild(r2Btn(r2U(a)+(E.intent&&E.intent.arc===a?' · TARGET':'')+(v.arcLock&&v.arcLock.arc===a?' · LOCKED':''),'lav',()=>r2Pick({type:'brace',arc:a},true),dis||!can('brace','arc',a),'sm'+(sel.arc===a?' on':''))));host.appendChild(ar);}
   host.appendChild(Object.assign(el('h4'),{textContent:'OFFICER ORDERS: FREE, ONCE EACH A FIGHT'}));
   const keys={reroute:'Z',dodge:'X',weakpoint:'C',alpha:'V',triage:'B'},dn={reroute:'ENG',dodge:'OPS',weakpoint:'SCI',alpha:'SEC',triage:'MED'},orr=el('div','r2-or');
   v.orders.forEach(o=>{

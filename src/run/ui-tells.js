@@ -366,11 +366,11 @@ function tlReadout(host,f,v,D,opt){
   if(D.burn){const b=add('ON FIRE',D.burn.dmg+' A TURN, '+(D.burn.turns===1?'1 MORE TURN':D.burn.turns+' MORE TURNS'),'fire');b.prepend(cfFlameIc(cfHeat(D.burn)));}
   if(T&&T.say)add('',T.say);
   if(E.next&&E.next.name&&!v.over&&!R2.busy)add(E.next.name+' IN '+E.next.in+(E.next.in===1?' TURN':' TURNS'));
-  if(hz&&(hz.name||hz.text))add(hz.name||'HAZARD',(hz.next&&(hz.next.text||(typeof hz.next==='string'&&hz.next)))||(home&&v.turn>2?'':hz.text),'hz');
+  if(hz&&(hz.name||hz.text))add(hz.name||'HAZARD',(hz.next&&(hz.next.text||(typeof hz.next==='string'&&hz.next)))||(v.turn>2?'':hz.text),'hz');
   if(v.strain&&!R2.busy)add('BOTH SHIPS RUNNING HOT','Hits land '+Math.round(v.strain*6)+'% harder.','hz');
   if(E.phaseName&&!R2.busy)add(E.phaseName);
-  if(E.signature)add(E.signature.name,home?'':E.signature.text);
-  (E.traits||[]).filter(Boolean).forEach(t=>add(t.name,home?'':t.t));
+  if(E.signature)add(E.signature.name,home||(E.traits||[]).length>1||hz?'':E.signature.text);
+  (E.traits||[]).filter(Boolean).forEach(t=>add(t.name,home||E.signature||hz||(E.traits||[]).length>1?'':t.t));
   n.appendChild(row);
   host.appendChild(n);
 }
