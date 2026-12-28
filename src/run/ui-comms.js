@@ -53,6 +53,9 @@ function hailMake(R){
     if(f.enemyId==='kael')return {kind:'kael',species:'human',seed,who:'WARDEN IDRIS KAEL',lines:['Five sectors, Pathfinder. I\'ve read every report.','You should have stayed lost.','Come, then. Let\'s finish it.']};
     if(t==='intercept'){const n=(R.marks||1);return {kind:'rear',species:'human',seed,who:'REARGUARD · '+r2U(nm),lines:[['Rearguard to Pathfinder. You were warned.','Second time, Pathfinder. There won\'t be many more.','Last warning. After this, the Warden comes himself.'][clamp(n-1,0,2)],'Cut your drive and stand by.']};}
     if(t==='guardian')return {kind:'cordon',species:'human',seed,who:'GATE WARDEN · '+r2U(nm),lines:['This gate is closed to you, Pathfinder.','Sector '+R.sector+' ends here. So do you.']};
+    if(f.enemyId==='corsair')return {kind:'trader',species:sp,seed,who:r2U(nm),lines:['No hard feelings, Pathfinder.','I have crew to feed, and you had the option.']};
+    if(def.faction==='Quiet Houses')return {kind:'anomaly',species:'none',seed,who:'NO CALLSIGN',lines:[hPick(['The channel opens. Nobody speaks. You can hear them breathing.','A carrier tone, held for nine seconds, then cut.'],seed),'They never do say what they want.']};
+    if(def.faction==='Lathe')return {kind:'machine',species:'machine',seed,who:'LATHE SWARM',lines:['MATERIAL IDENTIFIED. HULL GRADE: GOOD.','HOLD STILL. CUTTING BEGINS SHORTLY.']};
     return wreck?{kind:'wrecker',species:'human',seed,who:r2U(nm),lines:[hPick(['Nice ship. We\'ll take it in pieces.','Look what drifted in.','That hull\'s worth more than your crew.'],seed),'Cut your drive and maybe we leave you the hull.']}
       :{kind:'cordon',species:'human',seed,who:r2U(nm),lines:['Pathfinder, this is the '+nm+'. You\'ve been flagged.','Ninth Cordon authority. Cut your drive and stand by for boarding.']};
   }

@@ -6,7 +6,7 @@ function r2Fx(e,f){
     case 'first':return {banner:e.who==='you'?'YOU MOVE FIRST':'THEY MOVE FIRST',who:e.who,ms:650};
     case 'hit':return {beam:'you',slot:e.slot,kin:!!e.kin,hitFoe:1,flashAt:e.kin?.6:.26,at:'foe',n:[a(e.screen,'SCREEN'),a(e.hull,'HULL')].filter(Boolean).concat(e.screen||e.hull?[]:['NO EFFECT']),d:{eh:e.hull,es:e.screen},ms:e.kin?1150:850};
     case 'miss':return {beam:'you',slot:e.slot,kin:!!e.kin,miss:1,at:'foe',n:['MISS'],ms:e.kin?1000:750};
-    case 'enemy':return e.atk?{beam:'foe',arc:e.arc,kin:/broadside/.test(e.atk),ms:700}:null;
+    case 'enemy':return e.atk?{beam:'foe',arc:e.arc,kin:/broadside|cut/.test(e.atk),ms:700}:null;
     case 'hitTaken':return {arc:e.arc,glow:1,hitYou:1,at:'arc',n:[a(e.screen,r2U(e.arc)),a(e.hull,'HULL')].filter(Boolean),d:{ph:e.hull,arc:e.arc,ap:e.screen/cap*100},ms:850};
     case 'dodge':return {at:'you',n:['EVADED'],ms:600};
     case 'enemyMiss':return {at:'you',n:['THEY MISS'],ms:600};
@@ -21,6 +21,7 @@ function r2Fx(e,f){
     case 'order':return e.name==='alpha'?{call:'SEC · ALPHA STRIKE'}:null;
     case 'scan':return {call:'SCAN: NEXT MOVES REVEALED'};
     case 'fleeFailed':return {call:'WITHDRAWAL FAILED'};
+    case 'special':return Object.assign(e.id==='phase'?{banner:r2U(e.text),who:'enemy'}:{call:r2U(e.text)},{special:e.id,d:e.d,ms:e.id==='phase'?1500:1050});   /* every new enemy move, phase and hazard: its text as a callout */
   }
   return null;
 }
@@ -28,12 +29,13 @@ function r2Line(e,f){
   const wn=sl=>{const x=f.ship.fitted[sl];const p=x&&r2Part(x.part);return r2U(p?p.name:sl);};
   const sn=id=>r2U((RC.slotById(id)||{}).name||id);
   switch(e.t){
-    case 'hit':return {t:wn(e.slot)+' HITS. SCREEN -'+e.screen+', HULL -'+e.hull,k:'player'};
+    case 'special':return {t:r2U(e.text)+(e.detail?'. '+r2U(e.detail):''),k:/^(board|injured|lock|strain|phase|relay|decloak|turret)$/.test(e.id)?'warn':/^(boardHeld|boardSnapped|lockBroken|lockEnds|lockMissed|relayFailed|dronesLost)$/.test(e.id)?'shield':''};
+    case 'hit':return {t:wn(e.slot)+(e.slug?' (SLUG)':'')+' HITS. SCREEN -'+e.screen+', HULL -'+e.hull,k:'player'};
     case 'miss':return {t:wn(e.slot)+' MISSES',k:'miss'};
     case 'held':return {t:'HELD CHARGE RELEASED',k:'player'};
     case 'screenBreak':return {t:'ENEMY SCREEN BROKEN',k:'kill'};
     case 'weakPoint':return {t:'WEAK POINT HIT: '+r2U(e.part),k:'kill'};
-    case 'hitTaken':return {t:'ENEMY HITS '+r2U(e.arc)+' ARC. SCREEN -'+e.screen+', HULL -'+e.hull,k:e.hull>0?'hull':'shield'};
+    case 'hitTaken':return {t:(e.src==='turret'?'TURRET FIRE HITS ':'ENEMY HITS ')+r2U(e.arc)+' ARC. SCREEN -'+e.screen+', HULL -'+e.hull,k:e.hull>0?'hull':'shield'};
     case 'arcBreak':return {t:r2U(e.arc)+' SCREEN DOWN',k:'hull'};
     case 'dodge':return {t:'ENEMY FIRE EVADED',k:'miss'};
     case 'enemyMiss':return {t:'ENEMY FIRE MISSES',k:'miss'};
@@ -53,7 +55,7 @@ function r2Line(e,f){
     case 'fleeFailed':return {t:'WITHDRAWAL FAILED',k:'hull'};
     case 'won':return {t:'ENEMY DESTROYED',k:'kill'};
     case 'lost':return {t:'THE PATHFINDER IS DESTROYED',k:'hull'};
-    case 'enemy':{if(e.atk)return {t:'ENEMY FIRES '+r2U(e.atk)+' AT YOUR '+r2U(e.arc)+' ARC',k:'warn'};const m={close:'ENEMY CLOSES THE RANGE',open:'ENEMY OPENS THE RANGE',hold:'ENEMY HOLDS',repair:'ENEMY REPAIRS ITS SCREEN'}[e.intent];return m?{t:m,k:''}:null;}
+    case 'enemy':{const it=RD.INTENTS[e.intent];if(it&&it.line&&(e.atk||/^(shutters|reform)$/.test(e.intent)))return {t:r2U(it.line.replace('{arc}',e.arc||'')),k:'warn'};if(e.atk)return {t:'ENEMY FIRES '+r2U(e.atk)+' AT YOUR '+r2U(e.arc)+' ARC',k:'warn'};const m={close:'ENEMY CLOSES THE RANGE',open:'ENEMY OPENS THE RANGE',hold:'ENEMY HOLDS',repair:'ENEMY REPAIRS ITS SCREEN'}[e.intent];return m?{t:m,k:''}:null;}
     case 'first':return {t:e.who==='you'?'YOU MOVE FIRST':'THE ENEMY MOVES FIRST',k:'warn'};
     case 'brace':return {t:'BRACING THE '+r2U(e.arc)+' ARC',k:'shield'};
     case 'braced':return {t:'THE BRACE TAKES THE EDGE OFF',k:'shield'};
@@ -219,7 +221,7 @@ function r2Disp(f,v){
   if(!(R2.busy&&R2.pre))return d;
   const P=R2.pre,RG=['long','standard','close'];d.eh=P.eh;d.es=P.es;d.ph=P.ph;d.range=P.range||v.range;Object.keys(P.arcs).forEach(k=>d.arcs[k]=P.arcs[k]);
   R2.feed.slice(0,R2.feedN).forEach(l=>{const e=l.ev;
-    if(e&&e.t==='range'&&e.range)d.range=e.range;
+    if(e&&(e.t==='range'||e.t==='special')&&e.range)d.range=e.range;
     if(e&&e.t==='enemy'&&!e.atk&&(e.intent==='close'||e.intent==='open'))d.range=RG[clamp(RG.indexOf(d.range)+(e.intent==='close'?1:-1),0,2)];
     const x=l.fx;if(!x||!x.d)return;
     if(x.d.eh)d.eh=Math.max(0,d.eh-x.d.eh);if(x.d.es)d.es=Math.max(0,d.es-x.d.es);if(x.d.ph)d.ph=Math.max(0,d.ph-x.d.ph);
@@ -249,7 +251,7 @@ function r2Stage(host,f,v,opt){
   // arc labels
   const lab=[['fore',cx+rx+32,cy-14,'start'],['aft',cx-rx-32,cy-14,'end'],['port',cx,cy-ry+64,'middle'],['stbd',cx,cy+ry-18,'middle']];
   lab.forEach(l=>{const pct=Math.round(D.arcs[l[0]]);const low=pct<35;const br=(sel&&sel.type==='brace'&&sel.arc===l[0]);
-    g+='<text class="r2-al'+(low?' low':'')+(br?' br':'')+'" x="'+l[1]+'" y="'+(l[2]-24)+'" text-anchor="'+l[3]+'">'+r2U(l[0])+(br?' · BRACE':'')+(known===l[0]&&!R2.busy?' · TARGET':'')+'</text><text class="r2-av'+(low?' low':'')+'" x="'+l[1]+'" y="'+(l[2]+8)+'" text-anchor="'+l[3]+'">'+pct+'%</text>';});
+    g+='<text class="r2-al'+(low?' low':'')+(br?' br':'')+'" x="'+l[1]+'" y="'+(l[2]-24)+'" text-anchor="'+l[3]+'">'+r2U(l[0])+(br?' · BRACE':'')+(v.arcLock&&v.arcLock.arc===l[0]?' · LOCKED':known===l[0]&&!R2.busy?' · TARGET':'')+'</text><text class="r2-av'+(low?' low':'')+'" x="'+l[1]+'" y="'+(l[2]+8)+'" text-anchor="'+l[3]+'">'+pct+'%</text>';});
   // enemy screen ellipse and known attack line
   const alive=!(v.over==='won'&&D.eh<=0&&!R2.busy);
   if(alive){
@@ -294,7 +296,7 @@ function r2Stage(host,f,v,opt){
   const es=D.es==null?E.screenPips:Math.ceil(D.es/RC.PIP);
   const info=el('div','r2-ei');
   const sc=E.screenPipsMax?'◆'.repeat(Math.min(es,E.screenPipsMax))+'◇'.repeat(Math.max(0,E.screenPipsMax-es)):'NONE',am=Math.max(def.armourPips||0,E.armourMax||0,E.armour||0),ar=am?'◆'.repeat(Math.max(0,E.armour||0))+'◇'.repeat(Math.max(0,am-(E.armour||0))):'NONE';
-  const intent=E.intent?r2U(E.intent.atk||E.intent.id)+(E.intent.arc?' → '+r2U(E.intent.arc):'')+' · '+E.scanned+' TURN'+(E.scanned===1?'':'S'):'HIDDEN · SCAN TO READ';
+  const intent=E.intent?r2U((RD.INTENTS[E.intent.id]||{}).name||E.intent.atk||E.intent.id)+(E.intent.arc?' → '+r2U(E.intent.arc):'')+(E.scanned?' · '+E.scanned+' TURN'+(E.scanned===1?'':'S'):''):'HIDDEN · SCAN TO READ';
   info.innerHTML='<h3></h3><small></small><div class="r2-bar"><span>HULL</span><div class="qb"><i></i></div><b></b></div><div class="r2-pp"><span>SCREEN</span><b class="sc"></b></div><div class="r2-pp"><span>ARMOUR</span><b class="ar"></b></div><div class="r2-it"></div>';
   info.querySelector('h3').textContent=r2U(E.name||def.name);info.querySelector('small').textContent=r2U(def.faction)+' · SPEED '+v.speed.enemy;
   if((E.traits||[]).length){const tr=el('div','r2-trt');E.traits.forEach(t=>{const b=el('span');b.textContent=r2U(t.name);b.title=t.t;tr.appendChild(b);const d=el('small');d.textContent=r2U(t.t);tr.appendChild(d);});info.appendChild(tr);}
@@ -327,6 +329,11 @@ function r2Stage(host,f,v,opt){
   const od=el('div','r2-od');const first=v.first==='you';
   od.innerHTML='<span>TURN '+v.turn+'</span><span>SPEED YOU <b>'+v.speed.you+'</b> · FOE <b>'+v.speed.enemy+'</b></span><i class="'+(first?'you':'enemy')+'">'+(first?'YOU MOVE FIRST':'THEY MOVE FIRST')+'</i>';
   rw.appendChild(od);host.appendChild(rw);
+  /* what can be read without a scan: the warning, the rhythm, the phase, the drones, the signature and the sector's hazard */
+  if(!R2.busy&&!v.over){const tb=el('div','r2-tells'),tl=(t,c)=>{if(!t)return;const p=el('p',c||'');p.textContent=r2U(t);tb.appendChild(p);},ph=E.phase?'Phase '+E.phase+' of '+E.phases+': '+E.phaseName:'',dr=E.drones!=null?E.drones+' of '+E.dronesMax+' drones':'',nx=E.next?E.next.name+' in '+E.next.in+' turn'+(E.next.in===1?'':'s'):'';
+    tl(E.tell,'hot');tl([ph,dr,nx].filter(Boolean).join(' · '));if(E.signature&&v.turn<=2)tl(E.signature.name+': '+E.signature.text);
+    if(v.hazard)tl(v.hazard.next?v.hazard.next.text:v.turn<=2?v.hazard.name+': '+v.hazard.text:v.hazard.name,'hz');if(v.strain)tl('Both ships are running hot: hits land '+Math.round(v.strain*6)+'% harder','hz');
+    if(tb.childNodes.length)host.appendChild(tb);}
   host.appendChild(r2Qrow('YOUR HULL',D.ph/v.hullMax*100,Math.round(D.ph)+' / '+v.hullMax,'blue'));
   if(v.offline.length){const o=el('p','note bad');o.textContent='OFFLINE: '+v.offline.map(x=>r2U((RC.slotById(x)||{}).name||x)).join(', ');host.appendChild(o);}
   if(!(opt&&opt.home))r2CombatFeed(host,true);
@@ -383,7 +390,7 @@ function r2TacPanel(host,f,v){
   tb('Y · REPAIR',{type:'repair'},can('repair'),null,is('repair'));tb('H · HOLD',{type:'pass'},true,null,is('pass'));
   {const chance=Math.round(Math.min(95,40+RC.stat(f,'retreat',0)+RC.channelPower(f,'propulsion')*0.5));tb('F · FLEE '+chance+'%',{type:'flee'},true,'salmon',is('flee'));}
   host.appendChild(tr);
-  if(is('brace')){const ar=el('div','r2-tr r2-arcs');['fore','port','aft','stbd'].forEach(a=>ar.appendChild(r2Btn(r2U(a)+(E.intent&&E.intent.arc===a?' · TARGET':''),'lav',()=>r2Pick({type:'brace',arc:a},true),dis,'sm'+(sel.arc===a?' on':''))));host.appendChild(ar);}
+  if(is('brace')){const ar=el('div','r2-tr r2-arcs');['fore','port','aft','stbd'].forEach(a=>ar.appendChild(r2Btn(r2U(a)+(v.arcLock&&v.arcLock.arc===a?' · LOCKED':E.intent&&E.intent.arc===a?' · TARGET':''),'lav',()=>r2Pick({type:'brace',arc:a},true),dis,'sm'+(sel.arc===a?' on':''))));host.appendChild(ar);}
   host.appendChild(Object.assign(el('h4'),{textContent:'OFFICER ORDERS · FREE · ONCE EACH PER FIGHT'}));
   const keys={reroute:'Z',dodge:'X',weakpoint:'C',alpha:'V',triage:'B'},dn={reroute:'ENG',dodge:'OPS',weakpoint:'SCI',alpha:'SEC',triage:'MED'},orr=el('div','r2-or');
   v.orders.forEach(o=>{
@@ -419,15 +426,16 @@ function r2TacPanel(host,f,v){
 function r2Estimate(f,s){
   if(!s)return {head:'',sub:'',order:'',first:true};
   const E=f.enemy,base=RC.timeline(f,1)[0]==='you',pri=s.type==='flee'||s.type==='brace';
-  const first=pri||base,order=pri?'PRIORITY: YOU MOVE FIRST':first?'FASTER: YOU MOVE FIRST':'SLOWER: THEY MOVE FIRST';
+  const first=pri||base,order=pri?'PRIORITY: YOU MOVE FIRST':first&&E.intent&&E.intent.slow?'THEY TAKE THEIR TIME: YOU MOVE FIRST':first?'FASTER: YOU MOVE FIRST':'SLOWER: THEY MOVE FIRST';
   const o=(h,sub)=>({head:h,sub:sub,order:order,first:first});
   if(s.type==='fire'){
     const kin=!!RC.wstat(f,s.slot,'w.kinetic',0),hc=Math.round(RC.hitChance(f,s.slot,kin));
     let hint='';if(!kin)hint=E.screen>0?' · X1.5 VS SCREEN':E.armour>0?' · X0.5 VS ARMOUR':'';else hint=E.screen>0?' · X0.5 VS SCREEN':E.armour>0?' · X1.5 VS ARMOUR':'';
-    return o('FIRE '+r2WShort(f,s.slot),'HIT '+hc+'%'+hint+(f.range!=='standard'?' · '+r2U(f.range)+' RANGE':''));
+    if(E.cloaked&&!E.scanned)hint=' · IT IS CLOAKED';else if(kin&&RC.isSlug(f,s.slot))hint=' · RACKS EMPTY: SLUGS, 45% DAMAGE';
+    return o('FIRE '+r2WShort(f,s.slot),'HIT '+hc+'% · ABOUT '+Math.round(RC.expectedShot(f,s.slot))+' DAMAGE'+hint+(f.range!=='standard'?' · '+r2U(f.range)+' RANGE':''));
   }
   if(s.type==='alpha')return o('ALPHA STRIKE','FIRES EVERY READY WEAPON AT ONCE');
-  if(s.type==='scan')return o('SCAN','SHOWS THE ENEMY\'S NEXT '+(RC.stat(f,'scanTurns',2)+(RC.channelPower(f,'sensors')>=30?1:0)-1)+' MOVE(S) BEFORE YOU PICK');
+  if(s.type==='scan')return o('SCAN','SHOWS THE ENEMY\'S NEXT '+(RC.stat(f,'scanTurns',2)+(RC.channelPower(f,'sensors')>=30?1:0)-1<1?1:RC.stat(f,'scanTurns',2)+(RC.channelPower(f,'sensors')>=30?1:0)-1)+' MOVE(S) BEFORE YOU PICK');
   if(s.type==='range')return o(s.dir>0?'CLOSE THE RANGE':'OPEN THE RANGE','NOW '+r2U(f.range)+'. LANCES LIKE LONG, TORPEDOES LIKE CLOSE');
   if(s.type==='repair')return o('REPAIR A PART','COSTS '+RC.repairCost(f)+' SALVAGE');
   if(s.type==='flee')return o('FLEE','CHANCE '+Math.round(Math.min(95,40+RC.stat(f,'retreat',0)+RC.channelPower(f,'propulsion')*0.5))+'%. NO LOOT. IF IT FAILS THEY STILL MOVE');

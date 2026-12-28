@@ -124,6 +124,7 @@ function r2View(c,dt){
   X.textAlign='right';X.fillStyle=lav;X.fillText('ZOOM ×'+VW.zt,W-m-8*d,m+8*d);
   {const az=(Math.round(Math.atan2(VW.dir[1],VW.dir[0])*180/Math.PI)+360)%360,el=Math.round(Math.asin(clamp(VW.dir[2],-1,1))*180/Math.PI);X.fillText('BRG '+String(az).padStart(3,'0')+' · EL '+(el>=0?'+':'')+el,W-m-8*d,m+24*d);}
   X.textAlign='left';
+  {const hz=RM.hazard(R);if(hz){X.fillStyle='rgba(255,205,117,.85)';X.fillText('HAZARD · '+r2U(hz.name),m+8*d,m+24*d);}}
   /* centre ticks */
   X.fillStyle='rgba(148,176,194,.4)';X.fillRect(W/2-14*d,H/2,8*d,1*d);X.fillRect(W/2+6*d,H/2,8*d,1*d);X.fillRect(W/2,H/2-14*d,1*d,8*d);X.fillRect(W/2,H/2+6*d,1*d,8*d);
   /* target brackets and a short tag */

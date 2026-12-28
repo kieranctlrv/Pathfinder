@@ -93,7 +93,7 @@ function r2Space(c){
   /* empty scans leave a small X */
   (R.scanMarks||[]).forEach(p=>{const q=P(p);const cx=Math.round(q[0]),cy=Math.round(q[1]);x.fillStyle='rgba('+peri+',.7)';for(let i=-2;i<=2;i++){x.fillRect(cx+i,cy+i,1,1);x.fillRect(cx+i,cy-i,1,1);}});
   /* gate bearing (Operations perk) */
-  if(R.gateDir&&R.passage>=3&&R.passage<6&&RM.perk(R,'gateBearing'))saLine(x,O,P(R.gateDir.map(q=>q*9)),'rgba('+spHex('yellow')+',.7)',3);
+  if(R.gateDir&&R.passage>=3&&R.passage<RM.guardianAt(R)&&RM.perk(R,'gateBearing'))saLine(x,O,P(R.gateDir.map(q=>q*9)),'rgba('+spHex('yellow')+',.7)',3);
   /* the course line to a planned or engaged destination */
   const sel=S.homeSel&&/^c\d$/.test(S.homeSel)?+S.homeSel.slice(1):SP.prev!=null&&!S.engaged?SP.prev:null,dest=S.dest&&/^c\d$/.test(S.dest.id)?+S.dest.id.slice(1):null;
   if(choose&&(sel!=null||dest!=null)){const ix=dest!=null?dest:sel,cc=R.cards[ix];if(cc&&cc.p&&cc.found)saLine(x,O,P(cc.p),'rgba('+spHex('orange')+',.95)',2);}
@@ -171,11 +171,11 @@ function r2Space(c){
   if(hov){X.font=cfont(13*d,1);lab(hov.x,hov.y,hov.t,hov.col,1);}
   /* scale bar: two light years at the ship's depth */
   {const f2=P(ship)[2]*k*2;if(f2>8*d&&f2<W*.45){const bx=W-14*d-f2,by=H-34*d;X.fillStyle='rgba(148,176,194,.75)';X.fillRect(bx,by,f2,1*d);X.fillRect(bx,by-4*d,1*d,9*d);X.fillRect(bx+f2-1*d,by-4*d,1*d,9*d);X.font=cfont(11*d);X.textAlign='right';X.fillText('2 LY',W-14*d,by-8*d);X.textAlign='left';X.font=cfont(13*d,1);}}
-  if(R.gateDir&&R.passage>=3&&R.passage<6&&RM.perk(R,'gateBearing')){const g=P(R.gateDir.map(q=>q*9));lab(g[0],g[1],'GATE BEARING','rgb('+spHex('yellow')+')');}
+  if(R.gateDir&&R.passage>=3&&R.passage<RM.guardianAt(R)&&RM.perk(R,'gateBearing')){const g=P(R.gateDir.map(q=>q*9));lab(g[0],g[1],'GATE BEARING','rgb('+spHex('yellow')+')');}
   X.fillStyle='rgba(0,0,0,.10)';for(let yy=0;yy<H;yy+=3*d)X.fillRect(0,yy,W,1*d);
   const vg=X.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.45)');X.fillStyle=vg;X.fillRect(0,0,W,H);
   X.font=cfont(12*d);X.fillStyle='rgba(200,206,230,.75)';X.textBaseline='alphabetic';
-  X.fillText('SECTOR '+R.sector+' · '+r2U(r2Sec().name)+' · PASSAGE '+Math.min(R.passage,7),12*d,H-12*d);
+  X.fillText('SECTOR '+R.sector+' · '+r2U(r2Sec().name)+' · PASSAGE '+r2PassN(R)+(RM.hazard(R)?' · '+r2U(RM.hazard(R).name):''),12*d,H-12*d);
   if(!choose){X.textAlign='right';X.fillText(r2PhaseText(),W-12*d,H-12*d);X.textAlign='left';}
   if(SCA.fadeT&&now-SCA.fadeT<650){const u=(now-SCA.fadeT)/650;X.fillStyle='rgba(8,10,22,'+(1-u).toFixed(3)+')';X.fillRect(0,0,W,H);}
 }

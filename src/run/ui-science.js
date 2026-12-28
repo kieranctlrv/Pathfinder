@@ -34,7 +34,7 @@ function r2SciView(root){
     r2Post($('#sc-post',root),'science',scSay(R));
     const go=$('#sc-go',root);go.textContent=SP.anim?'SCANNING...':pv?'SCAN · '+pv.scanMin+' MIN':'SCAN';go.disabled=!can;
     $$('[data-sm]',root).forEach(b=>{b.classList.toggle('on',SP.mode===b.dataset.sm);b.disabled=!can;});
-    $('#sc-title',root).textContent='SCAN RECORD · PASSAGE '+Math.min(Math.max(R.passage,1),7)+' OF 7';
+    $('#sc-title',root).textContent='SCAN RECORD · PASSAGE '+r2PassN(R);
     $('#sc-kv',root).innerHTML=[['SENSOR POWER',R.power.sensors+' / '+Math.floor(RC.ceiling(pf,'sensors'))],['SCAN REACH',fmt(RM.scanReach(R,SP.mode))+' LY'],['FOE TYPE INTEL',r2Stat('huntIntelType',0)>0?'ON':'OFF · NEEDS A SENSOR PART'],['WEAK SIDE INTEL',r2Stat('huntIntelSide',0)>0?'ON':'OFF · NEEDS A SENSOR PART']].map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('');
     const list=choose?R.cards.map((c,i)=>({c,i})).filter(o=>!o.c.p||o.c.found):[];
     const key=R.phase+'|'+list.map(o=>o.i+':'+(o.c.id?1:0)+':'+Math.round(distTo('c'+o.i)*10)).join(',')+'|'+r2Stat('huntIntelSide',0);

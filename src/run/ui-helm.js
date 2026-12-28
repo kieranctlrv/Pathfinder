@@ -58,7 +58,7 @@ function r2HelmView(root){
     const choose=R.phase==='choose'&&!R.over,ix=choose?hlSel():-1,c=ix>=0?R.cards[ix]:null,mw=Math.max(1,maxWarp());
     const w=S.engaged&&S.warpEff>=1?S.warpEff:(S.warpSet>=1?S.warpSet:Math.min(6,mw)),G=hlGate(R);
     {const map=S.helmMode==='map';$('#smap',root).hidden=!map;$('#stars',root).hidden=map;$$('[data-hm]',root).forEach(b=>b.classList.toggle('on',b.dataset.hm===S.helmMode));}
-    $('#hl-title').textContent='SECTOR '+R.sector+' OF 5 · PASSAGE '+Math.min(R.passage,7)+' OF 7';
+    $('#hl-title').textContent='SECTOR '+R.sector+' OF 5 · PASSAGE '+r2PassN(R);
     r2Post($('#hl-post',root),'operations',hlSay(R,c,ix,G));
     $('.hl-sl',root).hidden=!choose;
     const sl=$('#hl-sl',root);sl.max=fmt(mw);if(document.activeElement!==sl)sl.value=S.warpSet>=1?S.warpSet:w;sl.style.setProperty('--p',((+sl.value-1)/Math.max(.1,mw-1)*100)+'%');
@@ -96,5 +96,5 @@ function hlSay(R,c,ix,G){
   if(R.ship.lumite<2)return 'Lumite\'s thin. Short hops until we find more.';
   if(G.bearing)return 'Gate bearing\'s plotted. Keep the nose pointed at it.';
   if(S.engaged)return 'Holding course. I\'ll call it when we drop out.';
-  return 'Passage '+Math.min(Math.max(R.passage,1),7)+' of 7. Every fold toward the gate counts.';
+  return 'Passage '+r2PassN(R).toLowerCase()+'. Every fold toward the gate counts.';
 }

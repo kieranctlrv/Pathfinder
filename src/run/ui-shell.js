@@ -17,6 +17,7 @@ const R2_CHC={propulsion:'orange',shields:'lav',sensors:'blue',weapons:'salmon'}
 const R2_PRESET={BALANCED:[25,25,25,25],OFFENCE:[10,20,10,60],DEFENCE:[20,60,10,10],SPEED:[60,20,10,10],SENSORS:[10,20,60,10]};
 const R2_PRE={bal:'BALANCED',cru:'SPEED',def:'DEFENCE',sur:'OFFENCE'};
 const r2U=s=>String(s==null?'':s).toUpperCase();
+const r2PassN=r=>Math.min(Math.max(r.passage,1),RM.passages(r))+' OF '+RM.passages(r);   /* passage n of this sector's own count */
 const r2Part=id=>RC.partById(id);
 const r2PName=h=>{const p=r2Part(h.part);return r2U(p?p.name:h.part)+' MK '+R2_MK[clamp((h.tier||1),1,3)-1]+(h.lv?' · LV '+h.lv:'');};
 /* a part's level line: LV, XP to the next level, and what teaches it */
@@ -70,7 +71,7 @@ function r2Bridge(){
     nodes['c'+i]={id:'c'+i,type:R2_NODE[c.type],layer:1,x,y,links:[],name:r2NodeName(c,i,cards),tag:c.p&&!c.id?'UNIDENTIFIED':R2_TYPE[c.type],rev:true,base:false,gate:false};});
   nodes.cur.links=nodes.cur.links.filter(k=>nodes[k]);
   const sec=r2Sec();
-  nodes.goal={id:'goal',type:'gate',layer:2,x:35,y:17,links:[],name:r2U(sec.name),tag:R.passage>=6?'SECTOR GUARDIAN':'END OF SECTOR '+R.sector,rev:true,base:false,gate:true};
+  nodes.goal={id:'goal',type:'gate',layer:2,x:35,y:17,links:[],name:r2U(sec.name),tag:R.passage>=RM.guardianAt(R)?'SECTOR GUARDIAN':'END OF SECTOR '+R.sector,rev:true,base:false,gate:true};
   Object.keys(SYS).forEach(k=>delete SYS[k]);Object.keys(nodes).forEach(k=>{SYS[k]=nodes[k];});
   S.known={};Object.keys(nodes).forEach(k=>{S.known[k]=true;});
   S.unlocked={};cards.forEach((c,i)=>{if(nodes['c'+i])S.unlocked['c'+i]=true;});S.visited={cur:true};
@@ -97,7 +98,7 @@ function r2Hdr(){
   const sec=r2Sec(),fight=R.phase==='fight';
   const a=$('#d-day'),b=$('#d-date'),c=$('#clock'),h=$('#hstat'),sd=$('#sd');
   if(a)a.textContent='SECTOR '+R.sector;
-  if(b)b.textContent='PASSAGE '+Math.min(R.passage,7)+' OF 7';
+  if(b)b.textContent='PASSAGE '+r2PassN(R);
   const st=r2ShipTime(R);if(c&&c.textContent!==st.hm)c.textContent=st.hm;
   if(h){const t=r2U(sec.name)+', DAY '+st.day+(R2.pause?', PAUSED':'')+', THREAT '+Math.round(R.threat)+'%';if(h.textContent!==t)h.textContent=t;}
   r2PauseBtn(c);
@@ -130,7 +131,7 @@ function r2Top(R,sec,st,fight){
   set('lum',(Math.round(sh.lumite*10)/10).toFixed(1),sh.lumite<2?2:sh.lumite<4?1:0);
   set('sal',sh.salvage,0);set('trp',Math.round(sh.torpedoes*10)/10,sh.torpedoes<1?1:0);set('dat',R.data,0);
   set('thr',Math.round(R.threat)+'%',R.threat>=84?2:R.threat>=59?1:0);
-  const w=$('.tb-where',host),wt='SECTOR '+R.sector+' · '+r2U(sec.name)+' · '+Math.min(R.passage,7)+'/7'+(fight?' · ENGAGED':'');if(w.textContent!==wt)w.textContent=wt;w.classList.toggle('hot',fight);
+  const w=$('.tb-where',host),wt='SECTOR '+R.sector+' · '+r2U(sec.name)+' · '+r2PassN(R).replace(' OF ','/')+(fight?' · ENGAGED':'');if(w.textContent!==wt)w.textContent=wt;w.classList.toggle('hot',fight);
   const t=$('.tb-time span',host),tt='D'+st.day+' '+st.hm;if(t.textContent!==tt)t.textContent=tt;
   const sn=$('.tb-snd',host);sn.textContent=S.mute?'SOUND OFF':'SOUND';sn.classList.toggle('on',!!S.mute);
   const pb=$('.tb-pause',host),pt=R2.pause?'RESUME':'PAUSE';if(pb.textContent!==pt)pb.textContent=pt;pb.classList.toggle('on',!!R2.pause);pb.disabled=!!R.over;
@@ -270,6 +271,7 @@ function r2Mini(host,items,cur,fn){
 function r2Do(r,okMsg){
   if(!r||r.ok===false){r2Snd('err');r2Say(r&&r.why?r.why:'NOT POSSIBLE',true);}
   else if(okMsg)r2Say(okMsg);
+  if(r&&r.ok!==false&&R2.R.phase==='fight'&&R2.R.fight&&R2.R.fight.turn<=1&&curView!=='tactical'){R2.sel=null;R2.feed=[];R2.busy=false;R2.pop=null;r2Say('BATTLE STATIONS',true);r2Alert('red');go('tactical');}   /* a choice that ends in a fight */
   r2Save();r2Render();return r;
 }
 
@@ -390,7 +392,7 @@ function r2PhaseText(){
 function r2NextMark(){const R=R2.R;return R.marks<3?RM.MARKS[R.marks]:null;}
 function r2OrderLine(){
   const R=R2.R,sec=r2Sec(),m=r2NextMark();
-  return {t:'SECTOR '+R.sector+' OF 5: '+r2U(sec.name),h:'PASSAGE '+Math.min(R.passage,7)+' OF 7. THREAT '+Math.round(R.threat)+'%'+(m!=null?'. NEXT INTERCEPT AT '+m+'%.':'.'),act:null};
+  return {t:'SECTOR '+R.sector+' OF 5: '+r2U(sec.name),h:'PASSAGE '+r2PassN(R)+(RM.hazard(R)?'. '+r2U(RM.hazard(R).name):'')+'. THREAT '+Math.round(R.threat)+'%'+(m!=null?'. NEXT INTERCEPT AT '+m+'%.':'.'),act:null};
 }
 function r2Actions(){
   const R=R2.R,a=[];
@@ -416,6 +418,8 @@ function r2CardTags(c){
   if(c.p&&!c.id)return ['UNIDENTIFIED: '+spBlipName(c)+'. SCAN AGAIN TO IDENTIFY, OR FOLD AND SEE'];
   const R=R2.R,I=RM.cardIntel(R,c),L=[];
   if(c.type==='contact')L.push(I.foe?'HOSTILE: '+r2U(I.foe):'HOSTILE, TYPE UNKNOWN');
+  if(I.hard)L.push('DANGEROUS: ONE STEP TOUGHER, BETTER SALVAGE');
+  if(I.foe&&(RD.ENEMIES[c.foe]||{}).toll)L.push('IT MAY TAKE A TOLL INSTEAD OF A FIGHT');
   if(c.type==='guardian'){L.push(I.foe?'GUARDIAN: '+r2U(I.foe):'SECTOR GUARDIAN');L.push(R.sector===5?'ENDS THE RUN IF BEATEN':'REWARD: PICK 1 OF 3+ PARTS');if(R.sector===1)L.push('UNLOCKS WEAPON SLOT 3');if(R.sector===2)L.push('UNLOCKS WEAPON SLOT 4');}
   if(I.weakSide)L.push('WEAK SIDE: '+r2U(I.weakSide));
   if(c.type==='wreck')L.push('LOOT: 2 SAFE PICKS, 2 RISKY');
@@ -431,7 +435,7 @@ function r2HomeMap(){
   if(r2HomeStage())return;
   const R=R2.R,choose=R.phase==='choose'&&!R.over,sel=S.homeSel&&SYS[S.homeSel]&&/^c\d$/.test(S.homeSel)&&choose?S.homeSel:null;
   const trip=!!(choose&&S.engaged&&S.dest&&/^c\d$/.test(S.dest.id)),mode=(trip&&(!sel||sel===S.dest.id))?'trip':(sel?'plan':'idle');
-  $('#hm-title').textContent=trip?'UNDER WAY TO '+SYS[S.dest.id].name:'SECTOR '+R.sector+': '+r2U(r2Sec().name)+', PASSAGE '+Math.min(R.passage,7)+' OF 7';
+  $('#hm-title').textContent=trip?'UNDER WAY TO '+SYS[S.dest.id].name:'SECTOR '+R.sector+': '+r2U(r2Sec().name)+', PASSAGE '+r2PassN(R);
   $('#mc-idle').hidden=mode!=='idle';$('#mc-plan').hidden=mode!=='plan';$('#mc-trip').hidden=mode!=='trip';
   spCam();
   if(mode==='idle'){
@@ -713,7 +717,7 @@ function r2FoldCard(ix){
   VW.at={pass:pass0,ix};
   if(!r||r.ok===false){r2Snd('err');r2Say(r&&r.why?r.why:'CANNOT FOLD',true);r2Render();return false;}
   R2.last=label;R2.course=null;S.homeSel=null;R2.encHide=false;R2.holdOpen=null;SP.aim=null;SP.anim=null;
-  {const t=360+(R.shipMin||0),x=Math.floor(t%1440);r2Vox({k:'div',t:'PASSAGE '+Math.min(R.passage,7)+' · '+r2U(r2Sec().name)+' · '+pad(Math.floor(x/60),2)+':'+pad(x%60,2)});}
+  {const t=360+(R.shipMin||0),x=Math.floor(t%1440);r2Vox({k:'div',t:'PASSAGE '+r2PassN(R)+' · '+r2U(r2Sec().name)+' · '+pad(Math.floor(x/60),2)+':'+pad(x%60,2)});}
   {const cu=R.cur||{},m=R.fight&&R.fight.meta,E=R.fight?RC.view(R.fight).enemy:null,rows=r2CardTags(c).filter(t=>!/^UNIDENTIFIED/.test(t));
    if(m&&m.hunt!=null&&m.hunt>=0){r2VoxCard('INTERCEPT '+['I','II','III'][m.hunt]+': '+(E?E.name:'THE REARGUARD'),['KAEL\'S REARGUARD HAS CAUGHT UP. THREAT '+Math.round(R.threat)+'%.','THE FOLD TO '+label+' RESUMES AFTER THE FIGHT.'],'red');}
    else r2VoxCard('ARRIVED: '+(E?E.name+', '+label:label),rows,R.phase==='fight'?'red':'');
@@ -737,7 +741,7 @@ function r2FoldCard(ix){
 }
 function r2LeaveGate(){
   const R=R2.R,r=RM.leaveGate(R);r2Snd('warpUp');
-  if(r&&r.ok!==false){R2.last='SECTOR ENTRY';R2.encHide=false;r2Vox({k:'div',t:'SECTOR '+R.sector+' OF 5 \u00b7 '+r2U(r2Sec().name)});r2Say('SECTOR '+R.sector+': '+r2U(r2Sec().name));r2Voice('sectorEnter',{sector:r2Sec().name});if(curView==='cargo')go('home');}
+  if(r&&r.ok!==false){R2.last='SECTOR ENTRY';R2.encHide=false;r2Vox({k:'div',t:'SECTOR '+R.sector+' OF 5 \u00b7 '+r2U(r2Sec().name)});r2Say('SECTOR '+R.sector+': '+r2U(r2Sec().name));{const hz=RM.hazard(R);if(hz)r2VoxCard('HAZARD: '+hz.name,[hz.text],'red');}r2Voice('sectorEnter',{sector:r2Sec().name});if(curView==='cargo')go('home');}
   r2Do(r);
 }
 

@@ -8,8 +8,8 @@ const TR_ROWS=150;
 
 /* a throwaway fight from the ship as it is now: the numbers a real fight would start with */
 function trFight(){
-  const R=R2.R,k=JSON.stringify([R.power,R.ship.fitted,R.ship.unlocked,Math.round(R.ship.hull),R.ship.torpedoes,Object.keys(R.officers).map(d=>[R.officers[d].level,R.officers[d].alive])]);
-  if(k!==TR.key||!TR.f){TR.key=k;try{const cl=o=>JSON.parse(JSON.stringify(o));TR.f=RC.start(cl(R.ship),cl(R.officers),Object.keys(RD.ENEMIES)[0],1,cl(R.power));}catch(_){TR.f=null;}}
+  const R=R2.R,k=JSON.stringify([R.sector,R.power,R.ship.fitted,R.ship.unlocked,Math.round(R.ship.hull),R.ship.torpedoes,Object.keys(R.officers).map(d=>[R.officers[d].level,R.officers[d].alive])]);
+  if(k!==TR.key||!TR.f){TR.key=k;try{const cl=o=>JSON.parse(JSON.stringify(o));TR.f=RC.start(cl(R.ship),cl(R.officers),Object.keys(RD.ENEMIES)[0],1,cl(R.power),{hz:(RM.hazard(R)||{}).id});}catch(_){TR.f=null;}}
   return TR.f;
 }
 

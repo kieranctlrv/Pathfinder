@@ -47,7 +47,7 @@ function r2GateButtons(host){
     host.appendChild(r2Choice('RAISE '+r2U(pt.name)+' MK '+R2_MK[f.tier-1]+(f.tier<3?' TO MK '+R2_MK[f.tier]:' (MAX)'),f.tier<3?[['COSTS '+c+' SALVAGE','bad']]:[],()=>r2Do(RM.refit(R,'tier',sl)),f.tier>=3||sh.salvage<c,'peri'));
   });
 }
-function r2CostText(c){const t=[];if(c.hull)t.push('HULL -'+c.hull);if(c.lumite)t.push('LUMITE -'+c.lumite);return t.join(', ')||'FREE';}
+function r2CostText(c){const t=[];if(c.hull)t.push('HULL -'+c.hull);if(c.lumite)t.push('LUMITE -'+c.lumite);if(c.salvage)t.push('SALVAGE -'+c.salvage);if(c.data)t.push('DATA -'+c.data);return t.join(', ')||'FREE';}
 function r2RewText(r){const t=[];if(r.salvage)t.push('+'+r.salvage+' SALVAGE');if(r.lumite)t.push('+'+r.lumite+' LUMITE');if(r.torpedoes)t.push('+'+r.torpedoes+' TORPEDOES');if(r.data)t.push('+'+r.data+' DATA');if(r.part)t.push('1 PART');return t.join(', ')||'NOTHING';}
 function r2Enc(){
   const box=$('#enc');if(!box)return;
@@ -90,9 +90,9 @@ function r2Enc(){
     const ev=R.event;pn.style.setProperty('--pc','var(--yellow)');h3.textContent=r2U(ev.name);
     line(ev.text||ev.desc||'A DECISION IS NEEDED.');
     ev.choices.forEach((c,ix)=>{
-      const tags=[['COST: '+r2CostText(c.cost||{}),(c.cost&&(c.cost.hull||c.cost.lumite))?'bad':'info'],['GAIN: '+r2RewText(c.reward||{}),'good']];
+      const tags=[['COST: '+r2CostText(c.cost||{}),(c.cost&&(c.cost.hull||c.cost.lumite))?'bad':'info'],['GAIN: '+r2RewText(c.reward||{}),'good']];if(ev.toll){tags.length=c.fight?0:1;tags.push(c.fight?['STARTS A FIGHT','bad']:['THEY LET YOU PASS','good']);}
       if(c.risk)tags.push(['RISK: '+c.risk.chance+'% FOR HULL -'+c.risk.penalty.hull,'bad']);
-      ch.appendChild(r2Choice(c.label,tags,()=>{const r=RM.eventChoice(R,ix);if(r&&r.ok)r2Say(r.bad?'IT WENT BADLY':'DONE',r.bad);r2Do(r);},(c.cost&&c.cost.lumite||0)>R.ship.lumite,'lav'));
+      ch.appendChild(r2Choice(c.label,tags,()=>{const r=RM.eventChoice(R,ix);if(r&&r.ok&&!ev.toll)r2Say(r.bad?'IT WENT BADLY':'DONE',r.bad);r2Do(r);},(c.cost&&c.cost.lumite||0)>R.ship.lumite||(c.cost&&c.cost.salvage||0)>R.ship.salvage||(c.cost&&c.cost.data||0)>R.data,'lav'));
     });
     return;
   }
@@ -122,7 +122,7 @@ R2V.helm=root=>{
   r2WireMap($('#smap',root));
   const p=r2P('HELM CONTROL','orange'),b=r2Body(p);
   const choose=R.phase==='choose'&&!R.over;
-  if(!choose){b.appendChild(r2Note(r2PhaseText()));b.appendChild(r2KV([['LUMITE',(Math.round(R.ship.lumite*10)/10)+' OF '+r2Stat('lumiteCap',10)],['THREAT',Math.round(R.threat)+'%'],['PASSAGE',Math.min(R.passage,7)+' OF 7']]));}
+  if(!choose){b.appendChild(r2Note(r2PhaseText()));b.appendChild(r2KV([['LUMITE',(Math.round(R.ship.lumite*10)/10)+' OF '+r2Stat('lumiteCap',10)],['THREAT',Math.round(R.threat)+'%'],['PASSAGE',r2PassN(R)]]));}
   else{
     const sel=S.homeSel&&/^c\d$/.test(S.homeSel)?+S.homeSel.slice(1):0,c=R.cards[sel]||R.cards[0],ix=R.cards.indexOf(c);
     const big=el('div','wbig');big.innerHTML='<span></span><small>LUMITE FOR THIS FOLD</small>';big.querySelector('span').textContent=(Math.round(c.fuel*100)/100).toFixed(1);b.appendChild(big);
@@ -295,7 +295,7 @@ function r2RearPanel(root){
   RM.MARKS.forEach((mk,ix)=>{const t=el('u',R.marks>ix?'hit':'');t.style.left=mk+'%';t.innerHTML='<em>INTERCEPT '+['I','II','III'][ix]+'</em>';bar.appendChild(t);});
   b.appendChild(bar);
   b.appendChild(r2KV([['THREAT',Math.round(R.threat)+'%'],['NEXT INTERCEPT',m!=null?'AT '+m+'%':'NONE LEFT'],['INTERCEPTS BEATEN',R.stats.hunts],['FOLDS THIS RUN',R.stats.folds]]));
-  RM.MARKS.forEach((mk,ix)=>{const f=RD.ENEMIES[RM.HUNT_FOE[ix]];b.appendChild(r2Note('HUNT '+['I','II','III'][ix]+' AT '+mk+'%: '+(R.marks>ix?'TRIGGERED':(r2Stat('huntIntelType',0)>0?r2U(f.name):'FOE UNKNOWN. A SENSOR PART SHOWS IT'))));});
+  RM.MARKS.forEach((mk,ix)=>{const f=RD.ENEMIES[RM.interceptFoe(R,ix)];b.appendChild(r2Note('HUNT '+['I','II','III'][ix]+' AT '+mk+'%: '+(R.marks>ix?'TRIGGERED':(r2Stat('huntIntelType',0)>0?r2U(f.name):'FOE UNKNOWN. A SENSOR PART SHOWS IT'))));});
   b.appendChild(r2Note('THREAT RISES WITH SHIP TIME. THE REARGUARD INTERCEPTS YOU AT EACH MARK; BEATING ONE DROPS THREAT BY 35.'));
   root.appendChild(p);
 }
@@ -322,7 +322,7 @@ R2V.missions=root=>{
       RM.SECTORS.forEach((sc,i)=>{
         const n=i+1,done=R.sector>n||(R.over==='won'&&n===5),cur=R.sector===n&&!R.over;
         const g=RD.ENEMIES[RM.GUARDIANS[n]];
-        body.appendChild(card('SECTOR '+n+': '+r2U(sc.name)+(done?'  (COMPLETE)':cur?'  (CURRENT)':''),n===5?'REACH THE END OF THE SILL AND BREAK KAEL.':'CROSS SEVEN PASSAGES, BEAT THE GUARDIAN, AND REFIT AT THE GATE.',[(done||(cur&&R.passage>6)?'[X] ':'[ ] ')+'BEAT THE GUARDIAN: '+r2U(g?g.name:'UNKNOWN'),n<5?(R.sector>n?'[X] ':'[ ] ')+'REFIT AT THE GATE':'[ ] BREAK KAEL'],done?'done':cur?'on':'locked'));
+        body.appendChild(card('SECTOR '+n+': '+r2U(sc.name)+(done?'  (COMPLETE)':cur?'  (CURRENT)':''),n===5?'REACH THE END OF THE SILL AND BREAK KAEL.':'CROSS '+RM.passages(R,n)+' PASSAGES, BEAT THE GUARDIAN, AND REFIT AT THE GATE.'+(RD.HAZARDS[n]&&R.sector>=n?' '+r2U(RD.HAZARDS[n].name)+': '+r2U(RD.HAZARDS[n].text):''),[(done||(cur&&R.passage>RM.guardianAt(R))?'[X] ':'[ ] ')+'BEAT THE GUARDIAN: '+r2U(g?g.name:'UNKNOWN'),n<5?(R.sector>n?'[X] ':'[ ] ')+'REFIT AT THE GATE':'[ ] BREAK KAEL'],done?'done':cur?'on':'locked'));
       });
       body.appendChild(el('p','note',r2U('KAEL IS CLOSE BEHIND. THREAT RISES WHEN YOU FOLD. DO NOT LET THE LUMITE RUN OUT.')));
     }else{
