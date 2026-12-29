@@ -38,11 +38,15 @@ function r2GateButtons(host){
   const R=R2.R,sh=R.ship,rc=RM.repairCost(R);
   const free=false;
   const pay=c=>[c?c+' salvage':'Free',c&&sh.salvage<c?'lock':c?'risk':'gain'];
-  OFW.n=0;ofHead(host,'REPAIR AND RESUPPLY');
+  const O=R.offers;OFW.n=0;if(O&&O.gate){const T=ydTeam(O.team);ofHead(host,'PARTS FOR SALE'+(T?' · THIS GATE DEALS IN '+r2U(T.name):''));r2OfferChoices(host);}
+  ofHead(host,'REPAIR AND RESUPPLY');
   ofRow(host,{t:'Repair hull +50',icon:ofIcon('hull'),tags:sh.hull>=sh.hullMax?[['Hull is full','info']]:[pay(free?0:rc)],lock:sh.hull>=sh.hullMax||(!free&&sh.salvage<rc),fn:()=>r2Do(RM.refit(R,'hull')),col:'orange'});
-  ofRow(host,{t:'+4 lumite',icon:ofIcon('lum'),tags:[pay(3)],lock:sh.salvage<3,fn:()=>r2Do(RM.refit(R,'lumite')),col:'orange'});
+  ofRow(host,{t:'+5 lumite',icon:ofIcon('lum'),tags:[pay(3)],lock:sh.salvage<3,fn:()=>r2Do(RM.refit(R,'lumite')),col:'orange'});
   /* the dock also mends what is knocked out, and opens the yard */
   const bad=YP.SLOTS.filter(q=>sh.fitted[q.id]&&sh.offline[q.id]),up=YP.SLOTS.filter(q=>sh.fitted[q.id]&&!sh.offline[q.id]&&yx.ready(sh.fitted[q.id])),k=yx.cost();
+  /* time on the bench: the part nearest to its upgrade, half way there for salvage */
+  YP.SLOTS.map(q=>({q,c:sh.fitted[q.id]&&!sh.offline[q.id]?RM.tuneCost(R,q.id):null})).filter(o=>o.c!=null).sort((a,b)=>(sh.fitted[b.q.id].xp||0)-(sh.fitted[a.q.id].xp||0)).slice(0,2).forEach(o=>{const f=sh.fitted[o.q.id];
+    ofRow(host,{t:'Train the '+YP.byId[f.part].name,icon:ofIcon(f.part),tags:[pay(o.c)],sub:(f.xp>=.5?'It earns its upgrade.':'Half way to an upgrade. It is '+Math.round((f.xp||0)*100)+'% there now.'),lock:sh.salvage<o.c,fn:()=>r2Do(RM.refit(R,'tune',o.q.id)),col:'yellow'});});
   ofHead(host,'THE YARD');
   bad.forEach(q=>ofRow(host,{t:'Repair '+YP.byId[sh.fitted[q.id].part].name,icon:ofIcon(sh.fitted[q.id].part),tags:[pay(k)],sub:'Knocked out. It does nothing until it is repaired.',lock:sh.salvage<k,fn:()=>r2Do(yx.repair(q.id),'REPAIRED'),col:'salmon'}));
   ofRow(host,{t:'Open the yard',icon:ofIcon('hull'),tags:[['Free','gain']],sub:up.length?(up.length>1?up.length+' parts have earned an upgrade.':YP.byId[sh.fitted[up[0].id].part].name+' has earned an upgrade.'):'Swap parts while she is in the clamps. The gate will wait.',lock:false,fn:()=>{R2.encHide=true;r2Enc();go('engineering');},col:'blue'});

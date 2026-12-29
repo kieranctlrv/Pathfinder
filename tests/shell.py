@@ -106,11 +106,11 @@ def main():
         pg.keyboard.press("Enter"); pg.wait_for_timeout(200)
         pg.wait_for_timeout(1700)
         tip = lambda: pg.evaluate("()=>{const t=document.querySelector('.th');return t&&!t.hidden?t.innerText:null}")
-        check("run a scan" in (tip() or "").lower(), "first tip is about scanning")
+        check("scan" in (tip() or "").lower(), "first tip is about scanning")
         shot(pg, "tip_scan")
         st = au(pg)
         check(st["cur"] == "lanes", "sector 1 music is playing: %s" % st)
-        pg.get_by_text("SCAN AHEAD", exact=False).first.click(); pg.wait_for_timeout(2600)
+        pg.locator("#ch-scan").click(); pg.wait_for_timeout(2600)
         pg.evaluate("()=>{const R=__R2.R;R.cards.forEach((c,i)=>{c.found=true;});R.cards[0].id=false;__R2.render()}")
         pg.wait_for_timeout(1800); shot(pg, "tip_pick")
         pg.keyboard.press("2"); pg.wait_for_timeout(2300); shot(pg, "tip_fold")
@@ -161,7 +161,7 @@ def main():
         def heard(js, wait=500):
             pg.evaluate("()=>{__N.length=0;}"); pg.evaluate("()=>{const R=__R2.R,M=RunMap,C=RunCore;" + js + "}"); pg.wait_for_timeout(wait)
             return pg.evaluate("()=>[...new Set(__N)]")
-        pg.get_by_text('FOCUS', exact=True).first.click()   # the first sound wakes the audio context
+        pg.locator('.tab').nth(1).click()   # the first sound wakes the audio context
         for want, js in [("shoals", "R.sector=2;"), ("murk", "R.sector=3;"), ("dead", "R.sector=4;"), ("sill", "R.sector=5;"), ("lanes", "R.sector=1;")]:
             heard(js, 7600 if want in ("shoals", "sill") else 9000)
             check(au(pg)["cur"] == want, "sector piece: " + want)

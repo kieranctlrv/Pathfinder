@@ -120,5 +120,9 @@ const avg = a => (a.reduce((p, x) => p + x, 0) / a.length).toFixed(1);
 console.log('events', EV.EVENTS.length, JSON.stringify(EV.EVENTS.reduce((a, e) => (a[e.kind] = (a[e.kind] || 0) + 1, a), {})), '| choices resolved', tried, '| avg worth', avg(all));
 console.log('per Run: encounters', avg(per), 'people', avg(ppl), 'none met', ppl.filter(x => !x).length + '/' + N, JSON.stringify(kinds));
 if (ppl.filter(x => x > 2).length > N * 0.05) fail('people', 'too many Runs with three');   /* a skipped caller carried over can make a third */
+/* every place says what it is before you fly there, and every trace says what was found (playtest 2026-12-28, 2 and 4) */
+const PL = require('../src/run/run-places.js');
+EV.EVENTS.forEach(e => { const p = e.kind === 'kael' ? PL.found(e.id) : PL.of(e.id); if (!p) return fail(e.id, e.kind === 'kael' ? 'no word on what was found (run-places.js F)' : 'no place name and reading (run-places.js P)'); const t = p.read || p.what; if (words(t) < 8 || t.length > 165) fail(e.id, 'reading is ' + t.length + ' letters'); if (/[{}\u2014]/.test(p.name + t)) fail(e.id, 'odd mark in its reading'); if (e.kind !== 'kael' && p.name.length > 29) fail(e.id, 'place name too long'); });
+PL.ids().concat(PL.foundIds()).forEach(id => { if (!EV.byId(id)) fail(id, 'a reading for an encounter that is not there'); });
 if (bad.length) { console.log('FAILED ' + bad.length); [...new Set(bad)].slice(0, 60).forEach(b => console.log('  ' + b)); process.exit(1); }
 console.log('events test passed');

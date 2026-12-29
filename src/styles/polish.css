@@ -111,15 +111,15 @@ body.skin-pixel.r2feed .fd-now .fd-sit{color:var(--chalk);font-size:calc(19px*va
 .sec{position:fixed;inset:0;z-index:85;background:#0b0d1a;cursor:pointer;animation:secin .4s steps(6)}
 @keyframes secin{from{opacity:0}}
 .sec canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
-.sec-in{position:absolute;left:5vw;top:0;bottom:0;width:min(600px,50vw);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:14px;color:var(--chalk);text-shadow:2px 2px 0 #0b0d1a}
+.sec-in{position:absolute;left:4vw;top:0;bottom:0;padding:3vh 0;box-sizing:border-box;width:min(940px,54vw);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:calc(14px*var(--sf,1));color:var(--chalk);text-shadow:2px 2px 0 #0b0d1a}
 .sec-pips{display:flex;gap:6px}.sec-pips i{width:26px;height:8px;background:#333c57}.sec-pips i.done{background:#38b764}.sec-pips i.here{background:var(--orange)}
 .sec small{font-size:calc(20px*var(--ts,1));color:var(--lav);letter-spacing:.06em;margin-bottom:-8px}
-.sec h1{margin:0;font-family:var(--fonth);font-weight:700;font-size:clamp(38px,5.4vw,104px);line-height:.95;color:var(--orange);text-shadow:5px 5px 0 #0b0d1a}
-.sec p{margin:0 0 10px;font-size:calc(clamp(22px,1.8vw,34px)*var(--ts,1));line-height:1.16;text-transform:none}
+.sec h1{margin:0;font-family:var(--fonth);font-weight:700;font-size:calc(clamp(38px,4.6vw,92px)*var(--sf,1));line-height:.95;color:var(--orange);text-shadow:5px 5px 0 #0b0d1a}
+.sec p{margin:0 0 10px;font-size:calc(clamp(20px,1.45vw,30px)*var(--ts,1)*var(--sf,1));line-height:1.14;text-transform:none}
 .sec-hz{background:rgba(38,43,68,.92);box-shadow:inset 6px 0 0 var(--salmon);padding:10px 14px 12px 20px;text-shadow:none}
 .sec-hz.ord{box-shadow:inset 6px 0 0 var(--orange)}
 .sec-hz b{display:block;font-family:var(--fonth);font-weight:400;font-size:calc(14px*var(--ts,1));color:var(--salmon);margin-bottom:4px}.sec-hz.ord b{color:var(--orange)}
-.sec-hz span{font-size:calc(clamp(19px,1.5vw,28px)*var(--ts,1));line-height:1.14;text-transform:none}
+.sec-hz span{font-size:calc(clamp(18px,1.3vw,26px)*var(--ts,1)*var(--sf,1));line-height:1.14;text-transform:none}
 .sec .btn{text-shadow:none;margin:4px 0 0;padding:12px 28px}
 @media (prefers-reduced-motion:reduce){.sec,.r2-end{animation:none}}
 @media (max-width:800px){.sec-in{width:88vw}}
@@ -148,3 +148,7 @@ body.skin-pixel #view .r2-tbar em{font-size:calc(14px*var(--ts,1))}
 
 /* Home's small stage: the strip under it already says whose turn it is and what they are doing */
 .r2-hst .r2-ban.idle,.r2-hst .tl-tag{display:none}
+/* the shop shelf on a small window: names on one line, the small print goes, so the whole counter shows */
+@media (max-width:1500px),(max-height:820px){#enc .of-ch.part .of-cur{display:none}}
+/* the counter scrolls inside its own box, so the way out is always on screen */
+#enc .of .choices{max-height:none;overflow:visible}

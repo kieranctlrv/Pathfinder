@@ -74,6 +74,7 @@ async function step(o) {
   /* read what is said, the way a player does: Space finishes a line and turns the page */
   if ($('#say') && !$('#say').hidden) { saw('hail answered'); if (K.n % 5 === 0) K.look('dialogue'); key(' '); await nap(300); return; }
   if ($('#cf-cut')) { key(' '); await nap(350); return; }
+  if ($('.yd-th')) { saw('part scene closed'); key(' '); await nap(450); return; }   /* the fitted part waits for a press */
   if (o.boost && !r.over) { const sh = r.ship; sh.hull = sh.hullMax; sh.lumite = Math.max(sh.lumite, 8); if (r.fight && !r.fight.sk) { r.fight.sk = 1; if (r.fight.enemyId !== 'kael' && !o.slow) r.fight.enemy.hull = Math.ceil(r.fight.enemy.hull * .5); Object.keys(r.ship.offline).forEach(k => /^sec\.w/.test(k) && delete r.ship.offline[k]); r.fight.ship.drill = Object.assign({}, r.fight.ship.drill, { accuracy: 40 }); } }
   if (o.reckless && r.fight && !r.fight.sk) { r.fight.sk = 1; r.fight.ship.hull = Math.min(r.fight.ship.hull, 30); }
   const hl = vis($('#enc')) ? $('#enc .hail-ask') : $('.hail-ask') || $('.hail-card.live .mini'); if (hl && vis(hl) && !hl.disabled && !$('.hail-ov') && (K.n % 3 || r.phase === 'choose')) { if (tap(hl, 'hail')) { saw('hail answered'); K.look('hail'); if (o.tabs) { tab('comms'); await nap(200); K.look('hail on comms'); saw('tab switched during a hail'); } await nap(120); for (let i = 0; i < 12 && $('.hail-ov') && $('.hail-ov').isConnected; i++) { key(' '); await nap(30); } if (r.phase === 'fight') tab('tactical'); else tab('home'); return 60; } }
@@ -132,7 +133,7 @@ async function step(o) {
   }
   if (r.phase === 'offers' || r.phase === 'event' || r.phase === 'refit') {
     const enc = $('#enc');
-    if (!vis(enc)) { if (o.tabs && P.tabEnc !== r.sector * 10 + r.passage + r.phase) { P.tabEnc = r.sector * 10 + r.passage + r.phase; tab('cargo'); await nap(60); K.look('cargo at ' + r.phase); tab('home'); await nap(60); } const to = $('#toast'), b = (vis(to) && $$('button', to)[0]) || btn(/OPEN THE OFFERS|OPEN REQUISITION|OPEN THE CHANNEL|TAKE|ANSWER|GO AND|INVESTIGATE|SEE WHAT|OPEN THE GATE|LOOK/, $('#fd-dock')); if (b) tap(b); else if (on() !== 'home') tab('home'); await nap(60); if (r.phase === 'refit' && !vis(enc) && on() === 'cargo') { K.look('gate requisition'); const lg = btn(/^LEAVE THE GATE/); if (lg) { tap(lg); saw('left a gate from cargo'); } } return 40; }
+    if (!vis(enc)) { if (o.tabs && P.tabEnc !== r.sector * 10 + r.passage + r.phase) { P.tabEnc = r.sector * 10 + r.passage + r.phase; tab('cargo'); await nap(60); K.look('cargo at ' + r.phase); tab('home'); await nap(60); } const to = $('#toast'), b = (vis(to) && $$('button', to)[0]) || btn(/OPEN THE OFFERS|GO INTO|TRADE WITH|SEARCH THE|OPEN THE CHANNEL|HEAR THE|TAKE|ANSWER|GO AND|INVESTIGATE|SEE WHAT|OPEN THE GATE|LOOK/, $('#fd-dock')); if (b) tap(b); else if (on() !== 'home') tab('home'); await nap(60); if (r.phase === 'refit' && !vis(enc) && on() === 'cargo') { K.look('gate requisition'); const lg = btn(/^LEAVE THE GATE/); if (lg) { tap(lg); saw('left a gate from cargo'); } } return 40; }
     K.look(r.phase + (r.event ? (r.event.done ? ' done' : '') : ''));
     if (r.phase === 'event') {
       const E = r.event; saw('event ' + (E.toll ? 'toll' : E.kind)); if (E.stage) saw('second beat');
@@ -150,7 +151,7 @@ async function step(o) {
       const m = btn(/^MANAGE$/, enc); if (m && P.mg !== id) { P.mg = id; tap(m); await nap(30); K.look('manage hold'); saw(r.ship.hold.length >= RM.stat(r, 'holdSlots', 0) ? 'hold full' : 'managed the hold'); return 30; }
       const b = btn(/^(LEAVE|CONTINUE)/, enc); if (b) tap(b); else bug('offers with no way out'); return 80;
     }
-    saw('gate'); const id = 'g' + r.sector; if (P.gate !== id) { P.gate = id; r.ship.salvage += o.rich === false ? 0 : 30; __R2.render(); await nap(30); for (const re of [/^REPAIR HULL/, /LUMITE/, /^RAISE /, /^RAISE /]) { const b = btn(re, enc); if (b) { tap(b); await nap(30); if (/^\/\^RAISE/.test(String(re))) saw('refit'); } } K.look('gate'); return 30; }
+    saw('gate'); const id = 'g' + r.sector; if (P.gate !== id) { P.gate = id; r.ship.salvage += o.rich === false ? 0 : 30; __R2.render(); await nap(30); for (const re of [/^REPAIR HULL/, /LUMITE/, /^TRAIN /, /^TRAIN /]) { const b = btn(re, enc); if (b) { tap(b); await nap(30); if (/^\/\^TRAIN/.test(String(re))) saw('refit'); } } K.look('gate'); return 30; }
     const b = btn(/^LEAVE THE GATE/, enc); if (b) tap(b); else bug('no way to leave the gate'); return 100;
   }
   return 100;

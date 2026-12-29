@@ -21,7 +21,7 @@ function draw(seed, last) { const L = LIST.filter(b => b.id !== last), P = L.len
 function ok(t, b) { t = String(t); return LIST.every(x => x === b || !x.mine || !x.mine.test(t)); }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 function fill(t, b) {
-  return String(t == null ? '' : t).replace(/\{(boss|he|him|his|He|His|hunter|Hunter)\}/g, (m, k) => k === 'boss' ? b.short : k === 'hunter' ? b.hunter : k === 'Hunter' ? cap(b.hunter) : k === 'He' ? cap(b.he) : k === 'His' ? cap(b.his) : b[k]);
+  return String(t == null ? '' : t).replace(/(^|[.!?]\s+["'\u201c]?)\{hunter\}/g, '$1{Hunter}').replace(/(^|[.!?]\s+["'\u201c]?)\{he\}/g, '$1{He}').replace(/\{(boss|he|him|his|He|His|hunter|Hunter)\}/g, (m, k) => k === 'boss' ? b.short : k === 'hunter' ? b.hunter : k === 'Hunter' ? cap(b.hunter) : k === 'He' ? cap(b.he) : k === 'His' ? cap(b.his) : b[k]);
 }
 /* which way you went with the things it left behind: the key you chose most, or 'none' */
 function leaning(R) { const c = {}, O = of(R).hail.open; (R.keys || R.kael || []).forEach(k => { if (O[k]) c[k] = (c[k] || 0) + 1; }); return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || 'none'; }

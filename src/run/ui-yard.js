@@ -92,12 +92,12 @@ function ydSettle(quiet){
   for(const k in YD.links){const n=YD.links[k].length,o=(old[k]||[]).length;if(n>=2&&n>o&&o<3){YD.linkT[k]=YD.clock;said=true;const full=n>=3;r2Snd(full?'partFull':'partLink');ydBanner(ydTeam(k).name+(full?': full set':' link'),full?ydTeam(k).three:ydTeam(k).two,PI_TEAM[k][0]);}}
   if(A&&!said&&!quiet&&A.kind==='swap')ydBanner(ydP(A.f).name,ydP(A.f).does,ydCol(A.f),true);
   if(A)YD.pop={s:A.s.id,at:performance.now()};
-  if(YD.th)YD.th.end=performance.now()+(said?2600:1500);
+  if(YD.th&&A){YD.th.end=Infinity;YD.th.hold=performance.now();ydTheatreCard(A,said);}   /* it waits for Space or a click (playtest 2026-12-28, 5) */
   if(!quiet)ydAfter();
 }
 function ydBanner(a,b,c,small){YD.ban={a:r2U(a),b,c,small:!!small,at:performance.now()};ydBanShow();}
 function ydBanShow(){
-  const B=YD.ban;$$('.yd-ban').forEach(e=>{if(!B||performance.now()-B.at>2600){e.className='yd-ban';e.textContent='';e._b=null;return;}
+  const B=YD.ban;$$('.yd-ban').forEach(e=>{if(!B){e.className='yd-ban';e.textContent='';e._b=null;return;}
     if(e._b===B)return;e._b=B;e.className='yd-ban';e.replaceChildren(ydEl('b','',B.a),ydEl('span','',B.b));e.style.setProperty('--e',B.c);void e.offsetWidth;e.className='yd-ban go'+(B.small?' sm':'');e.style.animationDelay=(B.at-performance.now())+'ms';});
 }
 
@@ -370,7 +370,7 @@ window.addEventListener('pointerup',e=>{if(YD.drag)ydDrop(e);});
 window.addEventListener('pointercancel',()=>{if(YD.drag){YD.drag=null;YD.pick=null;const g=$('#yd-gh');if(g)g.style.display='none';document.body.classList.remove('yd-dragging');ydPaint();}});
 /* arrows walk the bays and the spares, 1 and 2 take an upgrade, Esc backs out */
 window.addEventListener('keydown',e=>{
-  if(YD.th&&(e.key==='Enter'||e.key===' '||e.key==='Escape')){e.preventDefault();e.stopPropagation();ydTheatreEnd();return;}
+  if(YD.th&&(e.key==='Enter'||e.key===' '||e.key==='Escape')){e.preventDefault();e.stopPropagation();if(!e.repeat)ydTheatrePress();return;}
   if(!R2.live||curView!=='engineering'||R2.pause||HP.h||e.ctrlKey||e.metaKey||e.altKey)return;const enc=$('#enc');if(enc&&!enc.hidden)return;const a=document.activeElement;
   if(YD.up&&YD.up.ph==='open'){if(e.key==='1'||e.key==='2'){e.preventDefault();ydUpPick(+e.key-1);}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();YD.up=null;ydPaint();}
     else if(/^Arrow/.test(e.key)){const L=$$('.yd-pl'),i=L.indexOf(a);e.preventDefault();L[i===0?1:0].focus();}return;}
@@ -454,11 +454,20 @@ function ydTheatre(ix,slotId){
   const box=$('#enc'),pn=box&&$('.panel',box),r=(pn||document.body).getBoundingClientRect(),d=ydEl('div','yd-th');
   Object.assign(d.style,{left:r.left+'px',top:Math.max(0,r.top)+'px',width:r.width+'px',height:Math.min(r.height,innerHeight-Math.max(0,r.top))+'px'});
   d.innerHTML='<div class="yd-cvb"><canvas aria-hidden="true"></canvas><div class="yd-ban"></div></div><h3></h3>';$('h3',d).textContent='FITTING: '+r2U(ydP(f).name);
-  d.setAttribute('role','status');d.addEventListener('click',()=>ydTheatreEnd());document.body.appendChild(d);
+  d.setAttribute('role','status');d.addEventListener('click',()=>ydTheatrePress());document.body.appendChild(d);
   YD.th={el:d,cv:$('canvas',d),end:performance.now()+9000};YDV.cv=null;YD.ban=null;YD.links=YP.teams(R.ship.fitted,R.ship.offline);
   if(!ydFit(ix,slotId)){YD.th=null;d.remove();r2Render();return false;}
   if(YD.anim)YD.anim.t=-.25;ydStart();return true;
 }
+/* what went in, what it does, and any link it made: held until you say so */
+function ydTheatreCard(A,said){
+  const d=YD.th.el,p=ydP(A.f),c=ydEl('div','yd-got'),L=said?Object.keys(YD.links).filter(k=>YD.links[k].length>=2&&p.team===k):[];if($('.yd-got',d))return;$('h3',d).textContent='FITTED';YD.ban=null;$$('.yd-ban',d).forEach(e=>{e.className='yd-ban';});
+  c.style.setProperty('--e',ydCol(A.f));const cv=document.createElement('canvas');cv.width=cv.height=24;cv.getContext('2d').drawImage(r2PartIcon(A.f.part),0,0,24,24);const w=ydEl('div');w.append(ydEl('b','',r2U(p.name)),ydEl('span','',p.does));
+  if(A.old&&ydP(A.old))w.appendChild(ydEl('small','','Replaces '+ydP(A.old).name+', now in the hold.'));L.forEach(k=>{const n=YD.links[k].length,t=ydEl('em','',ydTeam(k).name+(n>=3?' full set: ':' link: ')+(n>=3?ydTeam(k).three:ydTeam(k).two));t.style.color=PI_TEAM[k][0];w.appendChild(t);});
+  const b=ydEl('button','yd-ok','CONTINUE · SPACE');b.type='button';c.append(cv,w,b);d.appendChild(c);
+}
+/* a press while it is still going in shows the end of it; only the next one closes it */
+function ydTheatrePress(){const t=YD.th;if(!t)return;if(!t.hold){if(YD.anim)ydSettle();else ydTheatreEnd();return;}if(performance.now()-t.hold>350)ydTheatreEnd();}
 function ydTheatreTick(now){if(YD.th&&now>YD.th.end)ydTheatreEnd();}
 function ydTheatreEnd(){const t=YD.th;if(!t)return;if(YD.anim)ydSettle(true);YD.th=null;t.el.remove();YDV.cv=null;YD.ban=null;YD.parts=[];r2Render();}
 
@@ -475,3 +484,6 @@ function ydReadyWatch(){
   if(N.length){r2VoxCard('Upgrade earned',N.map(n=>n+' has learned something. Engineering has two ideas.'),'good');r2Snd('partReady');}
 }
 window.__YD=YD;YD.t={yx,PW,pwPlan,ydFit,ydFacts,ydTheatre,V:YDV,pos:ydPos,slots:YD_SL};   /* test hook */
+
+/* in Engineering the banner for a new part, a link or an upgrade stays until the next click or key */
+['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{if(YD.ban&&!YD.th&&performance.now()-YD.ban.at>500){YD.ban=null;ydBanShow();}},true));

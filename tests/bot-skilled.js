@@ -161,6 +161,7 @@ function eventSkilled(R, x) {
 }
 function refitSkilled(R, x) {
   manage(R, x); const S = R.ship, buy = (what, arg) => { const s0 = S.salvage, r = M.refit(R, what, arg); if (r.ok) x.spend('gate ' + what, s0 - S.salvage); return r.ok; };
+  if (S.hull < S.hullMax * 0.6) buy('hull'); if (R.offers) buyAll(R, x);
   while (S.hullMax - S.hull > 25 && buy('hull')) { } while (S.lumite < Math.min(7, cap(R) - 3) && buy('lumite')) { }
   /* then time on the bench for whatever is nearest its upgrade */
   let g = 0; while (g++ < 20 && S.salvage >= 10) { const W = { w1: 3, w2: 3, w3: 3, w4: 3, plating: 2.5, shields: 2.5, thrusters: 2, reactor: 1.5, drive: 1.2 }, up = Object.keys(S.fitted).filter(s => M.tuneCost(R, s) != null).map(s => ({ s, v: (W[s] || 1) * (S.fitted[s].xp >= 0.5 ? 2 : 1) })).sort((a, b) => b.v - a.v)[0]; if (!up || !buy('tune', up.s)) break; x.note('tune', up.s); }
@@ -179,7 +180,7 @@ const careless = {
   choose: (R, x) => { const i = R.cards.findIndex((c, i) => c.found && !c.visited && R.ship.lumite + 1e-9 >= M.leastFuel(R, i, 2)); if (i < 0) { const st = x.st; st.n = (st.n || 0) + 1; return (R.pulses || 0) > 4 ? { stuck: 1 } : { scan: { dir: st.hint || DIRS[st.n % 6], mode: st.hint && st.hint.focus ? 'focus' : 'sweep' } }; } return { fold: i, factor: [5, 4, 3, 2].find(k => R.ship.lumite + 1e-9 >= M.leastFuel(R, i, k)) || 2 }; },
   offers: (R, x) => { const O = R.offers; if (!O.taken && O.free.length) M.claim(R, O.free[0].id); (O.paid || []).forEach(o => { if (o.kind === 'part') M.claim(R, o.id); }); careless.manage(R); M.leave(R); },
   event: (R) => { const L = R.event.choices.map((c, i) => i).filter(i => !M.eventLock(R, R.event.choices[i])); return R.event.toll ? 2 : L[0]; },
-  refit: R => { careless.manage(R); while (R.ship.hull < R.ship.hullMax * 0.6 && M.refit(R, 'hull').ok) { } if (R.ship.lumite < 5) M.refit(R, 'lumite'); ['w1', 'w2'].forEach(s => M.refit(R, 'tune', s)); },
+  refit: R => { (R.offers && R.offers.paid || []).slice(0, 2).forEach(o => M.claim(R, o.id)); careless.manage(R); while (R.ship.hull < R.ship.hullMax * 0.6 && M.refit(R, 'hull').ok) { } if (R.ship.lumite < 5) M.refit(R, 'lumite'); ['w1', 'w2'].forEach(s => M.refit(R, 'tune', s)); },
   manage: R => { let g = 0; while (R.ship.hold.length && g++ < 20) { const p = C.partById(R.ship.hold[0].part), empty = C.slotsAvailable(R.ship).map(s => s.id).filter(C.isGun).find(s => !R.ship.fitted[s]); if (!(p.slot === 'weapon' && empty && M.fitFromHold(R, 0, empty).ok)) M.sellHold(R, 0); } Object.keys(R.ship.offline).filter(C.isGun).forEach(s => M.repairPart(R, s)); }
 };
 module.exports = { skilled, careless, blow, guns, power };

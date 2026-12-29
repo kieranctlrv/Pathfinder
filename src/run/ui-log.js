@@ -125,7 +125,7 @@ function capTake(R,C,e,w){
     case 'fled':if(lf&&!lf.res){lf.res='fled';cdxFoe(lf.foe,'f',e.s);}break;
     case 'claim':{const o=O&&O.free&&R2.took&&O.free.find(x=>x.id===R2.took.id);c.claim={item:capItem(o,e.kind),risk:e.risk||null};if(e.risk)C.cnt.risk++;break;}
     case 'buy':{const o=O&&O.paid&&O.paid.filter(x=>x.sold&&x.kind===e.kind).pop();c.buys.push(capItem(o,e.kind));C.cnt.buys++;break;}
-    case 'event':{const def=cdxEvent(e.id),q=def&&def.choices&&def.choices[e.choice],lab=e.label||(q&&q.label)||'';
+    case 'event':{const def=cdxEvent(e.id),q=def&&def.choices&&def.choices[e.choice],lab=evFill(e.label||(q&&q.label)||'');
       c.ev={id:e.id,name:def?def.name:e.id,kind:def&&def.kind,ch:lab,bad:!!e.bad};if(e.bad)C.cnt.bad++;C.sec.kinds.anomaly=1;
       cdxEv(C,e.id,e.s,e.p,lab,!!e.bad);break;}
     case 'unlock':c.unlock=1;break;

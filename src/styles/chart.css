@@ -71,3 +71,15 @@ body.r2feed .dc.ch-dc.short{opacity:.55}body.r2feed .dc.ch-dc.short small{color:
 .cf-us{flex:none;display:flex;flex-direction:column;gap:4px}.cf-us .cf-hull{flex:1 1 auto;min-width:0}.cf-us .cf-hull .qb{flex:1;min-width:120px}
 @media (min-width:1700px){#view.r2-tac .cf-us{flex-direction:row;align-items:center;gap:20px}#view.r2-tac .cf-us .r2-rt{flex:none;gap:16px}}
 .ch-s .lu{font-style:normal}@media (max-width:1500px){.ch-s .lu{display:none}#ch-bar .ch-dc .ch-pic{display:none}}
+
+/* a new part, held on screen */
+.yd-got{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:auto 1fr auto;gap:20px;align-items:center;padding:18px 24px;background:rgba(8,10,22,.95);box-shadow:inset 0 5px 0 var(--e)}
+.yd-got canvas{width:84px;height:84px;image-rendering:pixelated;background:#141a33;box-shadow:0 0 0 3px var(--e)}.yd-got div{display:grid;gap:5px}.yd-got b{font-family:var(--fonth);font-weight:400;font-size:clamp(18px,3cqw,32px);line-height:1.1;color:var(--e)}
+.yd-got span,.yd-got em{font-style:normal;font-size:calc(clamp(18px,2.2cqw,25px)*var(--ts,1));line-height:1.08}.yd-got small{font-size:calc(19px*var(--ts,1));color:var(--lav)}
+.yd-ok{border:0;cursor:pointer;padding:16px 22px;font-family:var(--fonth);font-size:16px;color:#1a1c2c;background:var(--orange);box-shadow:inset 4px 4px 0 rgba(255,255,255,.45),inset -4px -4px 0 rgba(0,0,0,.3)}
+.ch-here .ch-read{font-size:calc(23px*var(--ts,1))}
+/* what a trace is, before its story */
+.rv .rv-say .rv-found{margin:0 0 12px;padding:10px 14px;background:#0d1122;box-shadow:inset 5px 0 0 var(--blue);font-size:calc(24px*var(--ts,1));line-height:1.1;color:#c9f3f8}
+.rv-pic{position:relative}.rv-pic[data-t]::after{content:attr(data-t);position:absolute;left:10px;top:8px;padding:2px 8px;font-size:calc(17px*var(--ts,1));color:var(--blue);background:rgba(7,10,22,.75)}
+/* hosted on Netlify, a badge sits in the bottom right corner: keep our buttons out from under it */
+body.on-netlify .p-feed .pb,body.on-netlify #view.r2-tac>.panel:last-child>.pb,body.on-netlify #endrun{padding-bottom:46px}

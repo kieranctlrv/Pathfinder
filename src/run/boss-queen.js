@@ -61,7 +61,7 @@ const specials = {
 };
 const intents = {
   qgrab: { name: 'Grapple', open: 1, heavy: 1, slow: 1, line: 'The hook goes for your {arc} side',
-    can: f => heldOf(f).length < grabOf(f).max && K.canLose(f.ship).some(s => LEAVES.indexOf(s) < 0),
+    can: f => (f.enemy.held || []).length < grabOf(f).max && K.canLose(f.ship).some(s => LEAVES.indexOf(s) < 0),
     make(f, o) {
       const G = grabOf(f); if (heldOf(f).length >= G.max) return K.makeIntent(f, 'qshot', 'lance');
       const L = K.canLose(f.ship).filter(s => LEAVES.indexOf(s) < 0), G1 = L.filter(K.isGun), sl = L.length ? (G1.length && K.rnd(f) < (G.gun || 0.35) ? K.pick(f, G1) : K.pick(f, L)) : null; if (!sl) return K.makeIntent(f, 'qshot', 'lance');
@@ -102,8 +102,8 @@ T(1, 'a', 'Paid in full', 'A Navy tug, taken apart so neatly that the screws are
   C('Log it as she wrote it', { st: 'honest', key: 'fair', cost: { hours: 0.5 }, reward: { data: 15 } }, 'Every item on the invoice is really missing, down to the smell. {science} says it is the most accurate document we have been sent all year.'),
   C('Take the jars', { st: 'practical', key: 'take', reward: { salvage: 6 } }, 'Four hundred screws, sorted by thread. There is a slip at the bottom of the last jar. "I counted these. I expect you have too."')]);
 T(1, 'b', 'The missing key', 'Our orders come with a picture of what she stole: a keystone, the fist of black glass that keeps a frontier gate lit. She has four of them. Four gates have gone dark since spring. At this buoy there is only the crate the first one travelled in, lined with somebody\'s good quilt.', [
-  C('Send the quilt back', { st: 'kind', key: 'mend', cost: { hours: 0.5 }, reward: { xp: { medical: 5 } } }, 'There is a laundry mark in the corner, and the laundry remembers it. The owner writes to say that she lent it. She would like it known that nobody made her.'),
-  C('Measure the hollow', { st: 'practical', key: 'fair', reward: { data: 8 } }, 'The keystone sat in it off centre, on its good side. It was cracked before she touched it. {engineering} finds that the Hall was told so, twice.')]);
+  C('Send the quilt back to its owner', { st: 'kind', key: 'mend', cost: { hours: 0.5 }, reward: { xp: { medical: 5 } } }, 'There is a laundry mark in the corner, and the laundry remembers it. The owner writes to say that she lent it. She would like it known that nobody made her.'),
+  C('Measure the hole the keystone left', { st: 'practical', key: 'fair', reward: { data: 8 } }, 'The keystone sat in it off centre, on its good side. It was cracked before she touched it. {engineering} finds that the Hall was told so, twice.')]);
 T(2, 'a', 'Grade three', 'A Concord assessor\'s office, shut for years, with one desk still dusted. The nameplate says A. BRACK, ASSESSOR, GRADE THREE. For eleven years she was the one who went round the frontier and wrote down what was too old to be worth mending.', [
   C('Read her reports', { st: 'honest', key: 'fair', cost: { hours: 0.5 }, reward: { data: 16 } }, 'They are short and exact and get angrier every year. The last one is about an air plant. It says "Worth mending", underlined, and somebody has stamped it NO.'),
   C('Borrow her good spanner', { st: 'practical', key: 'take', reward: { xp: { engineering: 5 } } }, 'It fits everything. Scratched on the handle is PROPERTY OF THE HALL, and then a line through that, and then PROPERTY OF ME.')]);

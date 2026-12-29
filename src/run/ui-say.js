@@ -68,22 +68,19 @@ function sayArt(c,a,now){
   const X=c.getContext('2d'),d=c.dpr||1;X.imageSmoothingEnabled=false;X.drawImage(SAY.buf,0,0,W,H);X.fillStyle='rgba(0,0,0,.14)';for(let y=0;y<H;y+=3*d)X.fillRect(0,y,W,d);
 }
 
-/* ---- what is read on arriving: the place in a line (or an officer's word on it), then whoever is calling ---- */
-function sayArrive(R,h){
-  const c=R.cur;if(!c||sayQuiet())return;const f=R.phase==='fight'?R.fight:null,m=f&&f.meta||{},hunt=m.hunt!=null&&m.hunt>=0,k=f?(m.guardian?'guardian':'contact'):R.phase==='refit'?'gate':c.type==='anomaly'?(c.kind||'anomaly'):c.type;
-  const L=[],x=lnCtx(R);if(f)x.foe=RC.view(f).enemy.name;
-  const art=f?{foe:f.enemyId}:h&&h.art?{md:h.art}:c.ev&&R.phase==='event'?{ev:c.ev}:{node:c.type==='anomaly'?'wreck':c.type};
-  if(!hunt&&!(f&&bossFoe(f.enemyId))&&LN_ARR[k]){
-    const of=Math.random()<.4?r2VLine('arrive_'+(f?k:c.kind||c.type),{foe:x.foe||'a warship'}):null,o=of&&r2Officer(of.d);
-    if(o&&o.alive)L.push(sayOfficer(of.d,o,of.t));else L.push({text:lnSay('arr_'+k,LN_ARR[k],x),art,tone:f?'red':''});
-  }
-  if(h)h.lines.forEach(t=>L.push({who:h.who,text:t,h,tone:f?'red':''}));
-  sayPages(L);
+/* ---- arriving (playtest 2026-12-28, 3 and 11). The box is for messages: recorded or sent, from somebody with a face. What the place
+   looks like is an officer's to say, in the ship's feed, once, and it never stops the game ---- */
+const ARR_BY={wreck:'science',anomaly:'science',signal:'science',trace:'science',shop:'operations',outpost:'operations',colony:'operations',person:'operations',gate:'operations',distress:'medical',contact:'security',guardian:'security'};
+function sayArrival(R,c,foe){
+  const k=c.kind||c.type,x=lnCtx(R),d=ARR_BY[k]||'science',of=r2Officer(d);x.foe=foe||(c.foe&&RD.ENEMIES[c.foe]?RD.ENEMIES[c.foe].name:'');
+  if(LN_ARR[k]&&of&&of.alive&&(x.foe||!/contact|guardian/.test(k))&&Math.random()<.6)return r2VoxOfficer(d,lnSay('arr_'+k,LN_ARR[k],x));
+  return r2Voice('arrive_'+k,{foe:x.foe||'a warship'});
 }
+function sayArrive(R,h){if(h)sayPages(h.lines.map(t=>({who:h.who,text:t,h,tone:R.phase==='fight'?'red':''})));}
 const sayOfficer=(d,o,t)=>({who:o.tag+' · '+(R2_DEPT[d]||''),text:t,h:{kind:'crew',species:'human',seed:hashStr(o.nm||o.tag),who:o.tag,col:SAY_DC[d]}});
 const SAY_DC={engineering:'255,205,117',operations:'239,125,87',science:'115,239,247',security:'240,80,110',medical:'148,176,194'};
 /* test hooks (tests/say.py) */
 window.__SAYT={queue:()=>SAY.q.map(p=>(p.who||'')+' '+p.text),wreck:()=>lnPick('wreck',LN_WRECK,null),audit:()=>{
   const x={lum:9,part:'Arc Lance',gun:'Arc Lance',team:'Storm',foe:'Wrecker Raider',safe:2,risky:2,sec:2,next:3,beyond:'B',won:5,science_or:'The computer'},bad=[],w=t=>{const s=lnFill(t,x);if(/[{}]|undefined|\u2014/.test(s)||s.length>150)bad.push(s);};
   const go1=v=>{if(typeof v==='string')w(v);else if(Array.isArray(v))v.forEach(go1);else if(v&&v.t)w(v.t);else if(v&&v.l)v.l.forEach(w);};
-  [LN_WRECK,LN_SHOP,LN_LUM,LN_PART,LN_SHOPX,LN_POST,LN_CRATE,LN_POSTX,LN_DEPOT,LN_GATE,LN_GATE_HURT,LN_BEYOND,LN_WRK,LN_WRKX,LN_COR,LN_CORX,LN_SAIR,LN_HOUSE,LN_LATHE,LN_WARD,LN_WARDX,LN_REAR,LN_REARX,Object.values(LN_ARR)].forEach(go1);return bad;}};
+  [LN_WRECK,LN_SHOP,LN_LUM,LN_PART,LN_SHOPX,LN_POST,LN_STOCK,LN_POSTX,LN_DEPOT,LN_GATE,LN_GATE_HURT,LN_BEYOND,LN_WRK,LN_WRKX,LN_COR,LN_CORX,LN_SAIR,LN_HOUSE,LN_LATHE,LN_WARD,LN_WARDX,LN_REAR,LN_REARX,Object.values(LN_ARR)].forEach(go1);return bad;}};

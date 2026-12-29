@@ -8,7 +8,7 @@ FT.fresh = (sector) => {
   const r = R(); r.over = null; r.fight = null; r.event = null; r.offers = null; r.intercept = null; r.resume = null; r.cur = null; r.phase = 'choose'; r.marks = 0; r.threat = 5;
   if (sector) r.sector = sector; r.ship.hull = r.ship.hullMax; r.ship.lumite = 10; r.ship.offline = {};
   if (r.cards.length < 2) r.cards = JSON.parse(FT.cards); FT.cards = FT.cards || JSON.stringify(r.cards);
-  r.cards.forEach(c => { c.found = c.id = true; });
+  r.cards.forEach(c => { c.found = c.id = true; c.visited = false; });
   Object.assign(__R2, { busy: false, sel: null, feed: [], feedN: 0, pop: null, encHide: false, encKey: '' });
   const S = __R2.t.S(); S.engaged = false; S.dest = null; S.warpEff = 0; S.homeSel = null;
   __R2.render();
@@ -35,7 +35,7 @@ FT.boxes = () => {
   const hit = (a, b, m) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > m && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > m;
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n = w.nextNode(); n; n = w.nextNode()) {
-    const s = n.textContent.trim(), e = n.parentElement; if (!s || e.closest('title,.r2-feed') || !vis(e)) continue;
+    const s = n.textContent.trim(), e = n.parentElement; if (!s || e.closest('title,.r2-feed,.cf-log,[class^="bl-"]') || !vis(e)) continue;
     const svg = e.closest('svg'), rs = svg ? [e.getBoundingClientRect()] : (() => { const r = document.createRange(); r.selectNodeContents(n); return [...r.getClientRects()]; })();
     /* VT323's boxes are taller than its letters: take the part with ink in it */
     rs.forEach(r => { if (r.width < 2 || r.height < 2) return; const k = r.height * (svg ? .24 : .16), b = { left: r.left, right: r.right, top: r.top + k, bottom: r.bottom - k }; const cv = covers.find(c => !c.contains(e) && hit(b, c.getBoundingClientRect(), 1)); if (!cv) T.push({ b, s, e }); });

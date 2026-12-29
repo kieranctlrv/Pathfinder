@@ -199,7 +199,7 @@ def encounters(b):
     r = p.do("""
       window.__NOSAY__=1;
       const out={};let i=0;const names=Object.keys(R.officers).map(d=>d);
-      for(const e of RunEvents.EVENTS){
+      for(const e of RunEvents.EVENTS){if(e.boss&&e.boss!==R.boss)continue;
         R.phase='choose';R.event=null;R.sector=Math.max(1,Math.min(5,e.part||e.sectors[0]));R.cur={type:e.kind==='kael'?'trace':'anomaly',kind:e.kind,card:{type:'anomaly',kind:e.kind}};
         R.ship.salvage=99;R.ship.lumite=9;R.data=200;R.ship.hull=R.ship.hullMax;R.threat=10;R.intercept=null;R.ship.hold=[];R.ship.offline={};Object.keys(R.officers).forEach(d=>{R.officers[d].alive=true;R.officers[d].level=i%4;});
         M.openEvent(R,e.id);__R2.encHide=false;__R2.encKey='';__R2.render();__R2.encHide=false;__R2.render();K.look('encounter');K.saw('encounter '+e.kind);

@@ -10,9 +10,9 @@ const evFill=t=>bt(REV.fill(t,evName));
 /* a card's type in words: encounters are one card type in the engine, with a kind */
 function r2TypeName(c){const k=c&&(c.kind||(c.card&&c.card.kind));return k&&c.type==='anomaly'?REV.KINDS[k]:R2_TYPE[c&&c.type];}
 
-const EV_VERB={anomaly:'TAKE A CLOSER LOOK',distress:'ANSWER THE CALL',colony:'GO AND MEET THEM',signal:'INVESTIGATE',person:'TAKE THE CALL',kael:'SEE WHAT HE LEFT'};
-const EV_WAITS={anomaly:'SOMETHING STRANGE IS OFF THE BOW.',distress:'THEY ARE WAITING FOR AN ANSWER.',colony:'THE SETTLEMENT IS WAITING FOR YOU.',signal:'THE SIGNAL IS STILL REPEATING.',person:'SOMEBODY YOU KNOW IS ON THE LINE.',kael:'KAEL LEFT SOMETHING HERE.'};
-const evVerb=R=>R.event&&R.event.kind==='kael'?(R.event.before?'OPEN THE CHANNEL':bossNow().traceLook):EV_VERB[R.event&&R.event.kind]||'TAKE A LOOK',evWaits=R=>R.event&&R.event.kind==='kael'?(R.event.before?'A CALL IS WAITING.':bossNow().traceWait||bossU()+' HAS BEEN HERE.'):EV_WAITS[R.event&&R.event.kind]||'A DECISION IS WAITING.';
+const EV_VERB={anomaly:'TAKE A CLOSER LOOK',distress:'GO AND HELP',colony:'GO AND MEET THEM',signal:'INVESTIGATE',person:'GO AND SEE THEM',kael:'SEE WHAT HE LEFT'};
+const EV_WAITS={anomaly:'SOMETHING STRANGE IS OFF THE BOW.',distress:'SOMEBODY HERE NEEDS HELP.',colony:'THE SETTLEMENT IS WAITING FOR YOU.',signal:'THE SIGNAL IS STILL REPEATING.',person:'SOMEBODY WE KNOW IS HERE.',kael:'KAEL LEFT SOMETHING HERE.'};
+const evVerb=R=>R.event&&R.event.kind==='kael'?(R.event.before?'HEAR THE MESSAGE':bossNow().traceLook):EV_VERB[R.event&&R.event.kind]||'TAKE A LOOK',evWaits=R=>R.event&&R.event.kind==='kael'?(R.event.before?'A MESSAGE FROM '+bossU()+'.':bossNow().traceWait||bossU()+' HAS BEEN HERE.'):EV_WAITS[R.event&&R.event.kind]||'A DECISION IS WAITING.';
 
 /* ---- carried between Runs, in the profile: who knows you, and which encounters you have seen lately ---- */
 function evCarry(){const c=PROFILE.ev&&typeof PROFILE.ev==='object'?PROFILE.ev:{};return {people:c.people||{},recent:Array.isArray(c.recent)?c.recent:[]};}
@@ -27,17 +27,19 @@ const EV_ART={distress:['hull',{arch:'freight',beacon:1,engines:1,boxes:[7,9,8]}
   free_coffee:['station',{rings:1,spokes:4,mods:'hab',arms:2},'resort'],kiosk:['station',{rings:1,spokes:4,mods:'tank',arms:0},'industrial'],choir:['hull',{arch:'freight',engines:1,boxes:[9,9]},'thessine',1],worried_light:['array',{tiers:4,crown:8},'resort'],
   halloran:['hull',{arch:'freight',engines:2,boxes:[7,8,9,10]},'guild',1],brava:['station',{rings:1,spokes:6,mods:'hab',arms:4},'guild'],marit:['rock',{seed:7,gantry:0,drill:0,domes:3,lights:1},'agri'],vael:['station',{rings:2,spokes:6,mods:'dome',arms:2},'concord'],sorel:['array',{tiers:4,crown:7},'thessine'],torg:['hull',{arch:'wing'},'ashkar',1]};
 Object.assign(EV_ART,{patient_kettle:['hull',{arch:'freight',engines:1,boxes:[7,8,7]},'guild',1],two_calls:['hull',{arch:'patch',len:2.1,seed:12},'industrial',1],fever_ship:['hull',{arch:'ring',len:1.8,pods:2},'resort',1],who_won:['hull',{arch:'dart',len:1.2},'concord',1],livestock:['hull',{arch:'freight',engines:2,boxes:[9,9,9,9]},'agri',1]});
+/* what a trace can turn out to be */
+const FOUND_ART={buoy:['array',{tiers:2,crown:3},'civil'],crate:['hull',{arch:'freight',boxes:[8],engines:1,len:1.1},'slag',1],ship:['hull',{arch:'freight',tear:.6,engines:1,boxes:[7,8]},'guild',1],tug:['hull',{arch:'patch',len:2,seed:9},'civil',1],station:['station',{rings:1,spokes:4,mods:'hab',arms:2},'cordon'],office:['station',{rings:1,spokes:6,mods:'hab',arms:0},'concord'],gate:['station',{core:0,ringR:2.3,spokes:0,segs:12,mods:'tank',arms:2},'concord'],rock:['rock',{seed:11,gantry:1,drill:0,domes:1,lights:1},'industrial'],field:['rock',{seed:21,gantry:0,drill:0,domes:0,lights:1},'agri'],fleet:['hull',{arch:'slab'},'cordon',1]};
 const EV_WART={};
 /* worldAsset for an encounter's card (hooked from r2WorldArt), so the viewer and this window show one picture */
 function evArt(id){
   if(EV_WART[id])return EV_WART[id];const e=REV.byId(id);if(!e)return null;
-  const a=EV_ART[id]||EV_ART[e.who]||EV_ART[e.kind];if(!a)return null;const P=Object.assign({},a[1]);if(P.seed==null&&a[0]==='rock')P.seed=hashStr(id)%60;
+  const a=EV_ART[id]||EV_ART[e.who]||(window.RunPlaces&&RunPlaces.found(id)&&FOUND_ART[RunPlaces.found(id).art])||EV_ART[e.kind];if(!a)return null;const P=Object.assign({},a[1]);if(P.seed==null&&a[0]==='rock')P.seed=hashStr(id)%60;
   return EV_WART[id]={id:'EV-'+id,art:{id:'EV-'+id,model:MD(a[0],P,a[2],a[3]?SHV:{frames:12}),scene:{kind:'model'}}};
 }
 function evHail(E){
-  if(E.toll)return {kind:'wrecker',species:'human',seed:6,who:'TOLL CORSAIR'};
-  if(E.kind==='kael')return E.quiet?null:Object.assign({},bossNow().face);
-  if(E.kind==='person'&&REV.PEOPLE[E.who]){const P=REV.PEOPLE[E.who];return Object.assign({who:r2U(P.name)},P.face);}
+  if(E.toll)return {kind:'wrecker',species:'human',seed:6,who:'TOLL CORSAIR',lb:' '};
+  if(E.kind==='kael')return E.before&&!E.quiet?Object.assign({},bossNow().face):null;   /* a trace is something left behind: show that, never a face (playtest 2026-12-28, 4) */
+  if(E.kind==='person'&&REV.PEOPLE[E.who]){const P=REV.PEOPLE[E.who];return Object.assign({who:r2U(P.name),lb:' '},P.face);}
   return null;
 }
 function evDrawPlace(c,E,now){
@@ -78,7 +80,7 @@ function evWindow(pn,tr,ch,h3){
   const say=el('div','rv-say');top.appendChild(pic);top.appendChild(say);tr.appendChild(top);
   const p=el('p','rv-text'),D=E.done;
   if(D){
-    const y=el('p','rv-you');y.textContent=(D.bad?'IT GOES WRONG · ':'YOU CHOSE · ')+r2U(D.label);if(D.bad)y.classList.add('bad');say.appendChild(y);
+    const y=el('p','rv-you');y.textContent=(D.bad?'IT GOES WRONG · ':'YOU CHOSE · ')+r2U(evFill(D.label));if(D.bad)y.classList.add('bad');say.appendChild(y);
     say.appendChild(p);evType(p,E.id+'|'+E.stage+'|done',evFill(D.text));
     if(D.got.length){const g=el('div','rv-tags');D.got.forEach(t=>g.appendChild(evTag(t,/^-|^OFFLINE|THREAT \+/.test(t)?'cost':'gain')));say.appendChild(g);}
     if(D.rel&&D.rel.now!==D.rel.was){const r=el('p','rv-rel');r.textContent=r2U(REV.PEOPLE[E.who].name)+(D.rel.now>D.rel.was?(D.rel.now===2?' COUNTS YOU AS A FRIEND.':' WILL KNOW YOU NEXT TIME.'):' HAS COOLED A LITTLE.');say.appendChild(r);}
@@ -86,6 +88,7 @@ function evWindow(pn,tr,ch,h3){
     const b=r2Choice(D.fight?'BATTLE STATIONS':E.before?'BATTLE STATIONS':E.kind==='kael'?bossNow().traceMore:'CONTINUE',[],()=>evNext(),false,D.fight?'salmon':'orange');b.classList.add('rv-go');ch.appendChild(b);
   }else{
     if(E.hello){const q=el('p','rv-hello');q.textContent=evFill(E.hello);say.appendChild(q);}
+    {const F=E.kind==='kael'&&!E.before&&window.RunPlaces&&RunPlaces.found(E.id);if(F){const q=el('p','rv-found');q.textContent=F.what;say.appendChild(q);pic.dataset.t='SCAN · '+r2U(F.name);}}
     say.appendChild(p);evType(p,E.id+'|'+E.stage,evFill(E.text));
     E.choices.forEach((c,ix)=>{
       const v=RM.eventPreview(R,c),b=el('button','btn ch rv-ch'+(v.lock?' lock':'')),n=el('b','rv-n'),l=el('span','chl'),g=el('span','rv-tags');
@@ -136,7 +139,7 @@ window.addEventListener('keydown',e=>{
 /* ---- the boss on the open channel: once as you enter a sector, and at each phase of the last fight ---- */
 function evBossHail(R,lines,key){
   const h=Object.assign({},bossNow().face,{lines:lines.map(bt),ask:false,id:(R.hailN=(R.hailN||0)+1),key,sector:R.sector,passage:R.passage,m:R.shipMin||0,ans:!sayQuiet(),tx:true});
-  R.hails=(R.hails||[]).concat([h]).slice(-40);r2Vox({k:'hail',hid:h.id,t:'INCOMING HAIL',who:h.who});hbChirp();sayPages(h.lines.map(t=>({who:h.who,text:t,h})));
+  R.hails=(R.hails||[]).concat([h]).slice(-40);r2Vox({k:'hail',hid:h.id,t:'MESSAGE',who:h.who});hbChirp();sayPages(h.lines.map(t=>({who:h.who,text:t,h})));
 }
 function evBossEnter(R){const L=(bossNow().tx||{})[R.sector];if(!L||!L.length||R.flags['kaelTx'+R.sector])return;R.flags['kaelTx'+R.sector]=1;evBossHail(R,L[hashStr(R.seed+':tx'+R.sector)%L.length],'tx'+R.sector);}
 function evBossPhase(R){const f=R.fight,p=f&&bossFoe(f.enemyId)&&f.enemy&&f.enemy.phase,P=bossNow().phaseLines||{};if(!(p>1)||R.flags['kaelPh'+p]||!P[p])return;R.flags['kaelPh'+p]=1;const L=P[p];evBossHail(R,[L[hashStr(R.seed+':ph'+p)%L.length]],'ph'+p);}

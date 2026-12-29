@@ -17,12 +17,7 @@ with sync_playwright() as p:
   pg.evaluate(HOOK)
   tag=lambda s:pg.evaluate("t=>{window.__MTAG=t;window.__MKEEP=14}",s)
   tag('map idle');pg.wait_for_timeout(800)
-  tag('switch to viewer');pg.get_by_text('VIEWER',exact=True).first.click();pg.wait_for_timeout(1200)
-  tag('switch to map');pg.get_by_text('MAP',exact=True).first.click();pg.wait_for_timeout(1200)
-  tag('switch to viewer 2');pg.get_by_text('VIEWER',exact=True).first.click();pg.wait_for_timeout(1200)
   tag('pick');pg.keyboard.press('2');pg.wait_for_timeout(1500)
-  tag('to map with pick');pg.get_by_text('MAP',exact=True).first.click();pg.wait_for_timeout(1500)
-  tag('to viewer with pick');pg.get_by_text('VIEWER',exact=True).first.click();pg.wait_for_timeout(1500)
   tag('engage');pg.keyboard.press('Enter')
   for i in range(300):
     pg.wait_for_timeout(100)

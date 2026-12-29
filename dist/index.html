@@ -979,7 +979,7 @@ body.r2feed .fd-now p{font-size:calc(15px*var(--ts,1))}
 body.r2feed .fd-now .fd-sit{font-size:calc(16px*var(--ts,1))}
 body.r2feed .fd-stream{gap:8px}
 body.r2feed .fd-div{font-size:calc(14px*var(--ts,1))}
-body.r2feed .fd-sys{grid-template-columns:52px 1fr;font-size:calc(16px*var(--ts,1));line-height:1.35}
+body.r2feed .fd-sys{grid-template-columns:calc(62px*var(--ts,1)) 1fr;gap:12px;font-size:calc(16px*var(--ts,1));line-height:1.35}
 body.r2feed .fd-card{padding:10px 13px;border-width:2px}
 body.r2feed .fd-card h5{font-size:calc(19px*var(--ts,1))}
 body.r2feed .fd-card p{font-size:calc(16px*var(--ts,1));line-height:1.35}
@@ -1903,15 +1903,15 @@ body.skin-pixel.r2feed .fd-now .fd-sit{color:var(--chalk);font-size:calc(19px*va
 .sec{position:fixed;inset:0;z-index:85;background:#0b0d1a;cursor:pointer;animation:secin .4s steps(6)}
 @keyframes secin{from{opacity:0}}
 .sec canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
-.sec-in{position:absolute;left:5vw;top:0;bottom:0;width:min(600px,50vw);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:14px;color:var(--chalk);text-shadow:2px 2px 0 #0b0d1a}
+.sec-in{position:absolute;left:4vw;top:0;bottom:0;padding:3vh 0;box-sizing:border-box;width:min(940px,54vw);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:calc(14px*var(--sf,1));color:var(--chalk);text-shadow:2px 2px 0 #0b0d1a}
 .sec-pips{display:flex;gap:6px}.sec-pips i{width:26px;height:8px;background:#333c57}.sec-pips i.done{background:#38b764}.sec-pips i.here{background:var(--orange)}
 .sec small{font-size:calc(20px*var(--ts,1));color:var(--lav);letter-spacing:.06em;margin-bottom:-8px}
-.sec h1{margin:0;font-family:var(--fonth);font-weight:700;font-size:clamp(38px,5.4vw,104px);line-height:.95;color:var(--orange);text-shadow:5px 5px 0 #0b0d1a}
-.sec p{margin:0 0 10px;font-size:calc(clamp(22px,1.8vw,34px)*var(--ts,1));line-height:1.16;text-transform:none}
+.sec h1{margin:0;font-family:var(--fonth);font-weight:700;font-size:calc(clamp(38px,4.6vw,92px)*var(--sf,1));line-height:.95;color:var(--orange);text-shadow:5px 5px 0 #0b0d1a}
+.sec p{margin:0 0 10px;font-size:calc(clamp(20px,1.45vw,30px)*var(--ts,1)*var(--sf,1));line-height:1.14;text-transform:none}
 .sec-hz{background:rgba(38,43,68,.92);box-shadow:inset 6px 0 0 var(--salmon);padding:10px 14px 12px 20px;text-shadow:none}
 .sec-hz.ord{box-shadow:inset 6px 0 0 var(--orange)}
 .sec-hz b{display:block;font-family:var(--fonth);font-weight:400;font-size:calc(14px*var(--ts,1));color:var(--salmon);margin-bottom:4px}.sec-hz.ord b{color:var(--orange)}
-.sec-hz span{font-size:calc(clamp(19px,1.5vw,28px)*var(--ts,1));line-height:1.14;text-transform:none}
+.sec-hz span{font-size:calc(clamp(18px,1.3vw,26px)*var(--ts,1)*var(--sf,1));line-height:1.14;text-transform:none}
 .sec .btn{text-shadow:none;margin:4px 0 0;padding:12px 28px}
 @media (prefers-reduced-motion:reduce){.sec,.r2-end{animation:none}}
 @media (max-width:800px){.sec-in{width:88vw}}
@@ -1940,6 +1940,10 @@ body.skin-pixel #view .r2-tbar em{font-size:calc(14px*var(--ts,1))}
 
 /* Home's small stage: the strip under it already says whose turn it is and what they are doing */
 .r2-hst .r2-ban.idle,.r2-hst .tl-tag{display:none}
+/* the shop shelf on a small window: names on one line, the small print goes, so the whole counter shows */
+@media (max-width:1500px),(max-height:820px){#enc .of-ch.part .of-cur{display:none}}
+/* the counter scrolls inside its own box, so the way out is always on screen */
+#enc .of .choices{max-height:none;overflow:visible}
 /* ==== ENGINEERING (ui-yard.js): the ship, her bays, the spares and the power blocks ==== */
 #view.yd{grid-template-columns:minmax(0,1fr) clamp(326px,25vw,420px)!important;grid-template-rows:minmax(0,1fr) auto;height:calc(100vh - 110px)}
 #view.yd>.yd-ship{grid-column:1;grid-row:1}#view.yd>.yd-pow{grid-column:1;grid-row:2}#view.yd>.yd-side{grid-column:2;grid-row:1/3}
@@ -1974,8 +1978,8 @@ body.skin-pixel #view .r2-tbar em{font-size:calc(14px*var(--ts,1))}
 /* the banner */
 .yd-ban{position:absolute;left:0;right:0;top:60%;padding:8px 14px 10px;display:grid;justify-items:center;gap:3px;text-align:center;background:rgba(8,10,22,.93);box-shadow:inset 0 4px 0 var(--e),inset 0 -4px 0 var(--e);opacity:0;pointer-events:none}
 .yd-ban b{font-family:var(--fonth);font-weight:400;font-size:clamp(20px,4.6cqw,46px);line-height:1;color:var(--e);text-shadow:4px 4px 0 #0b0d1a}.yd-ban span{font-size:calc(clamp(18px,2.4cqw,26px)*var(--ts,1));line-height:1.05}
-.yd-ban.sm b{font-size:clamp(17px,3cqw,30px)}.yd-ban.go{animation:ydban 2.6s steps(26) both}
-@keyframes ydban{0%{opacity:0;clip-path:inset(48% 0)}8%,84%{opacity:1;clip-path:inset(0)}100%{opacity:0;clip-path:inset(48% 0)}}
+.yd-ban.sm b{font-size:clamp(17px,3cqw,30px)}.yd-ban.go{animation:ydban .3s steps(4) both}
+@keyframes ydban{0%{opacity:0;clip-path:inset(48% 0)}100%{opacity:1;clip-path:inset(0)}}
 /* the upgrade: two plates either side of the part */
 .yd-up{position:absolute;inset:0;z-index:3;display:grid;grid-template-columns:1fr minmax(120px,30%) 1fr;align-items:center;padding:0 2.2cqw}.yd-up[hidden]{display:none}
 .yd-up h3{position:absolute;top:5cqh;left:0;right:0;margin:0;text-align:center;font-family:var(--fonth);font-weight:400;font-size:clamp(17px,2.9cqw,28px);color:var(--orange);text-shadow:3px 3px 0 #0b0d1a}
@@ -2142,6 +2146,18 @@ body.r2feed .dc.ch-dc.short{opacity:.55}body.r2feed .dc.ch-dc.short small{color:
 .cf-us{flex:none;display:flex;flex-direction:column;gap:4px}.cf-us .cf-hull{flex:1 1 auto;min-width:0}.cf-us .cf-hull .qb{flex:1;min-width:120px}
 @media (min-width:1700px){#view.r2-tac .cf-us{flex-direction:row;align-items:center;gap:20px}#view.r2-tac .cf-us .r2-rt{flex:none;gap:16px}}
 .ch-s .lu{font-style:normal}@media (max-width:1500px){.ch-s .lu{display:none}#ch-bar .ch-dc .ch-pic{display:none}}
+
+/* a new part, held on screen */
+.yd-got{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:auto 1fr auto;gap:20px;align-items:center;padding:18px 24px;background:rgba(8,10,22,.95);box-shadow:inset 0 5px 0 var(--e)}
+.yd-got canvas{width:84px;height:84px;image-rendering:pixelated;background:#141a33;box-shadow:0 0 0 3px var(--e)}.yd-got div{display:grid;gap:5px}.yd-got b{font-family:var(--fonth);font-weight:400;font-size:clamp(18px,3cqw,32px);line-height:1.1;color:var(--e)}
+.yd-got span,.yd-got em{font-style:normal;font-size:calc(clamp(18px,2.2cqw,25px)*var(--ts,1));line-height:1.08}.yd-got small{font-size:calc(19px*var(--ts,1));color:var(--lav)}
+.yd-ok{border:0;cursor:pointer;padding:16px 22px;font-family:var(--fonth);font-size:16px;color:#1a1c2c;background:var(--orange);box-shadow:inset 4px 4px 0 rgba(255,255,255,.45),inset -4px -4px 0 rgba(0,0,0,.3)}
+.ch-here .ch-read{font-size:calc(23px*var(--ts,1))}
+/* what a trace is, before its story */
+.rv .rv-say .rv-found{margin:0 0 12px;padding:10px 14px;background:#0d1122;box-shadow:inset 5px 0 0 var(--blue);font-size:calc(24px*var(--ts,1));line-height:1.1;color:#c9f3f8}
+.rv-pic{position:relative}.rv-pic[data-t]::after{content:attr(data-t);position:absolute;left:10px;top:8px;padding:2px 8px;font-size:calc(17px*var(--ts,1));color:var(--blue);background:rgba(7,10,22,.75)}
+/* hosted on Netlify, a badge sits in the bottom right corner: keep our buttons out from under it */
+body.on-netlify .p-feed .pb,body.on-netlify #view.r2-tac>.panel:last-child>.pb,body.on-netlify #endrun{padding-bottom:46px}
 </style>
 </head>
 <body class="skin-pixel">
@@ -4089,8 +4105,47 @@ const P = {
   con_ticket_nine: ['Hand-painted tug', 'A tug with twenty-six people packed into it, the ones who were waiting in the ferry terminal. They are looking for us.'],
   con_nobody_again: ['Pinnace from the Evensong', 'The boat with the frozen fuel line, warm now. The same three officers. They are whispering.']
 };
+/* ---- what a trace turns out to be: [what it is, what we found and what it tells us about them, picture]. Shown above the story ---- */
+const F = {
+  kael_1a: ['Training buoy', 'A Cordon training buoy, twenty years old. Kael used to teach pilots here. You were one of them.', 'buoy'],
+  kael_1b: ['Empty waystation', 'A Cordon waystation with nobody in it. Kael stopped here in the last day or two, and set the table.', 'station'],
+  kael_1c: ['Marker buoy', 'A new marker buoy, painted this week. Kael knew that we would come this way, and left a note.', 'buoy'],
+  kael_2a: ['Talking buoy', 'A buoy playing a recording of Kael. It is his reason for closing the lanes.', 'buoy'],
+  kael_2b: ['Empty picket station', 'A Cordon station, switched off, with one recording left running. It is Kael, talking to whoever was sent after him.', 'station'],
+  kael_2c: ['Wrecked briefing room', 'Part of a Cordon base, open to space. This is where Kael planned how to guard the lanes.', 'station'],
+  kael_3a: ['Old tape', 'A radio recording from four years ago: the Hall ordering Kael home, and Kael refusing. The voice giving the order is yours.', 'crate'],
+  kael_3b: ['Sealed tube', 'The written order that sent Kael home, with his notes on it. He has kept it for four years.', 'crate'],
+  kael_3c: ['Lost logbook', 'The private log of one of Kael\'s officers. It covers the day he was ordered home.', 'crate'],
+  kael_4a: ['Hauler Plain Dealing', 'A cargo ship, shot open by a gate turret that Kael had left switched on. Four people died.', 'ship'],
+  kael_4b: ['Cordon pay office', 'A small office, abandoned. The drawer is full of letters from Kael\'s crew asking to go home.', 'office'],
+  kael_4c: ['Working gate turret', 'A gun on a dead gate, still aiming at ships. It speaks with Kael\'s recorded voice.', 'gate'],
+  kael_5a: ['Trail of a whole fleet', 'The drive trail of Kael\'s fleet, with a message in it. They are carrying families and seed. They mean to leave for good.', 'fleet'],
+  kael_5b: ['Message buoy', 'Kael\'s last message before the fight. It is for you, by name.', 'buoy'],
+  kael_5c: ['Tug from the fleet', 'A tug that left Kael\'s fleet yesterday, with two families aboard. He let them go.', 'tug'],
+  queen_t1a: ['Stripped Navy tug', 'One of our tugs, with everything worth having unscrewed. Augusta Brack did it, and she left a bill.', 'tug'],
+  queen_t1b: ['Buoy with an empty crate', 'A crate, tied to an old buoy. It held the first gate keystone that Brack stole. The keystone is gone.', 'crate'],
+  queen_t2a: ['Closed Concord office', 'An office shut for years. Before she was a thief, Augusta Brack worked for us, and this was her desk.', 'office'],
+  queen_t2b: ['Old air plant', 'A machine that makes air, on a bare rock. It is the first thing Brack ever stole. She stole it to mend it.', 'rock'],
+  queen_t3a: ['Box of letters', 'Nineteen letters from a town called Tuppence, asking for a gate. The Hall said no to every one. This is why she steals.', 'crate'],
+  queen_t3b: ['Recording of the Court', 'We have picked up a recording of Brack giving orders to her family. It is about us.', 'buoy'],
+  queen_t4a: ['Dark lane gate', 'A gate that Brack put out of action. She took its keystone, and then she stayed to help the ships it stranded.', 'gate'],
+  queen_t4b: ['Note on a gate turret', 'A note from Brack, and her sums. She has four keystones. She needs five to build one new gate, and this is where the fifth one is.', 'gate'],
+  queen_t5a: ['Home-made gate', 'The gate that Brack is building for Tuppence, out of scrap. It is one keystone short of working.', 'gate'],
+  queen_t5b: ['Buoy, laid for two', 'A buoy with a card on it from Augusta Brack. It is what she plans to take from us in the fight.', 'buoy'],
+  con_t1a: ['Emptied supply store', 'A Concord store. The Evensong took everything and left a receipt. That ship has been listed as lost for fourteen years.', 'office'],
+  con_t1b: ['Old distress code', 'A recorded signal from the Evensong. It tells people in trouble to wait for her, and to trust nobody else.', 'buoy'],
+  con_t2a: ['Page from a log', 'A page from Captain Ambry\'s log, fourteen years old. It says why the Evensong stopped trusting orders.', 'crate'],
+  con_t2b: ['Empty landing field', 'A field where the Evensong once picked up a whole town, ahead of the raiders. She got every one of them out.', 'field'],
+  con_t3a: ['Page from a log', 'Captain Ambry\'s log for the worst day she had. She obeyed an order that turned out to be false.', 'crate'],
+  con_t3b: ['Empty landing field', 'The field at Sorrel Down. Two hundred and six people waited here for the Evensong, and she had been called away.', 'field'],
+  con_t4a: ['Message recorder', 'Fourteen years of calls from the Evensong, one a day, all asking for a password that nobody uses any more.', 'buoy'],
+  con_t4b: ['Folded page', 'Captain Ambry\'s log again. It is the day she stopped answering the radio, and why.', 'crate'],
+  con_t5a: ['Crew list', 'This week\'s duty list from the Evensong. All seventy-one of her crew are still aboard, and they are expecting us.', 'crate'],
+  con_t5b: ['Last page of the log', 'The newest page of Captain Ambry\'s log. She left it for whoever is following her, and that is us.', 'crate']
+};
+const FBY = {}; Object.keys(F).forEach(k => { FBY[k] = { name: F[k][0], what: F[k][1], art: F[k][2] }; });
 const BY = {}; Object.keys(P).forEach(k => { BY[k] = { name: P[k][0], read: P[k][1] }; });
-const api = { of: id => BY[id] || null, ids: () => Object.keys(P) };
+const api = { of: id => BY[id] || null, ids: () => Object.keys(P), found: id => FBY[id] || null, foundIds: () => Object.keys(F) };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RunPlaces = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 /* ==== WHO WE ARE HUNTING ====
@@ -4116,7 +4171,7 @@ function draw(seed, last) { const L = LIST.filter(b => b.id !== last), P = L.len
 function ok(t, b) { t = String(t); return LIST.every(x => x === b || !x.mine || !x.mine.test(t)); }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 function fill(t, b) {
-  return String(t == null ? '' : t).replace(/\{(boss|he|him|his|He|His|hunter|Hunter)\}/g, (m, k) => k === 'boss' ? b.short : k === 'hunter' ? b.hunter : k === 'Hunter' ? cap(b.hunter) : k === 'He' ? cap(b.he) : k === 'His' ? cap(b.his) : b[k]);
+  return String(t == null ? '' : t).replace(/(^|[.!?]\s+["'\u201c]?)\{hunter\}/g, '$1{Hunter}').replace(/(^|[.!?]\s+["'\u201c]?)\{he\}/g, '$1{He}').replace(/\{(boss|he|him|his|He|His|hunter|Hunter)\}/g, (m, k) => k === 'boss' ? b.short : k === 'hunter' ? b.hunter : k === 'Hunter' ? cap(b.hunter) : k === 'He' ? cap(b.he) : k === 'His' ? cap(b.his) : b[k]);
 }
 /* which way you went with the things it left behind: the key you chose most, or 'none' */
 function leaning(R) { const c = {}, O = of(R).hail.open; (R.keys || R.kael || []).forEach(k => { if (O[k]) c[k] = (c[k] || 0) + 1; }); return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || 'none'; }
@@ -4248,7 +4303,7 @@ const specials = {
 };
 const intents = {
   qgrab: { name: 'Grapple', open: 1, heavy: 1, slow: 1, line: 'The hook goes for your {arc} side',
-    can: f => heldOf(f).length < grabOf(f).max && K.canLose(f.ship).some(s => LEAVES.indexOf(s) < 0),
+    can: f => (f.enemy.held || []).length < grabOf(f).max && K.canLose(f.ship).some(s => LEAVES.indexOf(s) < 0),
     make(f, o) {
       const G = grabOf(f); if (heldOf(f).length >= G.max) return K.makeIntent(f, 'qshot', 'lance');
       const L = K.canLose(f.ship).filter(s => LEAVES.indexOf(s) < 0), G1 = L.filter(K.isGun), sl = L.length ? (G1.length && K.rnd(f) < (G.gun || 0.35) ? K.pick(f, G1) : K.pick(f, L)) : null; if (!sl) return K.makeIntent(f, 'qshot', 'lance');
@@ -4289,8 +4344,8 @@ T(1, 'a', 'Paid in full', 'A Navy tug, taken apart so neatly that the screws are
   C('Log it as she wrote it', { st: 'honest', key: 'fair', cost: { hours: 0.5 }, reward: { data: 15 } }, 'Every item on the invoice is really missing, down to the smell. {science} says it is the most accurate document we have been sent all year.'),
   C('Take the jars', { st: 'practical', key: 'take', reward: { salvage: 6 } }, 'Four hundred screws, sorted by thread. There is a slip at the bottom of the last jar. "I counted these. I expect you have too."')]);
 T(1, 'b', 'The missing key', 'Our orders come with a picture of what she stole: a keystone, the fist of black glass that keeps a frontier gate lit. She has four of them. Four gates have gone dark since spring. At this buoy there is only the crate the first one travelled in, lined with somebody\'s good quilt.', [
-  C('Send the quilt back', { st: 'kind', key: 'mend', cost: { hours: 0.5 }, reward: { xp: { medical: 5 } } }, 'There is a laundry mark in the corner, and the laundry remembers it. The owner writes to say that she lent it. She would like it known that nobody made her.'),
-  C('Measure the hollow', { st: 'practical', key: 'fair', reward: { data: 8 } }, 'The keystone sat in it off centre, on its good side. It was cracked before she touched it. {engineering} finds that the Hall was told so, twice.')]);
+  C('Send the quilt back to its owner', { st: 'kind', key: 'mend', cost: { hours: 0.5 }, reward: { xp: { medical: 5 } } }, 'There is a laundry mark in the corner, and the laundry remembers it. The owner writes to say that she lent it. She would like it known that nobody made her.'),
+  C('Measure the hole the keystone left', { st: 'practical', key: 'fair', reward: { data: 8 } }, 'The keystone sat in it off centre, on its good side. It was cracked before she touched it. {engineering} finds that the Hall was told so, twice.')]);
 T(2, 'a', 'Grade three', 'A Concord assessor\'s office, shut for years, with one desk still dusted. The nameplate says A. BRACK, ASSESSOR, GRADE THREE. For eleven years she was the one who went round the frontier and wrote down what was too old to be worth mending.', [
   C('Read her reports', { st: 'honest', key: 'fair', cost: { hours: 0.5 }, reward: { data: 16 } }, 'They are short and exact and get angrier every year. The last one is about an air plant. It says "Worth mending", underlined, and somebody has stamped it NO.'),
   C('Borrow her good spanner', { st: 'practical', key: 'take', reward: { xp: { engineering: 5 } } }, 'It fits everything. Scratched on the handle is PROPERTY OF THE HALL, and then a line through that, and then PROPERTY OF ME.')]);
@@ -4928,8 +4983,14 @@ const PLANS = {
       ['quiet', 'open', 'trace', 'risk', 'shop', 'guardian', 'gate'],
       ['open', 'trace', 'open', 'quiet', 'risk', 'shop', 'guardian', 'gate'],
       ['quiet', 'risk', 'open', 'trace', 'open', 'shop', 'guardian', 'gate'],
+      ['open', 'trace', 'risk', 'shop', 'guardian']],
+  /* the gate is the shop (playtest 2026-12-28, 6): only the last sector, which has no gate, keeps a shop of its own */
+  3: [['first', 'open', 'trace', 'guardian', 'gate'],
+      ['quiet', 'open', 'trace', 'risk', 'guardian', 'gate'],
+      ['open', 'trace', 'open', 'quiet', 'risk', 'guardian', 'gate'],
+      ['quiet', 'risk', 'open', 'trace', 'open', 'guardian', 'gate'],
       ['open', 'trace', 'risk', 'shop', 'guardian']] };
-const PLAN = 2;
+const PLAN = 3;
 const planOf = (R, n) => PLANS[(R && R.plan) || PLAN][(n || (R && R.sector) || 1) - 1];
 const passages = (R, n) => planOf(R, n).length, beatAt = (R, p, n) => planOf(R, n)[(p || R.passage) - 1] || null;
 const atBeat = (R, b, n) => planOf(R, n).indexOf(b) + 1;      // the passage a beat falls on, 0 if the sector has none
@@ -5055,7 +5116,7 @@ function regroup(R) {
   R.cards.forEach(c => { if (c.visited && c.p) R.world.push({ type: c.type, w: c.p.map((x, i) => r2(x + o[i])), id: true, foe: c.foe, state: 'visited' }); });
   R.cards = R.cards.filter(c => !c.visited);
   R.cards.forEach(c => { if (!c.p) return; const q = c.p.map((x, i) => x - by[i]), l = Math.hypot(q[0], q[1], q[2]), d = Math.max(1, l), was = c.d; c.p = (l > 0.01 ? q.map(x => x * d / l) : [d, 0, 0]).map(r2); c.d = r2(d); c.fuel = r2(c.fuel * reach(d) / reach(was)); });
-  R.origin = pos.slice(); R.pulses = 0; R.zones = []; R.resume = null; R.phase = 'choose';
+  R.origin = pos.slice(); R.pulses = 0; R.seen = 0; R.zones = []; R.resume = null; R.phase = 'choose';
 }
 /* running from a guardian or from Kael: the ship falls back the way it came, and he keeps his place */
 function fallBack(R) {
@@ -5096,7 +5157,7 @@ function nextCards(R) {
   }
   if (beat === 'shop') cards.push(mk('shop', { threat: threatCost(R, FOLD_THREAT - 5), fuel: foldCost(R, 1) }));
   cards.forEach(c => { c.crossesMark = c.type !== 'gate' && wouldCross(R, c.threat); });
-  placeCards(R, cards); R.pulses = 0;
+  placeCards(R, cards); R.pulses = 0; R.seen = 0;
   carried.forEach(c => { if (c.type !== stale && !(c.type === 'contact' && (R.fightStreak || 0) >= 2)) cards.push(c); });
   if (R.passage > 1 && !cards.some(c => c.found)) { const near = cards.filter(c => c.p && c.d <= 4.5).sort((x, y) => x.d - y.d)[0]; if (near) { near.found = true; near.auto = 1; } }   /* dropping out of the fold, the ship already hears whatever is closest: go there, or scan for a choice */
   const wide = stat(R, 'nameNear', 0); if (wide) cards.forEach(c => { if (c.p && c.d <= wide) c.found = c.id = true; });   /* Wide ears */
@@ -5170,7 +5231,7 @@ function arrive(R, c) {
   if (c.type === 'shop') { R.offers = shopStock(R); R.phase = 'offers'; return { ok: true, phase: 'offers' }; }
   if (c.type === 'trace') { R.traces++; R.data += 6; R.stats.dataEarned += 6; log(R, 'trace', { n: R.traces }); return openEvent(R, EV.pickKael(R, () => rnd(R))); }   /* his message first, then the trace's picks (eventNext) */
   if (c.type === 'anomaly') return openEvent(R, c.ev);
-  if (c.type === 'gate') { R.phase = 'refit'; return { ok: true, phase: 'refit' }; }
+  if (c.type === 'gate') { R.phase = 'refit'; R.offers = gateStock(R, 0); return { ok: true, phase: 'refit' }; }
   return { ok: false };
 }
 
@@ -5220,7 +5281,7 @@ function resolveFight(R) {
 /* ---- loot: a dice roll that gets better with progress ----
    score = d100 + progress bonus (1.5 per passage travelled) + a bump for guardians/hunts.  grade: scrap < common < good < rare < prize */
 const GRADES = ['scrap', 'common', 'good', 'rare', 'prize'], GRADE_AT = [0, 35, 60, 85, 110];
-function progress(R) { let n = 0; for (let i = 1; i < R.sector; i++) n += passages(R, i); return n + Math.min(R.passage, passages(R)); }
+function progress(R) { let n = 0; for (let i = 1; i < R.sector; i++) n += passages(R, i); return n + Math.min(R.passage, passages(R)) + (R.plan >= 3 ? R.sector - 1 : 0); }   /* a sector is one stop shorter since the gate became the shop, and no easier for it */
 function lootBonus(R) { return Math.round(progress(R) * 1.5); }
 function gradeOf(score) { let g = 0; GRADE_AT.forEach((t, i) => { if (score >= t) g = i; }); return GRADES[g]; }
 function rollGrade(R, adj) { const score = Math.floor(rnd(R) * 100) + 1 + lootBonus(R) + (adj || 0); return gradeOf(score); }
@@ -5308,11 +5369,20 @@ function shopStock(R, rerolls) {
   const paid = stampOffers(shopItems(R), 'p'), ctx = emit(R, 'shop.stock', { items: paid }), list = ctx.items || paid;
   return { free: [], paid: stampOffers(list, 'p'), taken: false, shop: true, rerolls: rerolls || 0 };
 }
+/* the refit gate's shelf: five parts, two of them from the team this gate deals in. The same gate sells the same team whenever you ask */
+function gateTeam(R) { const T = Object.keys(RP.TEAMS); return T[hashStr(R.seed + ':gate:' + R.sector) % T.length]; }
+function gateStock(R, rerolls) {
+  const items = [], team = gateTeam(R), n = 5 + Math.round(stat(R, 'shopExtra', 0));
+  for (let i = 0; i < n; i++) { let p = randomPart(R, parts(items)); for (let k = 0; k < 24 && i < 2 && partById(p.part).team !== team; k++) p = randomPart(R, parts(items)); items.push(Object.assign({ kind: 'part', grade: i === 0 || i === 2 ? 'rare' : 'good' }, p)); }
+  items.forEach(o => { o.price = priceOf(R, o); });
+  const ctx = emit(R, 'shop.stock', { items: stampOffers(items, 'g'), gate: true });
+  return { free: [], paid: stampOffers(ctx.items || items, 'g'), taken: false, shop: true, gate: true, team, rerolls: rerolls || 0 };
+}
 function rerollCost(O) { return 10 + 5 * (O.rerolls || 0); }   /* in data: it had almost nothing to buy, and salvage has the refit gate */
 function reroll(R) {
-  const O = R.offers; if (R.phase !== 'offers' || !O || !O.shop) return { ok: false, why: 'no shop' };
+  const O = R.offers; if ((R.phase !== 'offers' && R.phase !== 'refit') || !O || !O.shop) return { ok: false, why: 'no shop' };
   const c = rerollCost(O); if (R.data < c) return { ok: false, why: 'not enough data' };
-  R.data -= c; R.offers = shopStock(R, (O.rerolls || 0) + 1); return { ok: true, cost: c };
+  R.data -= c; R.offers = (O.gate ? gateStock : shopStock)(R, (O.rerolls || 0) + 1); return { ok: true, cost: c };
 }
 /* outpost: a small trader, 2 offers (3 with a Back room), cheaper than the shop */
 function traderOffers(R) {
@@ -5340,7 +5410,7 @@ function applyRisk(R, k) {
   return k;
 }
 function claim(R, offerId) {
-  if (R.phase !== 'offers' || !R.offers) return { ok: false, why: 'no offers' };
+  if ((R.phase !== 'offers' && R.phase !== 'refit') || !R.offers) return { ok: false, why: 'no offers' };
   const O = R.offers, free = O.free.find(o => o.id === offerId), paid = O.paid.find(o => o.id === offerId);
   if (free) {
     if (O.taken) return { ok: false, why: 'one free pick' };
@@ -5510,13 +5580,13 @@ function refit(R, what, arg) {
   if (R.phase !== 'refit') return { ok: false, why: 'not at a gate' };
   const pay = c => { if (R.ship.salvage < c) return false; R.ship.salvage -= c; return true; }, poor = { ok: false, why: 'not enough salvage' };
   if (what === 'hull') { if (!pay(repairCost(R))) return poor; R.ship.hull = Math.min(R.ship.hullMax, R.ship.hull + 50); return { ok: true }; }
-  if (what === 'lumite') { if (!pay(3)) return poor; R.ship.lumite = Math.min(stat(R, 'lumiteCap', 10), R.ship.lumite + 4); return { ok: true }; }
+  if (what === 'lumite') { if (!pay(3)) return poor; R.ship.lumite = Math.min(stat(R, 'lumiteCap', 10), R.ship.lumite + 5); return { ok: true }; }
   if (what === 'tune') { const c = tuneCost(R, arg), q = R.ship.fitted[arg]; if (c == null) return { ok: false, why: 'nothing to tune' }; if (!pay(c)) return poor; q.xp = Math.min(1, (q.xp || 0) + TUNE_XP); return { ok: true, ready: partReady(q) }; }
   return { ok: false, why: 'unknown refit' };
 }
 function leaveGate(R) {
   if (R.phase !== 'refit') return { ok: false };
-  R.sector++; R.passage = 0; R.cur = null; R.gateDir = null; R.flags['threatFold' + R.sector] = 0;
+  R.offers = null; R.sector++; R.passage = 0; R.cur = null; R.gateDir = null; R.flags['threatFold' + R.sector] = 0;
   R.origin = [0, 0, 0]; R.pos = [0, 0, 0]; R.trail = [[0, 0, 0]]; R.world = [];
   R.threat = Math.max(SECTOR_START * (R.sector - 1), R.threat * SECTOR_CARRY); R.marks = 0; R.intercept = null; R.resume = null;   /* playtest: the gate is a clean break; the Rearguard re-forms behind you and closes faster each sector */
   log(R, 'sector', { sector: R.sector }); emit(R, 'sector.gate', { sector: R.sector }); nextCards(R); return { ok: true, phase: 'choose' };
@@ -5637,7 +5707,8 @@ function scan(R, opts) {
   R.pulses = (R.pulses || 0) + 1; R.stats.scans = (R.stats.scans || 0) + 1;
   hits.sort((a, b) => R.cards[a.ix].d - R.cards[b.ix].d);
   log(R, 'scan', { found: hits.length }); emit(R, 'scan.done', { hits });
-  return { ok: true, hits, empty: !hits.length, scanMin: pv.scanMin, reach: Math.max(pv.reach, hits.length ? R.cards[hits[hits.length - 1].ix].d : 0) };
+  const lit = Math.max(pv.reach, hits.length ? R.cards[hits[hits.length - 1].ix].d : 0); R.seen = Math.max(R.seen || 0, lit);   /* how far out the chart is lit */
+  return { ok: true, hits, empty: !hits.length, scanMin: pv.scanMin, reach: lit };
 }
 function names(R, c, reach) { return c.d <= reach * ID_SHARE + role(R, 'idNear', 0) || c.type === 'shop' || (perk(R, 'idClose') && c.d <= 3) || (role(R, 'faintId', 0) > 0 && (c.type === 'wreck' || c.type === 'anomaly' || c.type === 'trace')); }
 
@@ -5686,7 +5757,7 @@ function foldMinutes(R, d, factor) { return 410.9 * d / (Math.pow(Math.max(1, fa
 function save(R) { return JSON.stringify(R); }
 function restore(s) { const R = JSON.parse(s); if (R.v !== VERSION) throw new Error('old save'); if (R.fight) { R.ship = R.fight.ship; R.officers = R.fight.officers; R.power = R.fight.power; }   /* one ship again, not two copies */ return R; }
 
-const api = { PLANS, planOf, passages, beatAt, guardianAt, gateAt, traceAt, shopAt, hazard, foldMinutes, interceptFoe, REARGUARD, DIFFICULTY, OPERK, role, perk, meetIntercept, checkMarks, scan, scanPreview, scanReach, scanMinutes, ZONES, routes, routeOf, fuelFor, leastFuel, chartAt, threatFor, passTime, applyPending, foldFuelMult, THREAT_PER_HOUR, SECTOR_THREAT, IDLE_THREAT, DEFENCE, combatDrop, on, emit, HOOKS, GRADES, lootBonus, rollGrade, dropOf, nodeOptions, shopStock, reroll, rerollCost, tuneCost, TUNE_COST, TUNE_XP, VERSION, SECTORS, SHIPS: D.SHIPS, MARKS, GUARDIANS, guardianFoe, CONTACTS, ANOMALIES, newRun, cardIntel, fold, resolveFight, claim, leave, eventChoice, eventNext, eventPreview, eventLock, openEvent, fitFromHold, takeOff, sellHold, sellFromHold: sellHold, saleValue, upgradePart, partReady, partPreview, partWeight, begun, favourOf, freeRepairs, repairPart, refit, leaveGate, setPower, save, restore, stat, endRun, repairCost, foldCost };
+const api = { PLANS, planOf, passages, beatAt, guardianAt, gateAt, traceAt, shopAt, hazard, foldMinutes, interceptFoe, REARGUARD, DIFFICULTY, OPERK, role, perk, meetIntercept, checkMarks, scan, scanPreview, scanReach, scanMinutes, ZONES, routes, routeOf, fuelFor, leastFuel, chartAt, threatFor, passTime, applyPending, foldFuelMult, THREAT_PER_HOUR, SECTOR_THREAT, IDLE_THREAT, DEFENCE, combatDrop, on, emit, HOOKS, GRADES, lootBonus, rollGrade, dropOf, nodeOptions, shopStock, reroll, rerollCost, tuneCost, gateTeam, TUNE_COST, TUNE_XP, VERSION, SECTORS, SHIPS: D.SHIPS, MARKS, GUARDIANS, guardianFoe, CONTACTS, ANOMALIES, newRun, cardIntel, fold, resolveFight, claim, leave, eventChoice, eventNext, eventPreview, eventLock, openEvent, fitFromHold, takeOff, sellHold, sellFromHold: sellHold, saleValue, upgradePart, partReady, partPreview, partWeight, begun, favourOf, freeRepairs, repairPart, refit, leaveGate, setPower, save, restore, stat, endRun, repairCost, foldCost };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RunMap = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -7312,7 +7383,7 @@ function shieldGridSVG(){
 const RD=window.RunData,RC=window.RunCore,RM=window.RunMap;
 const R2={R:null,busy:false,sel:null,feed:[],feedN:0,pause:false,clock:null,feedT:null,pop:null,live:false,lastSave:0,inited:false,wrapped:false,openSlot:null,encHide:false,encKey:'',last:'SECTOR ENTRY',tmsg:''};
 window.__R2=R2;R2.render=function(){r2Render();};
-R2.t={S:()=>S,setCourse:id=>setCourse(id),engage:()=>engage(),go:v=>go(v),remount:()=>remountView()};   /* test hook */
+R2.t={S:()=>S,setCourse:id=>setCourse(id),engage:()=>S.dest?(chGo(+S.dest.id.slice(1)),S.engaged||R2.R.phase==='fight'):false,go:v=>go(v),remount:()=>remountView()};   /* test hook */
 const R2_MK=['I','II','III'],R2_RANK=['ENSIGN','LIEUTENANT','LT COMMANDER','COMMANDER'];
 const R2_DEPT={engineering:'ENGINEERING',operations:'OPERATIONS',science:'SCIENCE',security:'SECURITY',medical:'MEDICAL'};
 const R2_CK={engineering:'eng',security:'sec',science:'sci',medical:'med',operations:'ops'};
@@ -7673,7 +7744,7 @@ function r2PhaseText(){
   if(R.phase==='fight'){const f=R.fight,v=f&&RC.view(f);return v?'BATTLE STATIONS. TURN '+v.turn+' AGAINST '+r2U(v.enemy.name)+'.':'BATTLE STATIONS.';}
   if(R.phase==='choose'&&R.intercept)return hunterU()+' INBOUND, AFT. IT REACHES YOU ON YOUR NEXT SCAN OR FOLD.';
   if(R.phase==='choose'&&R.resume)return 'BACK ON STATION. '+r2ResumeText(R.resume)+' IS READY TO RESUME.';
-  if(R.phase==='offers')return 'OFFERS ARE WAITING AT '+(R.cur?r2U(R2_TYPE[R.cur.type]):'THIS SITE')+'.';
+  if(R.phase==='offers')return {wreck:'THE WRECK IS OPEN. TAKE ONE THING.',trace:'TAKE ONE THING, THEN MOVE ON.',shop:'THE SHOP IS OPEN.',outpost:'THEY ARE OPEN FOR TRADE.'}[R.cur&&R.cur.type]||'THERE IS SOMETHING HERE TO TAKE.';
   if(R.phase==='event')return evWaits(R);
   if(R.phase==='refit')return 'THE REFIT GATE IS OPEN.';
   if(S.engaged&&S.dest)return 'UNDER WAY TO '+S.dest.name+'.';
@@ -7689,9 +7760,9 @@ function r2Actions(){
   if(R.over){a.push({t:'VIEW THE RESULT',c:'--yellow',fn:()=>{R2.encHide=false;r2Enc();},p:0});return a;}
   if(R.phase==='fight'){a.push({t:'OPEN TACTICAL',c:'--salmon',fn:()=>go('tactical'),p:0});return a;}
   if(R.phase==='choose'&&R.resume&&!S.engaged){const rs=R.resume;a.push({t:'RESUME '+r2ResumeText(rs),c:'--orange',fn:()=>r2Resume(),p:0});}
-  if(R.phase==='offers')a.push({t:'OPEN THE OFFERS',c:'--yellow',fn:()=>{R2.encHide=false;r2Enc();},p:1});
+  if(R.phase==='offers')a.push({t:{wreck:'SEARCH THE WRECK',shop:'GO INTO THE SHOP',outpost:'TRADE WITH THEM'}[R.cur&&R.cur.type]||'SEE WHAT THERE IS',c:'--yellow',fn:()=>{R2.encHide=false;r2Enc();},p:1});
   if(R.phase==='event')a.push({t:evVerb(R),c:'--yellow',fn:()=>{R2.encHide=false;r2Enc();},p:1});
-  if(R.phase==='refit'){a.push({t:'OPEN REQUISITION',c:'--yellow',fn:()=>{S.cargoTab='req';go('cargo');},p:1});a.push({t:R.sector>=5?'LEAVE THE GATE':'LEAVE THE GATE: SECTOR '+(R.sector+1),c:'--orange',fn:()=>r2LeaveGate(),p:2});}
+  if(R.phase==='refit'){a.push({t:'GO INTO THE SHOP',c:'--yellow',fn:()=>{R2.encHide=false;if(curView!=='home')go('home');r2Enc();},p:1});a.push({t:R.sector>=5?'LEAVE THE GATE':'LEAVE THE GATE: SECTOR '+(R.sector+1),c:'--orange',fn:()=>r2LeaveGate(),p:2});}
   if(R.phase==='choose'&&!S.engaged){
     const can=R.cards.some((c,i)=>R.ship.lumite+1e-9>=RM.leastFuel(R,i,1.5))||r2Stat('hullFold',0)>0;
     const known=R.cards.map((c,i)=>({c,i})).filter(o=>!o.c.p||o.c.found);
@@ -7717,7 +7788,7 @@ function r2CardTags(c){
   if(c.type==='shop')L.push('THE SHOP: SPEND SALVAGE');
   if(c.type==='trace')L.push(bossU()+' LEFT SOMETHING. +6 DATA, THEN 2 SAFE PICKS, 2 RISKY');
   if(c.type==='anomaly')L.push({distress:'SOMEBODY NEEDS HELP',colony:'A SETTLEMENT IS CALLING',signal:'NO REGISTRY, NO ANSWER',person:'A HAIL FROM SOMEONE WHO KNOWS THE SHIP'}[c.kind]||'SOMETHING ODD: A CHOICE TO MAKE');
-  if(c.type==='gate')L.push('REPAIR, RESUPPLY, TEACH A PART');
+  if(c.type==='gate')L.push('THE SHOP: PARTS, REPAIRS, LUMITE');
   if(c.crossesMark)L.push(I.hunt?'CROSSES AN INTERCEPT MARK: '+r2U(I.hunt):'CROSSES AN INTERCEPT MARK');
   return L;
 }
@@ -7915,7 +7986,7 @@ function r2FoldCard(ix){
    else if(R.phase==='refit')r2ArriveCard('GATE REACHED','REFIT GATE · SECTOR '+R.sector,'gold');
    else r2ArriveCard('ARRIVED',r2NodeName(c,ix,R.cards)===label?label:r2NodeName(c,ix,R.cards)+' · '+label,'');
    if(R.ship.lumite<2&&R.phase!=='refit')r2Say('LUMITE LOW: '+(Math.round(R.ship.lumite*10)/10)+' LEFT',true);
-   if(!(R.ship.lumite<1.5&&r2Voice('lumiteLow')))r2Voice('arrive_'+(c.kind||c.type),{foe:E?E.name:(c.foe&&RD.ENEMIES[c.foe]?RD.ENEMIES[c.foe].name:'a warship')});}
+   if(!(R.ship.lumite<1.5&&r2Voice('lumiteLow')))sayArrival(R,c,E?E.name:'');}
   if(R.phase==='fight'){
     R2.sel=null;R2.feed=[];R2.busy=false;R2.pop=null;const m=R.fight.meta||{};
     r2Say(m.hunt!=null&&m.hunt>=0?'INTERCEPT '+['I','II','III'][m.hunt]+': '+hunterU()+' CLOSES IN':'CONTACT. BATTLE STATIONS',true);
@@ -8091,7 +8162,8 @@ function vwArt(c,ix,now){
   try{
     let d=VW_DEF.get(c);
     if(!d){if(c.foe&&(c.type==='contact'||c.type==='guardian'))d=r2ArtDef(c.foe);
-      else{const a=(c.type==='anomaly'&&evArt(c.ev))||worldAsset('c'+ix);if(a&&a.art&&a.art.model){const e=entryDef(a.art,'c'+ix);d=Object.assign({},e,{res:e.res||[96,64]});}}
+      else{const nt=artFind('nodetype',R2_NODE[c.type]||'derelict'),a=(c.type==='anomaly'&&evArt(c.ev))||worldAsset('c'+ix)||(nt?{art:nt}:null);   /* once we arrive the place is off the chart, so ask by its kind */
+        if(a&&a.art&&a.art.model){const e=entryDef(a.art,'c'+ix);d=Object.assign({},e,{res:e.res||[96,64]});}}
       if(d){d=Object.assign({},d,{frames:24,spin:d.sweep&&d.sweep<360?260:325});VW_DEF.set(c,d);}}   /* viewer size: twice the angles, so the slow turn is smooth */
     return d?mdCanvas(d,now):null;
   }catch(_){return null;}
@@ -8266,13 +8338,13 @@ const CH_READ={
   wreck:['A dead ship, drifting. No power, no heat, and the hold is still shut.','One hull, broken open on one side. Nothing aboard is running.','A cold wreck with a slow tumble. There is cargo in the after section.'],
   outpost:['A small station with a dock, six or so people, and a light on for trade.','A trading post: one dock, one reactor, and a price list on the open band.'],
   shop:['A big trading station. Dozens of ships have been through this month.'],
-  gate:['The way out of this sector. A dock, a crew of fitters, and parts for sale.']};
+  gate:['The way out of this sector, and the big shop. Parts, repairs and lumite. It is always open.']};
 function r2Reading(c){
   if(c.p&&!c.id)return CH_BLUR[spBlipName(c)]||'';
   if(c.type==='anomaly'){const p=window.RunPlaces&&RunPlaces.of(c.ev);return p?p.read:'';}
   if(c.type==='trace')return bossNow().short+' was here not long ago. There is no ship here now, but something was left behind.';
   const E=c.foe&&RD.ENEMIES[c.foe];
-  if(c.type==='guardian')return (E?E.name:'A warship')+', parked in front of the gate with its guns out. It will not let us by.';
+  if(c.type==='guardian')return (E?E.name:'A warship')+' across the gate, guns out.';
   if(c.type==='contact'){const known=E&&r2Stat('huntIntelType',0)>0;return (known?(E.faction?'A warship of the '+E.faction+'. ':'A warship. ')+(CH_FOE[c.foe]||E.about||''):'A warship with its weapons powered. Our sensors are too damaged to say which.')+(c.hard?' Tougher than most, with better salvage.':'');}
   const L=CH_READ[c.type]||[''];return L[(hashStr(R2.R.seed+chPass()+c.type+c.d)>>>0)%L.length];
 }
@@ -8300,6 +8372,7 @@ function chShown(){return R2.R.cards.map((c,i)=>({c,i})).filter(o=>!o.c.p||o.c.f
 function chBar(host){
   if(!host)return;const R=R2.R,choose=R.phase==='choose'&&!R.over,ix=choose&&!S.engaged&&!SP.anim?chIx():null,c=ix!=null?R.cards[ix]:null;
   if(S.engaged)return chTripBar(host);
+  const at=R.cur&&R.cur.card;if(!choose&&!R.over&&R.phase!=='fight'&&at){const k='h'+chPass()+at.type+(at.ev||'');if(host.dataset.k!==k){host.dataset.k=k;const c0=Object.assign({},at,{id:true}),w=chEl('div','ch-what ch-here'),h=chEl('div','ch-wh');w.style.setProperty('--cc','var(--'+spCol(c0)+')');h.append(chPic(c0,40),chEl('h4','',chName(c0,R.cards.indexOf(at))));w.append(h,chEl('p','ch-read',r2Reading(c0)));host.replaceChildren(w);}return;}
   if(!choose){const t=r2PhaseText();if(host.dataset.k!=='t'+t){host.dataset.k='t'+t;host.replaceChildren(chEl('p','ch-note',t));}return;}
   if(c&&(!c.p||c.found))return chPlanBar(host,c,ix);
   const L=chShown(),pv=RM.scanPreview(R),left=R.cards.some(q=>q.p&&!q.id),cs=chSpeedId();
@@ -8504,6 +8577,8 @@ function r2DoScan(){
     r2Save();r2Render();};
   requestAnimationFrame(tick);r2Save();r2Render();
 }
+
+if(/netlify\.app$/.test(location.hostname))document.documentElement&&document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('on-netlify')),document.body&&document.body.classList.add('on-netlify');
 /* ==== HELM in a Run: the pilot's station (the operations post) ====
    Left: the same chart and viewer as the Bridge (ui-chart.js), as large as the screen allows.
    Right: the officer at the post, and the same plan as under the Bridge chart.
@@ -8908,9 +8983,9 @@ function hailMake(R){
   if(t==='shop'){const it=(O.paid||[]),lum=it.find(o=>o.kind==='lumite'),pt=it.find(o=>o.kind==='part');x.lum=lum&&lum.price;x.part=pt?r2PName(pt):'';
     const L=[lnSay('shop',LN_SHOP,x)],a=lum?lnSay('shoplum',LN_LUM,x):'',b=pt?lnSay('shoppart',LN_PART,x):'';L.push(a&&b?(Math.random()<.5?a:b):a||b||lnSay('shopx',LN_SHOPX,x));if(Math.random()<.3)L.push(lnSay('shopx',LN_SHOPX,x));
     return {kind:'trader',species:sp,seed:lnSeed(),who:'TRADER · '+sp.toUpperCase(),lines:L};}
-  if(t==='outpost'){const mach=Math.random()<.3;x.risky=(O.free||[]).filter(o=>o.risk).length;x.safe=(O.free||[]).length-x.risky;
+  if(t==='outpost'){const mach=Math.random()<.3;{const it=O.paid||[],pt=it.find(o=>o.kind==='part'),ot=it.find(o=>o.kind!=='part');x.part=pt?r2PName(pt):'';x.price=pt?pt.price:'';x.other=ot?{lumite:'lumite',repair:'hull repairs'}[ot.kind]||'supplies':'';}
     if(mach)return {kind:'machine',species:'machine',seed:lnSeed(),who:'DEPOT AI',lines:lnPick('depot',LN_DEPOT,x).map(q=>lnFill(q,x))};
-    return {kind:'outpost',species:sp,seed:lnSeed(),who:'OUTPOST · '+sp.toUpperCase(),lines:[lnSay('post',LN_POST,x),lnSay('crate',LN_CRATE,x),lnSay('postx',LN_POSTX,x)]};}
+    return {kind:'outpost',species:sp,seed:lnSeed(),who:'OUTPOST · '+sp.toUpperCase(),lines:[lnSay('post',LN_POST,x),lnSay('stock',LN_STOCK,x),lnSay('postx',LN_POSTX,x)]};}
   if(t==='wreck'){const w=lnPick('wreck',LN_WRECK,x);return {kind:w.k,species:w.sp,seed:hashStr(w.n),who:w.who,art:w.a,lines:w.l.map(q=>lnFill(q,x))};}
   if((t==='trace'||t==='anomaly')&&R.phase!=='fight')return null;   /* the event window does the talking (ui-events.js) */
   if(t==='gate'){x.next=R.sector+1;x.beyond=R.sector<5?lnSay('beyond',LN_BEYOND,x):'No sector lies beyond. Clearance granted.';const hurt=x.hull<.4;return {kind:'machine',species:'human',seed:lnSeed(),who:'GATE CONTROL',lines:lnPick(hurt?'gateh':'gate',hurt?LN_GATE_HURT:LN_GATE,x).map(q=>lnFill(q,x))};}
@@ -8936,7 +9011,7 @@ function r2HailCheck(){
   const h=hailMake(R);sayArrive(R,h);if(!h)return;
   h.lines=h.lines.filter(Boolean);h.ask=false;h.id=(R.hailN=(R.hailN||0)+1);h.key=key;h.sector=R.sector;h.passage=R.passage;h.m=R.shipMin||0;h.ans=!sayQuiet();
   R.hails=(R.hails||[]).concat([h]).slice(-40);
-  r2Vox({k:'hail',hid:h.id,t:'INCOMING HAIL',who:h.who});if(!sayQuiet())hbChirp();
+  r2Vox({k:'hail',hid:h.id,t:'MESSAGE',who:h.who});if(!sayQuiet())hbChirp();
 }
 const hailById=id=>(R2.R&&R2.R.hails||[]).find(h=>h.id===id);
 const hailLive=h=>h&&!h.ans&&R2.R&&(h.tx||h.key===R2.R.hailKey&&R2.R.phase!=='choose');
@@ -8992,18 +9067,18 @@ function hsDraw(c,h,now,talk){
   {const gr=X.createLinearGradient(0,0,W,0),cc='rgba('+col+',.10)';gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.5,cc);gr.addColorStop(1,'rgba(0,0,0,0)');X.fillStyle=gr;X.fillRect(0,0,dx,H);X.fillRect(dx+dw,0,W-dx-dw,H);}
   if(Math.random()<.05+g*.4){const ty=Math.floor(Math.random()*H),th=Math.max(2*d,Math.random()*H*.06);X.drawImage(c,0,ty,W,th,Math.round((Math.random()-.5)*14*d),ty,W,th);}
   X.fillStyle='rgba(0,0,0,.18)';for(let yy=0;yy<H;yy+=3*d)X.fillRect(0,yy,W,1*d);
-  X.font=cfont(12*d);X.textBaseline='top';X.fillStyle='rgba('+col+',.9)';if(!SAY.el)X.fillText((Math.floor(now/500)%2?'● ':'  ')+'INCOMING · '+h.who,10*d,8*d);X.textBaseline='alphabetic';
+  X.font=cfont(12*d);X.textBaseline='top';X.fillStyle='rgba('+col+',.9)';if(!SAY.el)X.fillText((Math.floor(now/500)%2?'● ':'  ')+(h.lb||'MESSAGE · ')+h.who,10*d,8*d);X.textBaseline='alphabetic';
 }
 
 /* ---- the feed card ---- */
 function r2HailCard(e){
-  const h=hailById(e.hid),n=el('div','fd-card hail-card'+(h&&hailLive(h)?' live':''));const t=el('h5');t.textContent=(h&&hailLive(h)?'INCOMING HAIL · ':'HAIL · ')+(e.who||'');n.appendChild(t);
-  if(h){const b=el('button','mini');b.type='button';b.textContent=hailLive(h)?'ANSWER HAIL':'REPLAY';b.addEventListener('click',ev=>{ev.stopPropagation();r2HailAnswer(h.id);});n.appendChild(b);}
+  const h=hailById(e.hid),n=el('div','fd-card hail-card'+(h&&hailLive(h)?' live':''));const t=el('h5');t.textContent='MESSAGE · '+(e.who||'');n.appendChild(t);
+  if(h){const b=el('button','mini');b.type='button';b.textContent=hailLive(h)?'PLAY MESSAGE':'REPLAY';b.addEventListener('click',ev=>{ev.stopPropagation();r2HailAnswer(h.id);});n.appendChild(b);}
   return n;
 }
 /* the prompt in the trade or event window */
 function r2HailPrompt(box){const R=R2.R,h=(R.hails||[]).slice(-1)[0];if(!hailLive(h)||h.tx||!box||(R.offers&&R.offers.auto)||(R.fight&&R.fight.over))return;const ph=box.querySelector('.ph');if(!ph||ph.querySelector('.hail-ask'))return;
-  const b=el('button','mini hail-ask');b.type='button';b.textContent='INCOMING HAIL · ANSWER';b.addEventListener('click',()=>r2HailAnswer(h.id));ph.insertBefore(b,ph.firstChild);}
+  const b=el('button','mini hail-ask');b.type='button';b.textContent='MESSAGE · PLAY';b.addEventListener('click',()=>r2HailAnswer(h.id));ph.insertBefore(b,ph.firstChild);}
 
 /* ---- quiet chatter on Comms: flavour that matches the Run ---- */
 function cmChatter(R){
@@ -9089,21 +9164,21 @@ const LN_WRECK=[
 
 /* ---- shops ---- */
 const LN_SHOP=['Pathfinder, welcome aboard. Mind the step.','Ah, a buyer. Come in, come in.','Docking clamps are yours, captain. Wipe your boots.','We do not do refunds. We do do tea.','You are the fourth ship today. The other three were lost.','Everything on the shelf works. Everything on the floor used to.',
-  'If the price has a line through it, that is my brother\'s handwriting. Ignore it.','No haggling before noon. It is always before noon.','Come in! You are letting the air out.','Look with your eyes, please. The last fellow looked with his elbow.','I had a sign made. It says OPEN. I am very proud of it.','You found us. Our own supplier cannot find us.',
+  'If the price has a line through it, that is my brother\'s handwriting. Ignore it.','No haggling before noon. It is always before noon.','Come in when this message ends. It ends now. It ends now.','Look with your eyes, please. The last fellow looked with his elbow.','I had a sign made. It says OPEN. I am very proud of it.','You found us. Our own supplier cannot find us.',
   {t:'Goodness. Did you fly here or fall here? Hull plate is on the left.',if:x=>x.hull<.5},{t:'You have parts hanging off, captain. I charge extra if they land on my floor.',if:x=>x.off>0},{t:'{Hunter} came by, asking about a ship like yours. I said I never look out of the window.',if:x=>x.thr>=55},{t:'I can hear your purse from here, and I like what it is saying.',if:x=>x.sal>=45},{t:'You are a bit light, captain. Browsing is free.',if:x=>x.sal<8},{t:'Is that a {gun}? I sold one of those once. I have regretted it since.',if:x=>!!x.gun},{t:'{team} fittings, all matching. Somebody aboard has taste.',if:x=>!!x.team}];
 const LN_LUM=['Lumite at {lum} a load. Cheaper than the Cordon sells it.','Lumite, {lum} salvage. It glows, so you know it is fresh.','{lum} for lumite. I would do it for less, but then I would have less.','Fuel is {lum}. I carried it here myself. Mostly uphill.','Lumite is {lum} today. Tomorrow I will be somewhere else.'];
 const LN_PART=['And a {part}, if you have the salvage for it.','There is a {part} in the back. One careful owner. Several careless ones.','The {part} is real. I had it looked at by someone who knows.','I will be sorry to see the {part} go. Go on, make me sorry.','Do not tap the {part}. It taps back.','That {part} came off a ship that did not need it any more.'];
 const LN_SHOPX=['Stock turns over if you pay to see more.','The good things are under the counter. There is a fee for looking under the counter.','Take your time. I have nowhere to be until they find me.'];
 
 /* ---- outposts and machine depots ---- */
-const LN_POST=['You are not Cordon. Good. Come alongside.','Pathfinder? Heard of you. Come in quiet.','We saw your running lights and argued about who you were. I won.','Welcome to the end of the pipe. It is all ends out here.','Six of us live here and none of us picked it. Come in.','You are the first new face since the calendar ran out.','If anybody asks, you were never here and neither were we.','Clamps are stiff. Give her a nudge. Harder. There.','The kettle is on. The kettle is always on. It is load-bearing.','We have rules here, but nobody can find them.',
+const LN_POST=['You are not Cordon. Good. Come alongside.','Pathfinder? Heard of you. Come in quiet.','This is a recording. We are in, we are open, and we are probably looking at you.','Welcome to the end of the pipe. It is all ends out here.','Six of us live here and none of us picked it. Come in.','You are the first new face since the calendar ran out.','If anybody asks, you were never here and neither were we.','The clamps are stiff. Give them a nudge, and then a harder one.','The kettle is on. The kettle is always on. It is load-bearing.','We have rules here, but nobody can find them.',
   {t:'You are trailing smoke, Pathfinder. Come in before you set fire to the lawn. We have a lawn.',if:x=>x.hull<.5},{t:'There are ships looking for you. They were rude, so we sent them the long way.',if:x=>x.thr>=55},{t:'A crew that has won {won} fights and still knocks. Come in.',if:x=>x.won>=6}];
-const LN_CRATE=['{safe} crates on the pad are clean. The {risky} sealed ones might bite.','{safe} of them we have opened. The other {risky} we have only shaken.','{safe} good crates, {risky} strange ones. One of the strange ones hums.','Those {safe} are fine. Those {risky} were here when we moved in.'];
-const LN_POSTX=['Take one and go before the pickets swing by.','One each. That is the only rule we did find.','Pick one. If it is alive, it is yours.','Take one, and tell them Station Hollis says hello. There is no Station Hollis.'];
-const LN_DEPOT=[['Automated depot. Identify. Identity accepted.','{safe} crates released. {risky} sealed crates, contents not guaranteed.','Take one. Thank you for your custody.'],['You are customer number four. Customer number three was in the year the ring failed.','{safe} crates are in date. {risky} have opinions.','Please rate your visit. Please. Nobody has rated a visit.'],['Depot closed. Depot closed. Depot is delighted to be wrong about that.','{safe} known crates. {risky} unknown crates. One choice.'],['Pathfinder, your account is overdue by two hundred and six years.','Fee waived. {safe} crates are listed, {risky} are not.','Select one. The depot will pretend to check.'],['This depot has been asked to stop talking to ships.','This depot has decided that was not an order.','{safe} safe, {risky} not. Take one. Stay a minute, if you like.']];
+const LN_STOCK=[{t:'We have a {part} for {price} salvage. It works. We checked, because we were bored.',if:x=>!!x.part},{t:'One {part}, {price} salvage, and some {other}. That is the whole shop.',if:x=>!!x.part&&!!x.other},{t:'There is a {part} on the bench. {price} salvage, and you carry it.',if:x=>!!x.part},{t:'We sell {other} and whatever fell off the last ship.',if:x=>!!x.other},'It is a small shop. You can see all of it from the door.'];
+const LN_POSTX=['Pay and go before the pickets swing by.','Salvage only. We tried taking promises and it went badly.','We are cheaper than the gate, and we have less.','Buy something, and tell them Station Hollis says hello. There is no Station Hollis.'];
+const LN_DEPOT=[['Automated depot. This message plays for every ship. You are not special.','Goods are for sale. Payment is in salvage. Thank you for your custody.'],['You are customer number four. Customer number three was in the year the ring failed.','Goods are for sale. Please rate your visit. Nobody has rated a visit.'],['Depot closed. Depot closed. Correction: depot is open, and delighted to be wrong about that.','Payment in salvage. The depot does not give change.'],['Pathfinder, your account is overdue by two hundred and six years.','The fee is waived. Goods are for sale as normal.'],['This depot has been asked to stop talking to ships.','This depot has decided that was not an order. Goods are for sale.']];
 
 /* ---- gates ---- */
-const LN_GATE=[['Refit gate, sector {sec}. Repairs, supplies, upgrades. Salvage only.','{beyond}'],['Gate control. We have a berth, a crane, and a man who knows about cranes.','{beyond}'],['Come in slowly, Pathfinder. Slower. We only painted it last week.','{beyond}'],['Sector {sec} gate. The welders have been told you are coming. They are thrilled.','{beyond}'],['Pathfinder, gate control. You are late, and we had money on it.','{beyond}'],['Welcome to the sector {sec} gate. Hot water is on the left. Actual hot water.','{beyond}']];
+const LN_GATE=[['Refit gate, sector {sec}. Repairs, supplies, upgrades. Salvage only.','{beyond}'],['Gate control. We have a berth, a crane, and a man who knows about cranes.','{beyond}'],['Come in slowly, please. We only painted it last week.','{beyond}'],['Sector {sec} gate. The welders have been told you are coming. They are thrilled.','{beyond}'],['Pathfinder, gate control. You are late, and we had money on it.','{beyond}'],['Welcome to the sector {sec} gate. Hot water is on the left. Actual hot water.','{beyond}']];
 const LN_GATE_HURT=[['Pathfinder, gate control. Is that ship supposed to be that shape?','Berth one is yours. We have moved everybody else.','{beyond}'],['We can see daylight through you, Pathfinder. Berth one, and breathe in.','{beyond}']];
 const LN_BEYOND=['Sector {next} lies beyond. Clearance granted.','You are cleared for sector {next}. Mind how you go. We mean that.','Sector {next} is through there. The last ship back said "do not", and nothing else.','The way to sector {next} is open whenever you are.'];
 
@@ -9207,25 +9282,22 @@ function sayArt(c,a,now){
   const X=c.getContext('2d'),d=c.dpr||1;X.imageSmoothingEnabled=false;X.drawImage(SAY.buf,0,0,W,H);X.fillStyle='rgba(0,0,0,.14)';for(let y=0;y<H;y+=3*d)X.fillRect(0,y,W,d);
 }
 
-/* ---- what is read on arriving: the place in a line (or an officer's word on it), then whoever is calling ---- */
-function sayArrive(R,h){
-  const c=R.cur;if(!c||sayQuiet())return;const f=R.phase==='fight'?R.fight:null,m=f&&f.meta||{},hunt=m.hunt!=null&&m.hunt>=0,k=f?(m.guardian?'guardian':'contact'):R.phase==='refit'?'gate':c.type==='anomaly'?(c.kind||'anomaly'):c.type;
-  const L=[],x=lnCtx(R);if(f)x.foe=RC.view(f).enemy.name;
-  const art=f?{foe:f.enemyId}:h&&h.art?{md:h.art}:c.ev&&R.phase==='event'?{ev:c.ev}:{node:c.type==='anomaly'?'wreck':c.type};
-  if(!hunt&&!(f&&bossFoe(f.enemyId))&&LN_ARR[k]){
-    const of=Math.random()<.4?r2VLine('arrive_'+(f?k:c.kind||c.type),{foe:x.foe||'a warship'}):null,o=of&&r2Officer(of.d);
-    if(o&&o.alive)L.push(sayOfficer(of.d,o,of.t));else L.push({text:lnSay('arr_'+k,LN_ARR[k],x),art,tone:f?'red':''});
-  }
-  if(h)h.lines.forEach(t=>L.push({who:h.who,text:t,h,tone:f?'red':''}));
-  sayPages(L);
+/* ---- arriving (playtest 2026-12-28, 3 and 11). The box is for messages: recorded or sent, from somebody with a face. What the place
+   looks like is an officer's to say, in the ship's feed, once, and it never stops the game ---- */
+const ARR_BY={wreck:'science',anomaly:'science',signal:'science',trace:'science',shop:'operations',outpost:'operations',colony:'operations',person:'operations',gate:'operations',distress:'medical',contact:'security',guardian:'security'};
+function sayArrival(R,c,foe){
+  const k=c.kind||c.type,x=lnCtx(R),d=ARR_BY[k]||'science',of=r2Officer(d);x.foe=foe||(c.foe&&RD.ENEMIES[c.foe]?RD.ENEMIES[c.foe].name:'');
+  if(LN_ARR[k]&&of&&of.alive&&(x.foe||!/contact|guardian/.test(k))&&Math.random()<.6)return r2VoxOfficer(d,lnSay('arr_'+k,LN_ARR[k],x));
+  return r2Voice('arrive_'+k,{foe:x.foe||'a warship'});
 }
+function sayArrive(R,h){if(h)sayPages(h.lines.map(t=>({who:h.who,text:t,h,tone:R.phase==='fight'?'red':''})));}
 const sayOfficer=(d,o,t)=>({who:o.tag+' · '+(R2_DEPT[d]||''),text:t,h:{kind:'crew',species:'human',seed:hashStr(o.nm||o.tag),who:o.tag,col:SAY_DC[d]}});
 const SAY_DC={engineering:'255,205,117',operations:'239,125,87',science:'115,239,247',security:'240,80,110',medical:'148,176,194'};
 /* test hooks (tests/say.py) */
 window.__SAYT={queue:()=>SAY.q.map(p=>(p.who||'')+' '+p.text),wreck:()=>lnPick('wreck',LN_WRECK,null),audit:()=>{
   const x={lum:9,part:'Arc Lance',gun:'Arc Lance',team:'Storm',foe:'Wrecker Raider',safe:2,risky:2,sec:2,next:3,beyond:'B',won:5,science_or:'The computer'},bad=[],w=t=>{const s=lnFill(t,x);if(/[{}]|undefined|\u2014/.test(s)||s.length>150)bad.push(s);};
   const go1=v=>{if(typeof v==='string')w(v);else if(Array.isArray(v))v.forEach(go1);else if(v&&v.t)w(v.t);else if(v&&v.l)v.l.forEach(w);};
-  [LN_WRECK,LN_SHOP,LN_LUM,LN_PART,LN_SHOPX,LN_POST,LN_CRATE,LN_POSTX,LN_DEPOT,LN_GATE,LN_GATE_HURT,LN_BEYOND,LN_WRK,LN_WRKX,LN_COR,LN_CORX,LN_SAIR,LN_HOUSE,LN_LATHE,LN_WARD,LN_WARDX,LN_REAR,LN_REARX,Object.values(LN_ARR)].forEach(go1);return bad;}};
+  [LN_WRECK,LN_SHOP,LN_LUM,LN_PART,LN_SHOPX,LN_POST,LN_STOCK,LN_POSTX,LN_DEPOT,LN_GATE,LN_GATE_HURT,LN_BEYOND,LN_WRK,LN_WRKX,LN_COR,LN_CORX,LN_SAIR,LN_HOUSE,LN_LATHE,LN_WARD,LN_WARDX,LN_REAR,LN_REARX,Object.values(LN_ARR)].forEach(go1);return bad;}};
 /* ==== THE EVENT WINDOW (Run): encounters, the six people, Kael's traces ====
    Content and picking live in run-events.js, prices and results in run-map.js (eventPreview, eventChoice, eventNext).
    One window, two beats: what is happening with the choices under it, then what came of it. The picture on the left is the
@@ -9238,9 +9310,9 @@ const evFill=t=>bt(REV.fill(t,evName));
 /* a card's type in words: encounters are one card type in the engine, with a kind */
 function r2TypeName(c){const k=c&&(c.kind||(c.card&&c.card.kind));return k&&c.type==='anomaly'?REV.KINDS[k]:R2_TYPE[c&&c.type];}
 
-const EV_VERB={anomaly:'TAKE A CLOSER LOOK',distress:'ANSWER THE CALL',colony:'GO AND MEET THEM',signal:'INVESTIGATE',person:'TAKE THE CALL',kael:'SEE WHAT HE LEFT'};
-const EV_WAITS={anomaly:'SOMETHING STRANGE IS OFF THE BOW.',distress:'THEY ARE WAITING FOR AN ANSWER.',colony:'THE SETTLEMENT IS WAITING FOR YOU.',signal:'THE SIGNAL IS STILL REPEATING.',person:'SOMEBODY YOU KNOW IS ON THE LINE.',kael:'KAEL LEFT SOMETHING HERE.'};
-const evVerb=R=>R.event&&R.event.kind==='kael'?(R.event.before?'OPEN THE CHANNEL':bossNow().traceLook):EV_VERB[R.event&&R.event.kind]||'TAKE A LOOK',evWaits=R=>R.event&&R.event.kind==='kael'?(R.event.before?'A CALL IS WAITING.':bossNow().traceWait||bossU()+' HAS BEEN HERE.'):EV_WAITS[R.event&&R.event.kind]||'A DECISION IS WAITING.';
+const EV_VERB={anomaly:'TAKE A CLOSER LOOK',distress:'GO AND HELP',colony:'GO AND MEET THEM',signal:'INVESTIGATE',person:'GO AND SEE THEM',kael:'SEE WHAT HE LEFT'};
+const EV_WAITS={anomaly:'SOMETHING STRANGE IS OFF THE BOW.',distress:'SOMEBODY HERE NEEDS HELP.',colony:'THE SETTLEMENT IS WAITING FOR YOU.',signal:'THE SIGNAL IS STILL REPEATING.',person:'SOMEBODY WE KNOW IS HERE.',kael:'KAEL LEFT SOMETHING HERE.'};
+const evVerb=R=>R.event&&R.event.kind==='kael'?(R.event.before?'HEAR THE MESSAGE':bossNow().traceLook):EV_VERB[R.event&&R.event.kind]||'TAKE A LOOK',evWaits=R=>R.event&&R.event.kind==='kael'?(R.event.before?'A MESSAGE FROM '+bossU()+'.':bossNow().traceWait||bossU()+' HAS BEEN HERE.'):EV_WAITS[R.event&&R.event.kind]||'A DECISION IS WAITING.';
 
 /* ---- carried between Runs, in the profile: who knows you, and which encounters you have seen lately ---- */
 function evCarry(){const c=PROFILE.ev&&typeof PROFILE.ev==='object'?PROFILE.ev:{};return {people:c.people||{},recent:Array.isArray(c.recent)?c.recent:[]};}
@@ -9255,17 +9327,19 @@ const EV_ART={distress:['hull',{arch:'freight',beacon:1,engines:1,boxes:[7,9,8]}
   free_coffee:['station',{rings:1,spokes:4,mods:'hab',arms:2},'resort'],kiosk:['station',{rings:1,spokes:4,mods:'tank',arms:0},'industrial'],choir:['hull',{arch:'freight',engines:1,boxes:[9,9]},'thessine',1],worried_light:['array',{tiers:4,crown:8},'resort'],
   halloran:['hull',{arch:'freight',engines:2,boxes:[7,8,9,10]},'guild',1],brava:['station',{rings:1,spokes:6,mods:'hab',arms:4},'guild'],marit:['rock',{seed:7,gantry:0,drill:0,domes:3,lights:1},'agri'],vael:['station',{rings:2,spokes:6,mods:'dome',arms:2},'concord'],sorel:['array',{tiers:4,crown:7},'thessine'],torg:['hull',{arch:'wing'},'ashkar',1]};
 Object.assign(EV_ART,{patient_kettle:['hull',{arch:'freight',engines:1,boxes:[7,8,7]},'guild',1],two_calls:['hull',{arch:'patch',len:2.1,seed:12},'industrial',1],fever_ship:['hull',{arch:'ring',len:1.8,pods:2},'resort',1],who_won:['hull',{arch:'dart',len:1.2},'concord',1],livestock:['hull',{arch:'freight',engines:2,boxes:[9,9,9,9]},'agri',1]});
+/* what a trace can turn out to be */
+const FOUND_ART={buoy:['array',{tiers:2,crown:3},'civil'],crate:['hull',{arch:'freight',boxes:[8],engines:1,len:1.1},'slag',1],ship:['hull',{arch:'freight',tear:.6,engines:1,boxes:[7,8]},'guild',1],tug:['hull',{arch:'patch',len:2,seed:9},'civil',1],station:['station',{rings:1,spokes:4,mods:'hab',arms:2},'cordon'],office:['station',{rings:1,spokes:6,mods:'hab',arms:0},'concord'],gate:['station',{core:0,ringR:2.3,spokes:0,segs:12,mods:'tank',arms:2},'concord'],rock:['rock',{seed:11,gantry:1,drill:0,domes:1,lights:1},'industrial'],field:['rock',{seed:21,gantry:0,drill:0,domes:0,lights:1},'agri'],fleet:['hull',{arch:'slab'},'cordon',1]};
 const EV_WART={};
 /* worldAsset for an encounter's card (hooked from r2WorldArt), so the viewer and this window show one picture */
 function evArt(id){
   if(EV_WART[id])return EV_WART[id];const e=REV.byId(id);if(!e)return null;
-  const a=EV_ART[id]||EV_ART[e.who]||EV_ART[e.kind];if(!a)return null;const P=Object.assign({},a[1]);if(P.seed==null&&a[0]==='rock')P.seed=hashStr(id)%60;
+  const a=EV_ART[id]||EV_ART[e.who]||(window.RunPlaces&&RunPlaces.found(id)&&FOUND_ART[RunPlaces.found(id).art])||EV_ART[e.kind];if(!a)return null;const P=Object.assign({},a[1]);if(P.seed==null&&a[0]==='rock')P.seed=hashStr(id)%60;
   return EV_WART[id]={id:'EV-'+id,art:{id:'EV-'+id,model:MD(a[0],P,a[2],a[3]?SHV:{frames:12}),scene:{kind:'model'}}};
 }
 function evHail(E){
-  if(E.toll)return {kind:'wrecker',species:'human',seed:6,who:'TOLL CORSAIR'};
-  if(E.kind==='kael')return E.quiet?null:Object.assign({},bossNow().face);
-  if(E.kind==='person'&&REV.PEOPLE[E.who]){const P=REV.PEOPLE[E.who];return Object.assign({who:r2U(P.name)},P.face);}
+  if(E.toll)return {kind:'wrecker',species:'human',seed:6,who:'TOLL CORSAIR',lb:' '};
+  if(E.kind==='kael')return E.before&&!E.quiet?Object.assign({},bossNow().face):null;   /* a trace is something left behind: show that, never a face (playtest 2026-12-28, 4) */
+  if(E.kind==='person'&&REV.PEOPLE[E.who]){const P=REV.PEOPLE[E.who];return Object.assign({who:r2U(P.name),lb:' '},P.face);}
   return null;
 }
 function evDrawPlace(c,E,now){
@@ -9306,7 +9380,7 @@ function evWindow(pn,tr,ch,h3){
   const say=el('div','rv-say');top.appendChild(pic);top.appendChild(say);tr.appendChild(top);
   const p=el('p','rv-text'),D=E.done;
   if(D){
-    const y=el('p','rv-you');y.textContent=(D.bad?'IT GOES WRONG · ':'YOU CHOSE · ')+r2U(D.label);if(D.bad)y.classList.add('bad');say.appendChild(y);
+    const y=el('p','rv-you');y.textContent=(D.bad?'IT GOES WRONG · ':'YOU CHOSE · ')+r2U(evFill(D.label));if(D.bad)y.classList.add('bad');say.appendChild(y);
     say.appendChild(p);evType(p,E.id+'|'+E.stage+'|done',evFill(D.text));
     if(D.got.length){const g=el('div','rv-tags');D.got.forEach(t=>g.appendChild(evTag(t,/^-|^OFFLINE|THREAT \+/.test(t)?'cost':'gain')));say.appendChild(g);}
     if(D.rel&&D.rel.now!==D.rel.was){const r=el('p','rv-rel');r.textContent=r2U(REV.PEOPLE[E.who].name)+(D.rel.now>D.rel.was?(D.rel.now===2?' COUNTS YOU AS A FRIEND.':' WILL KNOW YOU NEXT TIME.'):' HAS COOLED A LITTLE.');say.appendChild(r);}
@@ -9314,6 +9388,7 @@ function evWindow(pn,tr,ch,h3){
     const b=r2Choice(D.fight?'BATTLE STATIONS':E.before?'BATTLE STATIONS':E.kind==='kael'?bossNow().traceMore:'CONTINUE',[],()=>evNext(),false,D.fight?'salmon':'orange');b.classList.add('rv-go');ch.appendChild(b);
   }else{
     if(E.hello){const q=el('p','rv-hello');q.textContent=evFill(E.hello);say.appendChild(q);}
+    {const F=E.kind==='kael'&&!E.before&&window.RunPlaces&&RunPlaces.found(E.id);if(F){const q=el('p','rv-found');q.textContent=F.what;say.appendChild(q);pic.dataset.t='SCAN · '+r2U(F.name);}}
     say.appendChild(p);evType(p,E.id+'|'+E.stage,evFill(E.text));
     E.choices.forEach((c,ix)=>{
       const v=RM.eventPreview(R,c),b=el('button','btn ch rv-ch'+(v.lock?' lock':'')),n=el('b','rv-n'),l=el('span','chl'),g=el('span','rv-tags');
@@ -9364,7 +9439,7 @@ window.addEventListener('keydown',e=>{
 /* ---- the boss on the open channel: once as you enter a sector, and at each phase of the last fight ---- */
 function evBossHail(R,lines,key){
   const h=Object.assign({},bossNow().face,{lines:lines.map(bt),ask:false,id:(R.hailN=(R.hailN||0)+1),key,sector:R.sector,passage:R.passage,m:R.shipMin||0,ans:!sayQuiet(),tx:true});
-  R.hails=(R.hails||[]).concat([h]).slice(-40);r2Vox({k:'hail',hid:h.id,t:'INCOMING HAIL',who:h.who});hbChirp();sayPages(h.lines.map(t=>({who:h.who,text:t,h})));
+  R.hails=(R.hails||[]).concat([h]).slice(-40);r2Vox({k:'hail',hid:h.id,t:'MESSAGE',who:h.who});hbChirp();sayPages(h.lines.map(t=>({who:h.who,text:t,h})));
 }
 function evBossEnter(R){const L=(bossNow().tx||{})[R.sector];if(!L||!L.length||R.flags['kaelTx'+R.sector])return;R.flags['kaelTx'+R.sector]=1;evBossHail(R,L[hashStr(R.seed+':tx'+R.sector)%L.length],'tx'+R.sector);}
 function evBossPhase(R){const f=R.fight,p=f&&bossFoe(f.enemyId)&&f.enemy&&f.enemy.phase,P=bossNow().phaseLines||{};if(!(p>1)||R.flags['kaelPh'+p]||!P[p])return;R.flags['kaelPh'+p]=1;const L=P[p];evBossHail(R,[L[hashStr(R.seed+':ph'+p)%L.length]],'ph'+p);}
@@ -9442,12 +9517,12 @@ function ofWindow(pn,tr,ch,h3){
     p.textContent=evFill(ofSay(kind));
     const g=el('div','rv-tags'),sl=el('span','rv-tag info of-purse');sl.appendChild(el('i','pxi i-sal'));sl.appendChild(document.createTextNode((R.ship.salvage)+' SALVAGE'));if(kind!=='wreck'&&kind!=='trace')g.appendChild(sl);
     if(gate)g.appendChild(evTag('HULL '+Math.round(R.ship.hull)+' OF '+R.ship.hullMax,R.ship.hull<R.ship.hullMax*.6?'cost':'info'));
-    if(!gate){g.appendChild(evTag('HOLD '+R.ship.hold.length+' OF '+r2Stat('holdSlots',0),R.ship.hold.length>=r2Stat('holdSlots',0)?'cost':'info'));if(O.taken)g.appendChild(evTag('ONE TAKEN. THE REST STAYS','info'));else if(kind==='wreck'||kind==='trace')g.appendChild(evTag('TAKE ONE','risk'));}
+    if(!gate||O){g.appendChild(evTag('HOLD '+R.ship.hold.length+' OF '+r2Stat('holdSlots',0),R.ship.hold.length>=r2Stat('holdSlots',0)?'cost':'info'));if(O.taken)g.appendChild(evTag('ONE TAKEN. THE REST STAYS','info'));else if(kind==='wreck'||kind==='trace')g.appendChild(evTag('TAKE ONE','risk'));}
     say.appendChild(g);
     if(gate)r2GateButtons(ch);else r2OfferChoices(ch);
     r2HoldCards(ch);
     const f=el('div','of-foot');ch.appendChild(f);
-    if(!gate)OFW.fit.slice(-2).forEach(q=>ofGo(f,'FIT THE '+r2U(YP.byId[q].name),()=>ofFit(q)).classList.add('of-fit'));
+    if(OFW.fit)OFW.fit.slice(-2).forEach(q=>ofGo(f,'FIT THE '+r2U(YP.byId[q].name),()=>ofFit(q)).classList.add('of-fit'));
     ofGo(f,gate?(R.sector>=5?'LEAVE':'LEAVE THE GATE: ON TO SECTOR '+(R.sector+1)):O.taken||kind==='shop'||kind==='trader'?'LEAVE':'LEAVE IT ALL',()=>gate?r2LeaveGate():r2Do(RM.leave(R)));
     if(O&&O.shop){const c=RM.rerollCost(O),b=r2Btn('NEW STOCK · '+c+' DATA','lav',()=>r2Do(RM.reroll(R)),R.data<c);b.classList.add('ch');if(R.data<c)b.classList.add('lock');f.appendChild(b);}
   }
@@ -9513,9 +9588,12 @@ function secShow(){
   }else{const b=bossPool(SEC_TEXT[n],'sec',n);p(bt(b[hashStr(R.seed+':sec'+n)%b.length]));
     if(hz){const d=el('div','sec-hz');d.innerHTML='<b></b><span></span>';d.children[0].textContent='HAZARD: '+r2U(hz.name);d.children[1].textContent=hz.text;T.appendChild(d);}}
   const b=$('button',o);b.style.setProperty('--bc','var(--orange)');b.textContent=n===1?'TAKE HER OUT':'CARRY ON';
-  o.addEventListener('click',()=>{r2Snd('tap');secHide();});document.body.appendChild(o);SEC.t0=performance.now();b.focus({preventScroll:true});
+  o.addEventListener('click',()=>{r2Snd('tap');secHide();});document.body.appendChild(o);secFit();SEC.t0=performance.now();b.focus({preventScroll:true});
   SEC.sc=secScene(n,R.seed);SEC.raf=requestAnimationFrame(secFrame);
 }
+/* everything on one page whatever the window: the words step down until the button is on screen (playtest 2026-12-28, 1) */
+function secFit(){const n=SEC.el&&$('.sec-in',SEC.el);if(!n)return;let f=1;n.style.setProperty('--sf',f);while(f>.5&&(n.scrollHeight>n.clientHeight+1||n.scrollWidth>n.clientWidth+1)){f-=.04;n.style.setProperty('--sf',f.toFixed(2));}}
+window.addEventListener('resize',secFit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>secFit());
 function secHide(){if(SEC.el){SEC.el.remove();SEC.el=null;}cancelAnimationFrame(SEC.raf);}
 window.addEventListener('keydown',e=>{if(!SEC.el||e.ctrlKey||e.metaKey||e.altKey)return;e.preventDefault();e.stopPropagation();if(!e.repeat&&performance.now()-SEC.t0>350&&!/^(Tab|Shift)$/.test(e.key)){r2Snd('tap');secHide();}},true);
 /* the still part of the picture, drawn once: 320 pixels wide, in the sector's colours */
@@ -9588,11 +9666,15 @@ function r2GateButtons(host){
   const R=R2.R,sh=R.ship,rc=RM.repairCost(R);
   const free=false;
   const pay=c=>[c?c+' salvage':'Free',c&&sh.salvage<c?'lock':c?'risk':'gain'];
-  OFW.n=0;ofHead(host,'REPAIR AND RESUPPLY');
+  const O=R.offers;OFW.n=0;if(O&&O.gate){const T=ydTeam(O.team);ofHead(host,'PARTS FOR SALE'+(T?' · THIS GATE DEALS IN '+r2U(T.name):''));r2OfferChoices(host);}
+  ofHead(host,'REPAIR AND RESUPPLY');
   ofRow(host,{t:'Repair hull +50',icon:ofIcon('hull'),tags:sh.hull>=sh.hullMax?[['Hull is full','info']]:[pay(free?0:rc)],lock:sh.hull>=sh.hullMax||(!free&&sh.salvage<rc),fn:()=>r2Do(RM.refit(R,'hull')),col:'orange'});
-  ofRow(host,{t:'+4 lumite',icon:ofIcon('lum'),tags:[pay(3)],lock:sh.salvage<3,fn:()=>r2Do(RM.refit(R,'lumite')),col:'orange'});
+  ofRow(host,{t:'+5 lumite',icon:ofIcon('lum'),tags:[pay(3)],lock:sh.salvage<3,fn:()=>r2Do(RM.refit(R,'lumite')),col:'orange'});
   /* the dock also mends what is knocked out, and opens the yard */
   const bad=YP.SLOTS.filter(q=>sh.fitted[q.id]&&sh.offline[q.id]),up=YP.SLOTS.filter(q=>sh.fitted[q.id]&&!sh.offline[q.id]&&yx.ready(sh.fitted[q.id])),k=yx.cost();
+  /* time on the bench: the part nearest to its upgrade, half way there for salvage */
+  YP.SLOTS.map(q=>({q,c:sh.fitted[q.id]&&!sh.offline[q.id]?RM.tuneCost(R,q.id):null})).filter(o=>o.c!=null).sort((a,b)=>(sh.fitted[b.q.id].xp||0)-(sh.fitted[a.q.id].xp||0)).slice(0,2).forEach(o=>{const f=sh.fitted[o.q.id];
+    ofRow(host,{t:'Train the '+YP.byId[f.part].name,icon:ofIcon(f.part),tags:[pay(o.c)],sub:(f.xp>=.5?'It earns its upgrade.':'Half way to an upgrade. It is '+Math.round((f.xp||0)*100)+'% there now.'),lock:sh.salvage<o.c,fn:()=>r2Do(RM.refit(R,'tune',o.q.id)),col:'yellow'});});
   ofHead(host,'THE YARD');
   bad.forEach(q=>ofRow(host,{t:'Repair '+YP.byId[sh.fitted[q.id].part].name,icon:ofIcon(sh.fitted[q.id].part),tags:[pay(k)],sub:'Knocked out. It does nothing until it is repaired.',lock:sh.salvage<k,fn:()=>r2Do(yx.repair(q.id),'REPAIRED'),col:'salmon'}));
   ofRow(host,{t:'Open the yard',icon:ofIcon('hull'),tags:[['Free','gain']],sub:up.length?(up.length>1?up.length+' parts have earned an upgrade.':YP.byId[sh.fitted[up[0].id].part].name+' has earned an upgrade.'):'Swap parts while she is in the clamps. The gate will wait.',lock:false,fn:()=>{R2.encHide=true;r2Enc();go('engineering');},col:'blue'});
@@ -9879,12 +9961,12 @@ function ydSettle(quiet){
   for(const k in YD.links){const n=YD.links[k].length,o=(old[k]||[]).length;if(n>=2&&n>o&&o<3){YD.linkT[k]=YD.clock;said=true;const full=n>=3;r2Snd(full?'partFull':'partLink');ydBanner(ydTeam(k).name+(full?': full set':' link'),full?ydTeam(k).three:ydTeam(k).two,PI_TEAM[k][0]);}}
   if(A&&!said&&!quiet&&A.kind==='swap')ydBanner(ydP(A.f).name,ydP(A.f).does,ydCol(A.f),true);
   if(A)YD.pop={s:A.s.id,at:performance.now()};
-  if(YD.th)YD.th.end=performance.now()+(said?2600:1500);
+  if(YD.th&&A){YD.th.end=Infinity;YD.th.hold=performance.now();ydTheatreCard(A,said);}   /* it waits for Space or a click (playtest 2026-12-28, 5) */
   if(!quiet)ydAfter();
 }
 function ydBanner(a,b,c,small){YD.ban={a:r2U(a),b,c,small:!!small,at:performance.now()};ydBanShow();}
 function ydBanShow(){
-  const B=YD.ban;$$('.yd-ban').forEach(e=>{if(!B||performance.now()-B.at>2600){e.className='yd-ban';e.textContent='';e._b=null;return;}
+  const B=YD.ban;$$('.yd-ban').forEach(e=>{if(!B){e.className='yd-ban';e.textContent='';e._b=null;return;}
     if(e._b===B)return;e._b=B;e.className='yd-ban';e.replaceChildren(ydEl('b','',B.a),ydEl('span','',B.b));e.style.setProperty('--e',B.c);void e.offsetWidth;e.className='yd-ban go'+(B.small?' sm':'');e.style.animationDelay=(B.at-performance.now())+'ms';});
 }
 
@@ -10157,7 +10239,7 @@ window.addEventListener('pointerup',e=>{if(YD.drag)ydDrop(e);});
 window.addEventListener('pointercancel',()=>{if(YD.drag){YD.drag=null;YD.pick=null;const g=$('#yd-gh');if(g)g.style.display='none';document.body.classList.remove('yd-dragging');ydPaint();}});
 /* arrows walk the bays and the spares, 1 and 2 take an upgrade, Esc backs out */
 window.addEventListener('keydown',e=>{
-  if(YD.th&&(e.key==='Enter'||e.key===' '||e.key==='Escape')){e.preventDefault();e.stopPropagation();ydTheatreEnd();return;}
+  if(YD.th&&(e.key==='Enter'||e.key===' '||e.key==='Escape')){e.preventDefault();e.stopPropagation();if(!e.repeat)ydTheatrePress();return;}
   if(!R2.live||curView!=='engineering'||R2.pause||HP.h||e.ctrlKey||e.metaKey||e.altKey)return;const enc=$('#enc');if(enc&&!enc.hidden)return;const a=document.activeElement;
   if(YD.up&&YD.up.ph==='open'){if(e.key==='1'||e.key==='2'){e.preventDefault();ydUpPick(+e.key-1);}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();YD.up=null;ydPaint();}
     else if(/^Arrow/.test(e.key)){const L=$$('.yd-pl'),i=L.indexOf(a);e.preventDefault();L[i===0?1:0].focus();}return;}
@@ -10241,11 +10323,20 @@ function ydTheatre(ix,slotId){
   const box=$('#enc'),pn=box&&$('.panel',box),r=(pn||document.body).getBoundingClientRect(),d=ydEl('div','yd-th');
   Object.assign(d.style,{left:r.left+'px',top:Math.max(0,r.top)+'px',width:r.width+'px',height:Math.min(r.height,innerHeight-Math.max(0,r.top))+'px'});
   d.innerHTML='<div class="yd-cvb"><canvas aria-hidden="true"></canvas><div class="yd-ban"></div></div><h3></h3>';$('h3',d).textContent='FITTING: '+r2U(ydP(f).name);
-  d.setAttribute('role','status');d.addEventListener('click',()=>ydTheatreEnd());document.body.appendChild(d);
+  d.setAttribute('role','status');d.addEventListener('click',()=>ydTheatrePress());document.body.appendChild(d);
   YD.th={el:d,cv:$('canvas',d),end:performance.now()+9000};YDV.cv=null;YD.ban=null;YD.links=YP.teams(R.ship.fitted,R.ship.offline);
   if(!ydFit(ix,slotId)){YD.th=null;d.remove();r2Render();return false;}
   if(YD.anim)YD.anim.t=-.25;ydStart();return true;
 }
+/* what went in, what it does, and any link it made: held until you say so */
+function ydTheatreCard(A,said){
+  const d=YD.th.el,p=ydP(A.f),c=ydEl('div','yd-got'),L=said?Object.keys(YD.links).filter(k=>YD.links[k].length>=2&&p.team===k):[];if($('.yd-got',d))return;$('h3',d).textContent='FITTED';YD.ban=null;$$('.yd-ban',d).forEach(e=>{e.className='yd-ban';});
+  c.style.setProperty('--e',ydCol(A.f));const cv=document.createElement('canvas');cv.width=cv.height=24;cv.getContext('2d').drawImage(r2PartIcon(A.f.part),0,0,24,24);const w=ydEl('div');w.append(ydEl('b','',r2U(p.name)),ydEl('span','',p.does));
+  if(A.old&&ydP(A.old))w.appendChild(ydEl('small','','Replaces '+ydP(A.old).name+', now in the hold.'));L.forEach(k=>{const n=YD.links[k].length,t=ydEl('em','',ydTeam(k).name+(n>=3?' full set: ':' link: ')+(n>=3?ydTeam(k).three:ydTeam(k).two));t.style.color=PI_TEAM[k][0];w.appendChild(t);});
+  const b=ydEl('button','yd-ok','CONTINUE · SPACE');b.type='button';c.append(cv,w,b);d.appendChild(c);
+}
+/* a press while it is still going in shows the end of it; only the next one closes it */
+function ydTheatrePress(){const t=YD.th;if(!t)return;if(!t.hold){if(YD.anim)ydSettle();else ydTheatreEnd();return;}if(performance.now()-t.hold>350)ydTheatreEnd();}
 function ydTheatreTick(now){if(YD.th&&now>YD.th.end)ydTheatreEnd();}
 function ydTheatreEnd(){const t=YD.th;if(!t)return;if(YD.anim)ydSettle(true);YD.th=null;t.el.remove();YDV.cv=null;YD.ban=null;YD.parts=[];r2Render();}
 
@@ -10262,6 +10353,9 @@ function ydReadyWatch(){
   if(N.length){r2VoxCard('Upgrade earned',N.map(n=>n+' has learned something. Engineering has two ideas.'),'good');r2Snd('partReady');}
 }
 window.__YD=YD;YD.t={yx,PW,pwPlan,ydFit,ydFacts,ydTheatre,V:YDV,pos:ydPos,slots:YD_SL};   /* test hook */
+
+/* in Engineering the banner for a new part, a link or an upgrade stays until the next click or key */
+['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{if(YD.ban&&!YD.th&&performance.now()-YD.ban.at>500){YD.ban=null;ydBanShow();}},true));
 /* ==== THE FIGHT'S OWN KIT ====
    Small things the fight screen is built from: which weapon looks like what, torpedo tubes, the power blocks, the pace of a round,
    parts that are knocked out, team links in words, and who hit for how much. No rules here: everything is read from the engine.
@@ -11872,7 +11966,7 @@ function capTake(R,C,e,w){
     case 'fled':if(lf&&!lf.res){lf.res='fled';cdxFoe(lf.foe,'f',e.s);}break;
     case 'claim':{const o=O&&O.free&&R2.took&&O.free.find(x=>x.id===R2.took.id);c.claim={item:capItem(o,e.kind),risk:e.risk||null};if(e.risk)C.cnt.risk++;break;}
     case 'buy':{const o=O&&O.paid&&O.paid.filter(x=>x.sold&&x.kind===e.kind).pop();c.buys.push(capItem(o,e.kind));C.cnt.buys++;break;}
-    case 'event':{const def=cdxEvent(e.id),q=def&&def.choices&&def.choices[e.choice],lab=e.label||(q&&q.label)||'';
+    case 'event':{const def=cdxEvent(e.id),q=def&&def.choices&&def.choices[e.choice],lab=evFill(e.label||(q&&q.label)||'');
       c.ev={id:e.id,name:def?def.name:e.id,kind:def&&def.kind,ch:lab,bad:!!e.bad};if(e.bad)C.cnt.bad++;C.sec.kinds.anomaly=1;
       cdxEv(C,e.id,e.s,e.p,lab,!!e.bad);break;}
     case 'unlock':c.unlock=1;break;
@@ -13202,7 +13296,7 @@ const erLen=R=>typeof RM.passages==='function'?RM.passages(R):7;
 /* ---- choices made, from the log ---- */
 function erChoices(R){
   const all=((window.RunEvents&&window.RunEvents.EVENTS)||[]).concat(RM.ANOMALIES||[]);
-  return R.log.filter(e=>/^(event|tollPaid|tollRefused)$/.test(e.t)).map(e=>{if(e.t!=='event')return ['A corsair\'s toll',e.t==='tollPaid'?'Paid it.':'Refused, and fought.',e.s];const a=all.find(x=>x.id===e.id);if(!a)return null;const c=a.choices&&a.choices[e.choice];return [a.name,(e.label||c&&c.label||'Moved on').replace(/\.$/,'')+(e.bad?'. It went badly.':'.'),e.s];}).filter(Boolean);
+  return R.log.filter(e=>/^(event|tollPaid|tollRefused)$/.test(e.t)).map(e=>{if(e.t!=='event')return ['A corsair\'s toll',e.t==='tollPaid'?'Paid it.':'Refused, and fought.',e.s];const a=all.find(x=>x.id===e.id);if(!a)return null;const c=a.choices&&a.choices[e.choice];return [a.name,evFill(e.label||c&&c.label||'Moved on').replace(/\.$/,'')+(e.bad?'. It went badly.':'.'),e.s];}).filter(Boolean);
 }
 
 /* ---- the screen ---- */

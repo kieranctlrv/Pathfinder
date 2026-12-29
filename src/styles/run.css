@@ -205,7 +205,7 @@ body.r2feed .fd-now p{font-size:calc(15px*var(--ts,1))}
 body.r2feed .fd-now .fd-sit{font-size:calc(16px*var(--ts,1))}
 body.r2feed .fd-stream{gap:8px}
 body.r2feed .fd-div{font-size:calc(14px*var(--ts,1))}
-body.r2feed .fd-sys{grid-template-columns:52px 1fr;font-size:calc(16px*var(--ts,1));line-height:1.35}
+body.r2feed .fd-sys{grid-template-columns:calc(62px*var(--ts,1)) 1fr;gap:12px;font-size:calc(16px*var(--ts,1));line-height:1.35}
 body.r2feed .fd-card{padding:10px 13px;border-width:2px}
 body.r2feed .fd-card h5{font-size:calc(19px*var(--ts,1))}
 body.r2feed .fd-card p{font-size:calc(16px*var(--ts,1));line-height:1.35}

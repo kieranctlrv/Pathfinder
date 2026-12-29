@@ -107,7 +107,7 @@ def routes(b):
     for name, code in ROUTES.items():
         for tab in TABS if VERB or name in ("intercept on a fold", "place") else ["home", "helm", "tactical", "library"]:
             pg.evaluate("t=>{FT.fresh();__R2.t.go(t);__R2.render();}", tab)
-            pg.wait_for_timeout(120)
+            pg.wait_for_timeout(120); print("  ", name, tab, flush=True)
             pg.evaluate("async()=>{await %s}" % code)
             pg.wait_for_function("()=>__R2.R.phase==='fight'&&(!document.querySelector('#cf-cut')||(dispatchEvent(new KeyboardEvent('keydown',{key:' ',bubbles:true})),false))", timeout=30000)
             seen(pg, "%s from %s" % (name, tab))
@@ -145,7 +145,7 @@ def routes(b):
 
 HEAVY = ["w.lance", "w.torp", "w.heavy", "w.spread"]
 NEW = ["w.arc", "w.burn", "w.scorch", "w.flak"]
-LONG = "Commodore Ansgar Vell of the Tithe Barge"
+LONG = "The Commodore Ansgar Vell"   # a third longer than any name in the game
 POWER = {"propulsion": 0, "shields": 60, "sensors": 10, "weapons": 30}
 STATES = [
     ("a first turn", {"foe": "cutter", "sector": 1, "weapons": ["w.lance", "w.torp"]}),

@@ -26,8 +26,14 @@ const PLANS = {
       ['quiet', 'open', 'trace', 'risk', 'shop', 'guardian', 'gate'],
       ['open', 'trace', 'open', 'quiet', 'risk', 'shop', 'guardian', 'gate'],
       ['quiet', 'risk', 'open', 'trace', 'open', 'shop', 'guardian', 'gate'],
+      ['open', 'trace', 'risk', 'shop', 'guardian']],
+  /* the gate is the shop (playtest 2026-12-28, 6): only the last sector, which has no gate, keeps a shop of its own */
+  3: [['first', 'open', 'trace', 'guardian', 'gate'],
+      ['quiet', 'open', 'trace', 'risk', 'guardian', 'gate'],
+      ['open', 'trace', 'open', 'quiet', 'risk', 'guardian', 'gate'],
+      ['quiet', 'risk', 'open', 'trace', 'open', 'guardian', 'gate'],
       ['open', 'trace', 'risk', 'shop', 'guardian']] };
-const PLAN = 2;
+const PLAN = 3;
 const planOf = (R, n) => PLANS[(R && R.plan) || PLAN][(n || (R && R.sector) || 1) - 1];
 const passages = (R, n) => planOf(R, n).length, beatAt = (R, p, n) => planOf(R, n)[(p || R.passage) - 1] || null;
 const atBeat = (R, b, n) => planOf(R, n).indexOf(b) + 1;      // the passage a beat falls on, 0 if the sector has none
@@ -153,7 +159,7 @@ function regroup(R) {
   R.cards.forEach(c => { if (c.visited && c.p) R.world.push({ type: c.type, w: c.p.map((x, i) => r2(x + o[i])), id: true, foe: c.foe, state: 'visited' }); });
   R.cards = R.cards.filter(c => !c.visited);
   R.cards.forEach(c => { if (!c.p) return; const q = c.p.map((x, i) => x - by[i]), l = Math.hypot(q[0], q[1], q[2]), d = Math.max(1, l), was = c.d; c.p = (l > 0.01 ? q.map(x => x * d / l) : [d, 0, 0]).map(r2); c.d = r2(d); c.fuel = r2(c.fuel * reach(d) / reach(was)); });
-  R.origin = pos.slice(); R.pulses = 0; R.zones = []; R.resume = null; R.phase = 'choose';
+  R.origin = pos.slice(); R.pulses = 0; R.seen = 0; R.zones = []; R.resume = null; R.phase = 'choose';
 }
 /* running from a guardian or from Kael: the ship falls back the way it came, and he keeps his place */
 function fallBack(R) {
@@ -194,7 +200,7 @@ function nextCards(R) {
   }
   if (beat === 'shop') cards.push(mk('shop', { threat: threatCost(R, FOLD_THREAT - 5), fuel: foldCost(R, 1) }));
   cards.forEach(c => { c.crossesMark = c.type !== 'gate' && wouldCross(R, c.threat); });
-  placeCards(R, cards); R.pulses = 0;
+  placeCards(R, cards); R.pulses = 0; R.seen = 0;
   carried.forEach(c => { if (c.type !== stale && !(c.type === 'contact' && (R.fightStreak || 0) >= 2)) cards.push(c); });
   if (R.passage > 1 && !cards.some(c => c.found)) { const near = cards.filter(c => c.p && c.d <= 4.5).sort((x, y) => x.d - y.d)[0]; if (near) { near.found = true; near.auto = 1; } }   /* dropping out of the fold, the ship already hears whatever is closest: go there, or scan for a choice */
   const wide = stat(R, 'nameNear', 0); if (wide) cards.forEach(c => { if (c.p && c.d <= wide) c.found = c.id = true; });   /* Wide ears */
@@ -268,7 +274,7 @@ function arrive(R, c) {
   if (c.type === 'shop') { R.offers = shopStock(R); R.phase = 'offers'; return { ok: true, phase: 'offers' }; }
   if (c.type === 'trace') { R.traces++; R.data += 6; R.stats.dataEarned += 6; log(R, 'trace', { n: R.traces }); return openEvent(R, EV.pickKael(R, () => rnd(R))); }   /* his message first, then the trace's picks (eventNext) */
   if (c.type === 'anomaly') return openEvent(R, c.ev);
-  if (c.type === 'gate') { R.phase = 'refit'; return { ok: true, phase: 'refit' }; }
+  if (c.type === 'gate') { R.phase = 'refit'; R.offers = gateStock(R, 0); return { ok: true, phase: 'refit' }; }
   return { ok: false };
 }
 
@@ -318,7 +324,7 @@ function resolveFight(R) {
 /* ---- loot: a dice roll that gets better with progress ----
    score = d100 + progress bonus (1.5 per passage travelled) + a bump for guardians/hunts.  grade: scrap < common < good < rare < prize */
 const GRADES = ['scrap', 'common', 'good', 'rare', 'prize'], GRADE_AT = [0, 35, 60, 85, 110];
-function progress(R) { let n = 0; for (let i = 1; i < R.sector; i++) n += passages(R, i); return n + Math.min(R.passage, passages(R)); }
+function progress(R) { let n = 0; for (let i = 1; i < R.sector; i++) n += passages(R, i); return n + Math.min(R.passage, passages(R)) + (R.plan >= 3 ? R.sector - 1 : 0); }   /* a sector is one stop shorter since the gate became the shop, and no easier for it */
 function lootBonus(R) { return Math.round(progress(R) * 1.5); }
 function gradeOf(score) { let g = 0; GRADE_AT.forEach((t, i) => { if (score >= t) g = i; }); return GRADES[g]; }
 function rollGrade(R, adj) { const score = Math.floor(rnd(R) * 100) + 1 + lootBonus(R) + (adj || 0); return gradeOf(score); }
@@ -406,11 +412,20 @@ function shopStock(R, rerolls) {
   const paid = stampOffers(shopItems(R), 'p'), ctx = emit(R, 'shop.stock', { items: paid }), list = ctx.items || paid;
   return { free: [], paid: stampOffers(list, 'p'), taken: false, shop: true, rerolls: rerolls || 0 };
 }
+/* the refit gate's shelf: five parts, two of them from the team this gate deals in. The same gate sells the same team whenever you ask */
+function gateTeam(R) { const T = Object.keys(RP.TEAMS); return T[hashStr(R.seed + ':gate:' + R.sector) % T.length]; }
+function gateStock(R, rerolls) {
+  const items = [], team = gateTeam(R), n = 5 + Math.round(stat(R, 'shopExtra', 0));
+  for (let i = 0; i < n; i++) { let p = randomPart(R, parts(items)); for (let k = 0; k < 24 && i < 2 && partById(p.part).team !== team; k++) p = randomPart(R, parts(items)); items.push(Object.assign({ kind: 'part', grade: i === 0 || i === 2 ? 'rare' : 'good' }, p)); }
+  items.forEach(o => { o.price = priceOf(R, o); });
+  const ctx = emit(R, 'shop.stock', { items: stampOffers(items, 'g'), gate: true });
+  return { free: [], paid: stampOffers(ctx.items || items, 'g'), taken: false, shop: true, gate: true, team, rerolls: rerolls || 0 };
+}
 function rerollCost(O) { return 10 + 5 * (O.rerolls || 0); }   /* in data: it had almost nothing to buy, and salvage has the refit gate */
 function reroll(R) {
-  const O = R.offers; if (R.phase !== 'offers' || !O || !O.shop) return { ok: false, why: 'no shop' };
+  const O = R.offers; if ((R.phase !== 'offers' && R.phase !== 'refit') || !O || !O.shop) return { ok: false, why: 'no shop' };
   const c = rerollCost(O); if (R.data < c) return { ok: false, why: 'not enough data' };
-  R.data -= c; R.offers = shopStock(R, (O.rerolls || 0) + 1); return { ok: true, cost: c };
+  R.data -= c; R.offers = (O.gate ? gateStock : shopStock)(R, (O.rerolls || 0) + 1); return { ok: true, cost: c };
 }
 /* outpost: a small trader, 2 offers (3 with a Back room), cheaper than the shop */
 function traderOffers(R) {
@@ -438,7 +453,7 @@ function applyRisk(R, k) {
   return k;
 }
 function claim(R, offerId) {
-  if (R.phase !== 'offers' || !R.offers) return { ok: false, why: 'no offers' };
+  if ((R.phase !== 'offers' && R.phase !== 'refit') || !R.offers) return { ok: false, why: 'no offers' };
   const O = R.offers, free = O.free.find(o => o.id === offerId), paid = O.paid.find(o => o.id === offerId);
   if (free) {
     if (O.taken) return { ok: false, why: 'one free pick' };
@@ -608,13 +623,13 @@ function refit(R, what, arg) {
   if (R.phase !== 'refit') return { ok: false, why: 'not at a gate' };
   const pay = c => { if (R.ship.salvage < c) return false; R.ship.salvage -= c; return true; }, poor = { ok: false, why: 'not enough salvage' };
   if (what === 'hull') { if (!pay(repairCost(R))) return poor; R.ship.hull = Math.min(R.ship.hullMax, R.ship.hull + 50); return { ok: true }; }
-  if (what === 'lumite') { if (!pay(3)) return poor; R.ship.lumite = Math.min(stat(R, 'lumiteCap', 10), R.ship.lumite + 4); return { ok: true }; }
+  if (what === 'lumite') { if (!pay(3)) return poor; R.ship.lumite = Math.min(stat(R, 'lumiteCap', 10), R.ship.lumite + 5); return { ok: true }; }
   if (what === 'tune') { const c = tuneCost(R, arg), q = R.ship.fitted[arg]; if (c == null) return { ok: false, why: 'nothing to tune' }; if (!pay(c)) return poor; q.xp = Math.min(1, (q.xp || 0) + TUNE_XP); return { ok: true, ready: partReady(q) }; }
   return { ok: false, why: 'unknown refit' };
 }
 function leaveGate(R) {
   if (R.phase !== 'refit') return { ok: false };
-  R.sector++; R.passage = 0; R.cur = null; R.gateDir = null; R.flags['threatFold' + R.sector] = 0;
+  R.offers = null; R.sector++; R.passage = 0; R.cur = null; R.gateDir = null; R.flags['threatFold' + R.sector] = 0;
   R.origin = [0, 0, 0]; R.pos = [0, 0, 0]; R.trail = [[0, 0, 0]]; R.world = [];
   R.threat = Math.max(SECTOR_START * (R.sector - 1), R.threat * SECTOR_CARRY); R.marks = 0; R.intercept = null; R.resume = null;   /* playtest: the gate is a clean break; the Rearguard re-forms behind you and closes faster each sector */
   log(R, 'sector', { sector: R.sector }); emit(R, 'sector.gate', { sector: R.sector }); nextCards(R); return { ok: true, phase: 'choose' };
@@ -735,7 +750,8 @@ function scan(R, opts) {
   R.pulses = (R.pulses || 0) + 1; R.stats.scans = (R.stats.scans || 0) + 1;
   hits.sort((a, b) => R.cards[a.ix].d - R.cards[b.ix].d);
   log(R, 'scan', { found: hits.length }); emit(R, 'scan.done', { hits });
-  return { ok: true, hits, empty: !hits.length, scanMin: pv.scanMin, reach: Math.max(pv.reach, hits.length ? R.cards[hits[hits.length - 1].ix].d : 0) };
+  const lit = Math.max(pv.reach, hits.length ? R.cards[hits[hits.length - 1].ix].d : 0); R.seen = Math.max(R.seen || 0, lit);   /* how far out the chart is lit */
+  return { ok: true, hits, empty: !hits.length, scanMin: pv.scanMin, reach: lit };
 }
 function names(R, c, reach) { return c.d <= reach * ID_SHARE + role(R, 'idNear', 0) || c.type === 'shop' || (perk(R, 'idClose') && c.d <= 3) || (role(R, 'faintId', 0) > 0 && (c.type === 'wreck' || c.type === 'anomaly' || c.type === 'trace')); }
 
@@ -784,7 +800,7 @@ function foldMinutes(R, d, factor) { return 410.9 * d / (Math.pow(Math.max(1, fa
 function save(R) { return JSON.stringify(R); }
 function restore(s) { const R = JSON.parse(s); if (R.v !== VERSION) throw new Error('old save'); if (R.fight) { R.ship = R.fight.ship; R.officers = R.fight.officers; R.power = R.fight.power; }   /* one ship again, not two copies */ return R; }
 
-const api = { PLANS, planOf, passages, beatAt, guardianAt, gateAt, traceAt, shopAt, hazard, foldMinutes, interceptFoe, REARGUARD, DIFFICULTY, OPERK, role, perk, meetIntercept, checkMarks, scan, scanPreview, scanReach, scanMinutes, ZONES, routes, routeOf, fuelFor, leastFuel, chartAt, threatFor, passTime, applyPending, foldFuelMult, THREAT_PER_HOUR, SECTOR_THREAT, IDLE_THREAT, DEFENCE, combatDrop, on, emit, HOOKS, GRADES, lootBonus, rollGrade, dropOf, nodeOptions, shopStock, reroll, rerollCost, tuneCost, TUNE_COST, TUNE_XP, VERSION, SECTORS, SHIPS: D.SHIPS, MARKS, GUARDIANS, guardianFoe, CONTACTS, ANOMALIES, newRun, cardIntel, fold, resolveFight, claim, leave, eventChoice, eventNext, eventPreview, eventLock, openEvent, fitFromHold, takeOff, sellHold, sellFromHold: sellHold, saleValue, upgradePart, partReady, partPreview, partWeight, begun, favourOf, freeRepairs, repairPart, refit, leaveGate, setPower, save, restore, stat, endRun, repairCost, foldCost };
+const api = { PLANS, planOf, passages, beatAt, guardianAt, gateAt, traceAt, shopAt, hazard, foldMinutes, interceptFoe, REARGUARD, DIFFICULTY, OPERK, role, perk, meetIntercept, checkMarks, scan, scanPreview, scanReach, scanMinutes, ZONES, routes, routeOf, fuelFor, leastFuel, chartAt, threatFor, passTime, applyPending, foldFuelMult, THREAT_PER_HOUR, SECTOR_THREAT, IDLE_THREAT, DEFENCE, combatDrop, on, emit, HOOKS, GRADES, lootBonus, rollGrade, dropOf, nodeOptions, shopStock, reroll, rerollCost, tuneCost, gateTeam, TUNE_COST, TUNE_XP, VERSION, SECTORS, SHIPS: D.SHIPS, MARKS, GUARDIANS, guardianFoe, CONTACTS, ANOMALIES, newRun, cardIntel, fold, resolveFight, claim, leave, eventChoice, eventNext, eventPreview, eventLock, openEvent, fitFromHold, takeOff, sellHold, sellFromHold: sellHold, saleValue, upgradePart, partReady, partPreview, partWeight, begun, favourOf, freeRepairs, repairPart, refit, leaveGate, setPower, save, restore, stat, endRun, repairCost, foldCost };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RunMap = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 

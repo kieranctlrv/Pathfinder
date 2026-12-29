@@ -23,9 +23,12 @@ function secShow(){
   }else{const b=bossPool(SEC_TEXT[n],'sec',n);p(bt(b[hashStr(R.seed+':sec'+n)%b.length]));
     if(hz){const d=el('div','sec-hz');d.innerHTML='<b></b><span></span>';d.children[0].textContent='HAZARD: '+r2U(hz.name);d.children[1].textContent=hz.text;T.appendChild(d);}}
   const b=$('button',o);b.style.setProperty('--bc','var(--orange)');b.textContent=n===1?'TAKE HER OUT':'CARRY ON';
-  o.addEventListener('click',()=>{r2Snd('tap');secHide();});document.body.appendChild(o);SEC.t0=performance.now();b.focus({preventScroll:true});
+  o.addEventListener('click',()=>{r2Snd('tap');secHide();});document.body.appendChild(o);secFit();SEC.t0=performance.now();b.focus({preventScroll:true});
   SEC.sc=secScene(n,R.seed);SEC.raf=requestAnimationFrame(secFrame);
 }
+/* everything on one page whatever the window: the words step down until the button is on screen (playtest 2026-12-28, 1) */
+function secFit(){const n=SEC.el&&$('.sec-in',SEC.el);if(!n)return;let f=1;n.style.setProperty('--sf',f);while(f>.5&&(n.scrollHeight>n.clientHeight+1||n.scrollWidth>n.clientWidth+1)){f-=.04;n.style.setProperty('--sf',f.toFixed(2));}}
+window.addEventListener('resize',secFit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>secFit());
 function secHide(){if(SEC.el){SEC.el.remove();SEC.el=null;}cancelAnimationFrame(SEC.raf);}
 window.addEventListener('keydown',e=>{if(!SEC.el||e.ctrlKey||e.metaKey||e.altKey)return;e.preventDefault();e.stopPropagation();if(!e.repeat&&performance.now()-SEC.t0>350&&!/^(Tab|Shift)$/.test(e.key)){r2Snd('tap');secHide();}},true);
 /* the still part of the picture, drawn once: 320 pixels wide, in the sector's colours */

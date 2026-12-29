@@ -73,7 +73,11 @@ test('no stalemate: with one weapon broken and only the tubes left, a fight stil
 });
 test('a part lost on the map no longer breaks the next fight', () => { const s = C.newShip(); s.offline['sensors'] = true; const f = C.start(s, C.newOfficers(), 'cutter', 1); C.act(f, { type: 'pass' }); });
 test('sector plans: guardians, gates, and a real choice every time', () => {
-  for (let s = 1; s <= 5; s++) { const p = M.PLANS[2][s - 1]; assert.equal(M.passages(null, s), p.length); assert.equal(p[M.guardianAt(null, s) - 1], 'guardian'); assert.equal(M.gateAt(null, s), s < 5 ? p.length : 0); assert(p.indexOf('trace') >= 0 && p.indexOf('shop') >= 0); }
+  for (let s = 1; s <= 5; s++) { const p = M.PLANS[3][s - 1]; assert.equal(M.passages(null, s), p.length); assert.equal(p[M.guardianAt(null, s) - 1], 'guardian'); assert.equal(M.gateAt(null, s), s < 5 ? p.length : 0); assert(p.indexOf('trace') >= 0); assert.equal(p.indexOf('shop') >= 0, s === 5, 'only the last sector keeps a shop'); }
+});
+test('the gate is the shop: five parts, two of its own team, bought with salvage, restocked with data, the same after a reload', () => {
+  for (let i = 0; i < 60; i++) { const R = M.newRun({ seed: 'GT' + i }); R.sector = 1 + i % 4; R.passage = M.passages(R); R.cards = [{ type: 'gate', found: true, id: true, p: [5, 0, 0], d: 5, fuel: 0.1, threat: 0 }]; M.fold(R, 0, { noIntercept: true }); assert.equal(R.phase, 'refit'); const L = R.offers.paid; assert(L.length >= 5 && L.every(o => o.kind === 'part' && o.price > 0)); assert.equal(new Set(L.map(o => o.part)).size, L.length); assert(L.filter(o => C.partById(o.part).team === M.gateTeam(R)).length >= 2);
+    R.ship.salvage = 40; R.data = 40; const Q = M.restore(M.save(R)); assert.equal(JSON.stringify(Q.offers), JSON.stringify(R.offers)); const p = L[0].price; assert(M.claim(R, L[0].id).ok); assert.equal(R.ship.salvage, 40 - p); assert(!M.claim(R, L[0].id).ok); assert.equal(R.phase, 'refit'); assert(M.reroll(R).ok); assert.equal(R.phase, 'refit'); assert(R.offers.gate && !R.offers.paid.some(o => o.sold)); assert(M.leaveGate(R).ok); assert.equal(R.offers, null); assert.equal(R.phase, 'choose'); }
 });
 test('a Run saved by an older build is refused, not half loaded', () => { const R = M.newRun({ seed: 'OLD' }); R.v = 2; assert.throws(() => M.restore(M.save(R)), /old save/); });
 test('a trained crew still shoots with the sensor array down', () => { const f = fight('raider', 5); f.enemy.dodge = 0; f.ship.drill = { accuracy: 9 }; f.ship.offline['sensors'] = { t: 0 }; assert(C.hitChance(f, 'w1') >= 55); });

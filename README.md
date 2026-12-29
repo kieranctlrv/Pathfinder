@@ -291,3 +291,15 @@ Every Run hunts one boss (`R.boss`), drawn at random and never the same twice ru
 - `ui-boss.js` is the only door from the screens. `PROFILE.bosses` keeps who was hunted and beaten.
 - Add one: write the file, add it to the manifest and to the list at the end of run-bosses.js, then `node tests/bosses.js <id>` and `SOAK_BOSS=<id> python3 tests/soak.py`.
 - Measured (150 seeds, trained crew): boss fight won by the middling bot 63, 64 and 62% (Kael, Brack, Ambry); by the simple bot 31, 31 and 37%.
+
+## Navigation, the gate shop and the battle log (V0.6, 28 December 2026)
+
+This replaces the older notes above on the 3D scan space, Sweep and Focus, turning to scan, and the Helm cone.
+
+- **Chart** (`src/run/ui-chart.js`, `src/styles/chart.css`): one pulse in every direction, longer each time in the same passage. Pick a place, pick a speed (SLOW, STEADY, HARD), and go through or round what is in the way. `run-map.js` holds the rules (`scan`, `routes`, `fuelFor`, `R.seen`, `R.zones`).
+- **Places** (`src/run/run-places.js`): every encounter has a plain name and a sensor reading, every trace has a found thing. `tests/events.js` fails if one is missing.
+- **The gate is the shop** (`gateStock`, `gateTeam`): five parts, two from the gate's own team, NEW STOCK for data, repairs, lumite, and training for the two parts nearest an upgrade. Sectors 1 to 4 have no other big shop.
+- **Messages**: the box is only for recorded messages. Arrival talk is the crew in the feed. Replay from the feed.
+- **Battle log**: every turn of the fight, newest first, with what each side lost.
+- **Turn checker**: `node tests/turns.js [fights]` plays fights and checks who moves first, countdowns, hit odds and damage totals against its own sums.
+- `tests/soak.py` ends FAILED when something on its wish list was never met, even with no problems found. Read the per-scenario lines. `tests/fights.py` still flags crowding for one made-up enemy with a very long name and every tag at once.

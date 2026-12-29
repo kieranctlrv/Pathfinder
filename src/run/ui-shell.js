@@ -6,7 +6,7 @@
 const RD=window.RunData,RC=window.RunCore,RM=window.RunMap;
 const R2={R:null,busy:false,sel:null,feed:[],feedN:0,pause:false,clock:null,feedT:null,pop:null,live:false,lastSave:0,inited:false,wrapped:false,openSlot:null,encHide:false,encKey:'',last:'SECTOR ENTRY',tmsg:''};
 window.__R2=R2;R2.render=function(){r2Render();};
-R2.t={S:()=>S,setCourse:id=>setCourse(id),engage:()=>engage(),go:v=>go(v),remount:()=>remountView()};   /* test hook */
+R2.t={S:()=>S,setCourse:id=>setCourse(id),engage:()=>S.dest?(chGo(+S.dest.id.slice(1)),S.engaged||R2.R.phase==='fight'):false,go:v=>go(v),remount:()=>remountView()};   /* test hook */
 const R2_MK=['I','II','III'],R2_RANK=['ENSIGN','LIEUTENANT','LT COMMANDER','COMMANDER'];
 const R2_DEPT={engineering:'ENGINEERING',operations:'OPERATIONS',science:'SCIENCE',security:'SECURITY',medical:'MEDICAL'};
 const R2_CK={engineering:'eng',security:'sec',science:'sci',medical:'med',operations:'ops'};
@@ -367,7 +367,7 @@ function r2PhaseText(){
   if(R.phase==='fight'){const f=R.fight,v=f&&RC.view(f);return v?'BATTLE STATIONS. TURN '+v.turn+' AGAINST '+r2U(v.enemy.name)+'.':'BATTLE STATIONS.';}
   if(R.phase==='choose'&&R.intercept)return hunterU()+' INBOUND, AFT. IT REACHES YOU ON YOUR NEXT SCAN OR FOLD.';
   if(R.phase==='choose'&&R.resume)return 'BACK ON STATION. '+r2ResumeText(R.resume)+' IS READY TO RESUME.';
-  if(R.phase==='offers')return 'OFFERS ARE WAITING AT '+(R.cur?r2U(R2_TYPE[R.cur.type]):'THIS SITE')+'.';
+  if(R.phase==='offers')return {wreck:'THE WRECK IS OPEN. TAKE ONE THING.',trace:'TAKE ONE THING, THEN MOVE ON.',shop:'THE SHOP IS OPEN.',outpost:'THEY ARE OPEN FOR TRADE.'}[R.cur&&R.cur.type]||'THERE IS SOMETHING HERE TO TAKE.';
   if(R.phase==='event')return evWaits(R);
   if(R.phase==='refit')return 'THE REFIT GATE IS OPEN.';
   if(S.engaged&&S.dest)return 'UNDER WAY TO '+S.dest.name+'.';
@@ -383,9 +383,9 @@ function r2Actions(){
   if(R.over){a.push({t:'VIEW THE RESULT',c:'--yellow',fn:()=>{R2.encHide=false;r2Enc();},p:0});return a;}
   if(R.phase==='fight'){a.push({t:'OPEN TACTICAL',c:'--salmon',fn:()=>go('tactical'),p:0});return a;}
   if(R.phase==='choose'&&R.resume&&!S.engaged){const rs=R.resume;a.push({t:'RESUME '+r2ResumeText(rs),c:'--orange',fn:()=>r2Resume(),p:0});}
-  if(R.phase==='offers')a.push({t:'OPEN THE OFFERS',c:'--yellow',fn:()=>{R2.encHide=false;r2Enc();},p:1});
+  if(R.phase==='offers')a.push({t:{wreck:'SEARCH THE WRECK',shop:'GO INTO THE SHOP',outpost:'TRADE WITH THEM'}[R.cur&&R.cur.type]||'SEE WHAT THERE IS',c:'--yellow',fn:()=>{R2.encHide=false;r2Enc();},p:1});
   if(R.phase==='event')a.push({t:evVerb(R),c:'--yellow',fn:()=>{R2.encHide=false;r2Enc();},p:1});
-  if(R.phase==='refit'){a.push({t:'OPEN REQUISITION',c:'--yellow',fn:()=>{S.cargoTab='req';go('cargo');},p:1});a.push({t:R.sector>=5?'LEAVE THE GATE':'LEAVE THE GATE: SECTOR '+(R.sector+1),c:'--orange',fn:()=>r2LeaveGate(),p:2});}
+  if(R.phase==='refit'){a.push({t:'GO INTO THE SHOP',c:'--yellow',fn:()=>{R2.encHide=false;if(curView!=='home')go('home');r2Enc();},p:1});a.push({t:R.sector>=5?'LEAVE THE GATE':'LEAVE THE GATE: SECTOR '+(R.sector+1),c:'--orange',fn:()=>r2LeaveGate(),p:2});}
   if(R.phase==='choose'&&!S.engaged){
     const can=R.cards.some((c,i)=>R.ship.lumite+1e-9>=RM.leastFuel(R,i,1.5))||r2Stat('hullFold',0)>0;
     const known=R.cards.map((c,i)=>({c,i})).filter(o=>!o.c.p||o.c.found);
@@ -411,7 +411,7 @@ function r2CardTags(c){
   if(c.type==='shop')L.push('THE SHOP: SPEND SALVAGE');
   if(c.type==='trace')L.push(bossU()+' LEFT SOMETHING. +6 DATA, THEN 2 SAFE PICKS, 2 RISKY');
   if(c.type==='anomaly')L.push({distress:'SOMEBODY NEEDS HELP',colony:'A SETTLEMENT IS CALLING',signal:'NO REGISTRY, NO ANSWER',person:'A HAIL FROM SOMEONE WHO KNOWS THE SHIP'}[c.kind]||'SOMETHING ODD: A CHOICE TO MAKE');
-  if(c.type==='gate')L.push('REPAIR, RESUPPLY, TEACH A PART');
+  if(c.type==='gate')L.push('THE SHOP: PARTS, REPAIRS, LUMITE');
   if(c.crossesMark)L.push(I.hunt?'CROSSES AN INTERCEPT MARK: '+r2U(I.hunt):'CROSSES AN INTERCEPT MARK');
   return L;
 }
@@ -609,7 +609,7 @@ function r2FoldCard(ix){
    else if(R.phase==='refit')r2ArriveCard('GATE REACHED','REFIT GATE · SECTOR '+R.sector,'gold');
    else r2ArriveCard('ARRIVED',r2NodeName(c,ix,R.cards)===label?label:r2NodeName(c,ix,R.cards)+' · '+label,'');
    if(R.ship.lumite<2&&R.phase!=='refit')r2Say('LUMITE LOW: '+(Math.round(R.ship.lumite*10)/10)+' LEFT',true);
-   if(!(R.ship.lumite<1.5&&r2Voice('lumiteLow')))r2Voice('arrive_'+(c.kind||c.type),{foe:E?E.name:(c.foe&&RD.ENEMIES[c.foe]?RD.ENEMIES[c.foe].name:'a warship')});}
+   if(!(R.ship.lumite<1.5&&r2Voice('lumiteLow')))sayArrival(R,c,E?E.name:'');}
   if(R.phase==='fight'){
     R2.sel=null;R2.feed=[];R2.busy=false;R2.pop=null;const m=R.fight.meta||{};
     r2Say(m.hunt!=null&&m.hunt>=0?'INTERCEPT '+['I','II','III'][m.hunt]+': '+hunterU()+' CLOSES IN':'CONTACT. BATTLE STATIONS',true);

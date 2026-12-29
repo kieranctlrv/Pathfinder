@@ -38,13 +38,13 @@ const CH_READ={
   wreck:['A dead ship, drifting. No power, no heat, and the hold is still shut.','One hull, broken open on one side. Nothing aboard is running.','A cold wreck with a slow tumble. There is cargo in the after section.'],
   outpost:['A small station with a dock, six or so people, and a light on for trade.','A trading post: one dock, one reactor, and a price list on the open band.'],
   shop:['A big trading station. Dozens of ships have been through this month.'],
-  gate:['The way out of this sector. A dock, a crew of fitters, and parts for sale.']};
+  gate:['The way out of this sector, and the big shop. Parts, repairs and lumite. It is always open.']};
 function r2Reading(c){
   if(c.p&&!c.id)return CH_BLUR[spBlipName(c)]||'';
   if(c.type==='anomaly'){const p=window.RunPlaces&&RunPlaces.of(c.ev);return p?p.read:'';}
   if(c.type==='trace')return bossNow().short+' was here not long ago. There is no ship here now, but something was left behind.';
   const E=c.foe&&RD.ENEMIES[c.foe];
-  if(c.type==='guardian')return (E?E.name:'A warship')+', sitting in front of the gate with its guns out.';
+  if(c.type==='guardian')return (E?E.name:'A warship')+' across the gate, guns out.';
   if(c.type==='contact'){const known=E&&r2Stat('huntIntelType',0)>0;return (known?(E.faction?'A warship of the '+E.faction+'. ':'A warship. ')+(CH_FOE[c.foe]||E.about||''):'A warship with its weapons powered. Our sensors are too damaged to say which.')+(c.hard?' Tougher than most, with better salvage.':'');}
   const L=CH_READ[c.type]||[''];return L[(hashStr(R2.R.seed+chPass()+c.type+c.d)>>>0)%L.length];
 }
@@ -72,6 +72,7 @@ function chShown(){return R2.R.cards.map((c,i)=>({c,i})).filter(o=>!o.c.p||o.c.f
 function chBar(host){
   if(!host)return;const R=R2.R,choose=R.phase==='choose'&&!R.over,ix=choose&&!S.engaged&&!SP.anim?chIx():null,c=ix!=null?R.cards[ix]:null;
   if(S.engaged)return chTripBar(host);
+  const at=R.cur&&R.cur.card;if(!choose&&!R.over&&R.phase!=='fight'&&at){const k='h'+chPass()+at.type+(at.ev||'');if(host.dataset.k!==k){host.dataset.k=k;const c0=Object.assign({},at,{id:true}),w=chEl('div','ch-what ch-here'),h=chEl('div','ch-wh');w.style.setProperty('--cc','var(--'+spCol(c0)+')');h.append(chPic(c0,40),chEl('h4','',chName(c0,R.cards.indexOf(at))));w.append(h,chEl('p','ch-read',r2Reading(c0)));host.replaceChildren(w);}return;}
   if(!choose){const t=r2PhaseText();if(host.dataset.k!=='t'+t){host.dataset.k='t'+t;host.replaceChildren(chEl('p','ch-note',t));}return;}
   if(c&&(!c.p||c.found))return chPlanBar(host,c,ix);
   const L=chShown(),pv=RM.scanPreview(R),left=R.cards.some(q=>q.p&&!q.id),cs=chSpeedId();
@@ -276,3 +277,5 @@ function r2DoScan(){
     r2Save();r2Render();};
   requestAnimationFrame(tick);r2Save();r2Render();
 }
+
+if(/netlify\.app$/.test(location.hostname))document.documentElement&&document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('on-netlify')),document.body&&document.body.classList.add('on-netlify');

@@ -40,9 +40,9 @@ function hailMake(R){
   if(t==='shop'){const it=(O.paid||[]),lum=it.find(o=>o.kind==='lumite'),pt=it.find(o=>o.kind==='part');x.lum=lum&&lum.price;x.part=pt?r2PName(pt):'';
     const L=[lnSay('shop',LN_SHOP,x)],a=lum?lnSay('shoplum',LN_LUM,x):'',b=pt?lnSay('shoppart',LN_PART,x):'';L.push(a&&b?(Math.random()<.5?a:b):a||b||lnSay('shopx',LN_SHOPX,x));if(Math.random()<.3)L.push(lnSay('shopx',LN_SHOPX,x));
     return {kind:'trader',species:sp,seed:lnSeed(),who:'TRADER · '+sp.toUpperCase(),lines:L};}
-  if(t==='outpost'){const mach=Math.random()<.3;x.risky=(O.free||[]).filter(o=>o.risk).length;x.safe=(O.free||[]).length-x.risky;
+  if(t==='outpost'){const mach=Math.random()<.3;{const it=O.paid||[],pt=it.find(o=>o.kind==='part'),ot=it.find(o=>o.kind!=='part');x.part=pt?r2PName(pt):'';x.price=pt?pt.price:'';x.other=ot?{lumite:'lumite',repair:'hull repairs'}[ot.kind]||'supplies':'';}
     if(mach)return {kind:'machine',species:'machine',seed:lnSeed(),who:'DEPOT AI',lines:lnPick('depot',LN_DEPOT,x).map(q=>lnFill(q,x))};
-    return {kind:'outpost',species:sp,seed:lnSeed(),who:'OUTPOST · '+sp.toUpperCase(),lines:[lnSay('post',LN_POST,x),lnSay('crate',LN_CRATE,x),lnSay('postx',LN_POSTX,x)]};}
+    return {kind:'outpost',species:sp,seed:lnSeed(),who:'OUTPOST · '+sp.toUpperCase(),lines:[lnSay('post',LN_POST,x),lnSay('stock',LN_STOCK,x),lnSay('postx',LN_POSTX,x)]};}
   if(t==='wreck'){const w=lnPick('wreck',LN_WRECK,x);return {kind:w.k,species:w.sp,seed:hashStr(w.n),who:w.who,art:w.a,lines:w.l.map(q=>lnFill(q,x))};}
   if((t==='trace'||t==='anomaly')&&R.phase!=='fight')return null;   /* the event window does the talking (ui-events.js) */
   if(t==='gate'){x.next=R.sector+1;x.beyond=R.sector<5?lnSay('beyond',LN_BEYOND,x):'No sector lies beyond. Clearance granted.';const hurt=x.hull<.4;return {kind:'machine',species:'human',seed:lnSeed(),who:'GATE CONTROL',lines:lnPick(hurt?'gateh':'gate',hurt?LN_GATE_HURT:LN_GATE,x).map(q=>lnFill(q,x))};}
@@ -68,7 +68,7 @@ function r2HailCheck(){
   const h=hailMake(R);sayArrive(R,h);if(!h)return;
   h.lines=h.lines.filter(Boolean);h.ask=false;h.id=(R.hailN=(R.hailN||0)+1);h.key=key;h.sector=R.sector;h.passage=R.passage;h.m=R.shipMin||0;h.ans=!sayQuiet();
   R.hails=(R.hails||[]).concat([h]).slice(-40);
-  r2Vox({k:'hail',hid:h.id,t:'INCOMING HAIL',who:h.who});if(!sayQuiet())hbChirp();
+  r2Vox({k:'hail',hid:h.id,t:'MESSAGE',who:h.who});if(!sayQuiet())hbChirp();
 }
 const hailById=id=>(R2.R&&R2.R.hails||[]).find(h=>h.id===id);
 const hailLive=h=>h&&!h.ans&&R2.R&&(h.tx||h.key===R2.R.hailKey&&R2.R.phase!=='choose');
@@ -124,18 +124,18 @@ function hsDraw(c,h,now,talk){
   {const gr=X.createLinearGradient(0,0,W,0),cc='rgba('+col+',.10)';gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.5,cc);gr.addColorStop(1,'rgba(0,0,0,0)');X.fillStyle=gr;X.fillRect(0,0,dx,H);X.fillRect(dx+dw,0,W-dx-dw,H);}
   if(Math.random()<.05+g*.4){const ty=Math.floor(Math.random()*H),th=Math.max(2*d,Math.random()*H*.06);X.drawImage(c,0,ty,W,th,Math.round((Math.random()-.5)*14*d),ty,W,th);}
   X.fillStyle='rgba(0,0,0,.18)';for(let yy=0;yy<H;yy+=3*d)X.fillRect(0,yy,W,1*d);
-  X.font=cfont(12*d);X.textBaseline='top';X.fillStyle='rgba('+col+',.9)';if(!SAY.el)X.fillText((Math.floor(now/500)%2?'● ':'  ')+'INCOMING · '+h.who,10*d,8*d);X.textBaseline='alphabetic';
+  X.font=cfont(12*d);X.textBaseline='top';X.fillStyle='rgba('+col+',.9)';if(!SAY.el)X.fillText((Math.floor(now/500)%2?'● ':'  ')+(h.lb||'MESSAGE · ')+h.who,10*d,8*d);X.textBaseline='alphabetic';
 }
 
 /* ---- the feed card ---- */
 function r2HailCard(e){
-  const h=hailById(e.hid),n=el('div','fd-card hail-card'+(h&&hailLive(h)?' live':''));const t=el('h5');t.textContent=(h&&hailLive(h)?'INCOMING HAIL · ':'HAIL · ')+(e.who||'');n.appendChild(t);
-  if(h){const b=el('button','mini');b.type='button';b.textContent=hailLive(h)?'ANSWER HAIL':'REPLAY';b.addEventListener('click',ev=>{ev.stopPropagation();r2HailAnswer(h.id);});n.appendChild(b);}
+  const h=hailById(e.hid),n=el('div','fd-card hail-card'+(h&&hailLive(h)?' live':''));const t=el('h5');t.textContent='MESSAGE · '+(e.who||'');n.appendChild(t);
+  if(h){const b=el('button','mini');b.type='button';b.textContent=hailLive(h)?'PLAY MESSAGE':'REPLAY';b.addEventListener('click',ev=>{ev.stopPropagation();r2HailAnswer(h.id);});n.appendChild(b);}
   return n;
 }
 /* the prompt in the trade or event window */
 function r2HailPrompt(box){const R=R2.R,h=(R.hails||[]).slice(-1)[0];if(!hailLive(h)||h.tx||!box||(R.offers&&R.offers.auto)||(R.fight&&R.fight.over))return;const ph=box.querySelector('.ph');if(!ph||ph.querySelector('.hail-ask'))return;
-  const b=el('button','mini hail-ask');b.type='button';b.textContent='INCOMING HAIL · ANSWER';b.addEventListener('click',()=>r2HailAnswer(h.id));ph.insertBefore(b,ph.firstChild);}
+  const b=el('button','mini hail-ask');b.type='button';b.textContent='MESSAGE · PLAY';b.addEventListener('click',()=>r2HailAnswer(h.id));ph.insertBefore(b,ph.firstChild);}
 
 /* ---- quiet chatter on Comms: flavour that matches the Run ---- */
 function cmChatter(R){

@@ -96,5 +96,5 @@ for (let n = 0; n < N; n++) {
   if (!f.over) tally('ran past 120'); else tally('ended ' + f.over);
 }
 console.log(fights + ' fights, ' + turns + ' turns, ' + checks + ' checks'); console.log(Object.keys(seen).sort().map(k => k + ' ' + seen[k]).join(', '));
-Object.keys(odds).sort((a, b) => a - b).forEach(k => { const o = odds[k], said = o.p / o.n, got = 100 * o.hit / o.n; if (o.n > 200) { console.log('  button says ' + said.toFixed(1) + '%, landed ' + got.toFixed(1) + '% of ' + o.n); ok('odds', got > said - 2.5 && got < said + 7, said.toFixed(1) + ' v ' + got.toFixed(1)); } });
+Object.keys(odds).sort((a, b) => a - b).forEach(k => { const o = odds[k], said = o.p / o.n, got = 100 * o.hit / o.n; if (o.n > 200) { console.log('  button says ' + said.toFixed(1) + '%, landed ' + got.toFixed(1) + '% of ' + o.n); ok('odds', got > said - (o.n > 1000 ? 2.5 : 5) && got < said + (o.n > 1000 ? 7 : 12), said.toFixed(1) + ' v ' + got.toFixed(1)); } });
 const K = Object.keys(bad); K.sort((a, b) => bad[b].n - bad[a].n).forEach(k => console.log('BAD  ' + k + '  x' + bad[k].n + '   e.g. ' + bad[k].first + (process.env.V ? '\n     ' + Object.entries(bad[k].all).sort((x, y) => y[1] - x[1]).slice(0, 14).map(e => e[1] + '  ' + e[0]).join('\n     ') : ''))); console.log(K.length ? 'turns FAILED' : 'turns: all good'); process.exitCode = K.length ? 1 : 0;

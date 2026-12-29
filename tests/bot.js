@@ -122,6 +122,7 @@ function play(seed, opt) {
       for (let k = 0; k < n && !ok; k++) ok = M.eventChoice(R, (i + k) % n).ok !== false;
       if (R.phase === 'event') M.leave(R);
     } else if (R.phase === 'refit') {
+      if (R.offers) { if (R.ship.hull < R.ship.hullMax * 0.5) M.refit(R, 'hull'); R.offers.paid.forEach(o => { if (o.price + 6 <= R.ship.salvage && R.ship.hold.length < 5) { M.claim(R, o.id); manage(R); } }); }
       manage(R); while (R.ship.hull < R.ship.hullMax * 0.9 && M.refit(R, 'hull').ok) { }
       if (R.ship.lumite < 7) M.refit(R, 'lumite');
       ['w1', 'w2', 'w3', 'w4', 'shields', 'plating', 'reactor'].forEach(s => { while (R.ship.salvage > 13 && M.refit(R, 'tune', s).ok) { } }); manage(R);

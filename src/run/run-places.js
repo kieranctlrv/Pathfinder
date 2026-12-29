@@ -127,7 +127,46 @@ const P = {
   con_ticket_nine: ['Hand-painted tug', 'A tug with twenty-six people packed into it, the ones who were waiting in the ferry terminal. They are looking for us.'],
   con_nobody_again: ['Pinnace from the Evensong', 'The boat with the frozen fuel line, warm now. The same three officers. They are whispering.']
 };
+/* ---- what a trace turns out to be: [what it is, what we found and what it tells us about them, picture]. Shown above the story ---- */
+const F = {
+  kael_1a: ['Training buoy', 'A Cordon training buoy, twenty years old. Kael used to teach pilots here. You were one of them.', 'buoy'],
+  kael_1b: ['Empty waystation', 'A Cordon waystation with nobody in it. Kael stopped here in the last day or two, and set the table.', 'station'],
+  kael_1c: ['Marker buoy', 'A new marker buoy, painted this week. Kael knew that we would come this way, and left a note.', 'buoy'],
+  kael_2a: ['Talking buoy', 'A buoy playing a recording of Kael. It is his reason for closing the lanes.', 'buoy'],
+  kael_2b: ['Empty picket station', 'A Cordon station, switched off, with one recording left running. It is Kael, talking to whoever was sent after him.', 'station'],
+  kael_2c: ['Wrecked briefing room', 'Part of a Cordon base, open to space. This is where Kael planned how to guard the lanes.', 'station'],
+  kael_3a: ['Old tape', 'A radio recording from four years ago: the Hall ordering Kael home, and Kael refusing. The voice giving the order is yours.', 'crate'],
+  kael_3b: ['Sealed tube', 'The written order that sent Kael home, with his notes on it. He has kept it for four years.', 'crate'],
+  kael_3c: ['Lost logbook', 'The private log of one of Kael\'s officers. It covers the day he was ordered home.', 'crate'],
+  kael_4a: ['Hauler Plain Dealing', 'A cargo ship, shot open by a gate turret that Kael had left switched on. Four people died.', 'ship'],
+  kael_4b: ['Cordon pay office', 'A small office, abandoned. The drawer is full of letters from Kael\'s crew asking to go home.', 'office'],
+  kael_4c: ['Working gate turret', 'A gun on a dead gate, still aiming at ships. It speaks with Kael\'s recorded voice.', 'gate'],
+  kael_5a: ['Trail of a whole fleet', 'The drive trail of Kael\'s fleet, with a message in it. They are carrying families and seed. They mean to leave for good.', 'fleet'],
+  kael_5b: ['Message buoy', 'Kael\'s last message before the fight. It is for you, by name.', 'buoy'],
+  kael_5c: ['Tug from the fleet', 'A tug that left Kael\'s fleet yesterday, with two families aboard. He let them go.', 'tug'],
+  queen_t1a: ['Stripped Navy tug', 'One of our tugs, with everything worth having unscrewed. Augusta Brack did it, and she left a bill.', 'tug'],
+  queen_t1b: ['Buoy with an empty crate', 'A crate, tied to an old buoy. It held the first gate keystone that Brack stole. The keystone is gone.', 'crate'],
+  queen_t2a: ['Closed Concord office', 'An office shut for years. Before she was a thief, Augusta Brack worked for us, and this was her desk.', 'office'],
+  queen_t2b: ['Old air plant', 'A machine that makes air, on a bare rock. It is the first thing Brack ever stole. She stole it to mend it.', 'rock'],
+  queen_t3a: ['Box of letters', 'Nineteen letters from a town called Tuppence, asking for a gate. The Hall said no to every one. This is why she steals.', 'crate'],
+  queen_t3b: ['Recording of the Court', 'We have picked up a recording of Brack giving orders to her family. It is about us.', 'buoy'],
+  queen_t4a: ['Dark lane gate', 'A gate that Brack put out of action. She took its keystone, and then she stayed to help the ships it stranded.', 'gate'],
+  queen_t4b: ['Note on a gate turret', 'A note from Brack, and her sums. She has four keystones. She needs five to build one new gate, and this is where the fifth one is.', 'gate'],
+  queen_t5a: ['Home-made gate', 'The gate that Brack is building for Tuppence, out of scrap. It is one keystone short of working.', 'gate'],
+  queen_t5b: ['Buoy, laid for two', 'A buoy with a card on it from Augusta Brack. It is what she plans to take from us in the fight.', 'buoy'],
+  con_t1a: ['Emptied supply store', 'A Concord store. The Evensong took everything and left a receipt. That ship has been listed as lost for fourteen years.', 'office'],
+  con_t1b: ['Old distress code', 'A recorded signal from the Evensong. It tells people in trouble to wait for her, and to trust nobody else.', 'buoy'],
+  con_t2a: ['Page from a log', 'A page from Captain Ambry\'s log, fourteen years old. It says why the Evensong stopped trusting orders.', 'crate'],
+  con_t2b: ['Empty landing field', 'A field where the Evensong once picked up a whole town, ahead of the raiders. She got every one of them out.', 'field'],
+  con_t3a: ['Page from a log', 'Captain Ambry\'s log for the worst day she had. She obeyed an order that turned out to be false.', 'crate'],
+  con_t3b: ['Empty landing field', 'The field at Sorrel Down. Two hundred and six people waited here for the Evensong, and she had been called away.', 'field'],
+  con_t4a: ['Message recorder', 'Fourteen years of calls from the Evensong, one a day, all asking for a password that nobody uses any more.', 'buoy'],
+  con_t4b: ['Folded page', 'Captain Ambry\'s log again. It is the day she stopped answering the radio, and why.', 'crate'],
+  con_t5a: ['Crew list', 'This week\'s duty list from the Evensong. All seventy-one of her crew are still aboard, and they are expecting us.', 'crate'],
+  con_t5b: ['Last page of the log', 'The newest page of Captain Ambry\'s log. She left it for whoever is following her, and that is us.', 'crate']
+};
+const FBY = {}; Object.keys(F).forEach(k => { FBY[k] = { name: F[k][0], what: F[k][1], art: F[k][2] }; });
 const BY = {}; Object.keys(P).forEach(k => { BY[k] = { name: P[k][0], read: P[k][1] }; });
-const api = { of: id => BY[id] || null, ids: () => Object.keys(P) };
+const api = { of: id => BY[id] || null, ids: () => Object.keys(P), found: id => FBY[id] || null, foundIds: () => Object.keys(F) };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RunPlaces = api;
 })(typeof window !== 'undefined' ? window : globalThis);

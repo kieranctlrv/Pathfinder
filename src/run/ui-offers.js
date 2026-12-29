@@ -72,12 +72,12 @@ function ofWindow(pn,tr,ch,h3){
     p.textContent=evFill(ofSay(kind));
     const g=el('div','rv-tags'),sl=el('span','rv-tag info of-purse');sl.appendChild(el('i','pxi i-sal'));sl.appendChild(document.createTextNode((R.ship.salvage)+' SALVAGE'));if(kind!=='wreck'&&kind!=='trace')g.appendChild(sl);
     if(gate)g.appendChild(evTag('HULL '+Math.round(R.ship.hull)+' OF '+R.ship.hullMax,R.ship.hull<R.ship.hullMax*.6?'cost':'info'));
-    if(!gate){g.appendChild(evTag('HOLD '+R.ship.hold.length+' OF '+r2Stat('holdSlots',0),R.ship.hold.length>=r2Stat('holdSlots',0)?'cost':'info'));if(O.taken)g.appendChild(evTag('ONE TAKEN. THE REST STAYS','info'));else if(kind==='wreck'||kind==='trace')g.appendChild(evTag('TAKE ONE','risk'));}
+    if(!gate||O){g.appendChild(evTag('HOLD '+R.ship.hold.length+' OF '+r2Stat('holdSlots',0),R.ship.hold.length>=r2Stat('holdSlots',0)?'cost':'info'));if(O.taken)g.appendChild(evTag('ONE TAKEN. THE REST STAYS','info'));else if(kind==='wreck'||kind==='trace')g.appendChild(evTag('TAKE ONE','risk'));}
     say.appendChild(g);
     if(gate)r2GateButtons(ch);else r2OfferChoices(ch);
     r2HoldCards(ch);
     const f=el('div','of-foot');ch.appendChild(f);
-    if(!gate)OFW.fit.slice(-2).forEach(q=>ofGo(f,'FIT THE '+r2U(YP.byId[q].name),()=>ofFit(q)).classList.add('of-fit'));
+    if(OFW.fit)OFW.fit.slice(-2).forEach(q=>ofGo(f,'FIT THE '+r2U(YP.byId[q].name),()=>ofFit(q)).classList.add('of-fit'));
     ofGo(f,gate?(R.sector>=5?'LEAVE':'LEAVE THE GATE: ON TO SECTOR '+(R.sector+1)):O.taken||kind==='shop'||kind==='trader'?'LEAVE':'LEAVE IT ALL',()=>gate?r2LeaveGate():r2Do(RM.leave(R)));
     if(O&&O.shop){const c=RM.rerollCost(O),b=r2Btn('NEW STOCK · '+c+' DATA','lav',()=>r2Do(RM.reroll(R)),R.data<c);b.classList.add('ch');if(R.data<c)b.classList.add('lock');f.appendChild(b);}
   }
