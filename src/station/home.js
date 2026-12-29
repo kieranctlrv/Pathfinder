@@ -105,11 +105,6 @@ function initHome(){
   initStars();$$('[data-hv]').forEach(b=>b.addEventListener('click',()=>setHomeView(b.dataset.hv)));setHomeView(S.homeView,true);
   $('#c-orb').addEventListener('click',()=>{S.catUser=false;SND.tap();catalogAuto(true);});
   initAria();
-  $('#mc-fuel').addEventListener('click',e=>{const b=e.target.closest('.fw');if(!b)return;SND.tap();setWarp(+b.dataset.w);fpKey='';renderHomeMap();});
-  $('#mc-set').addEventListener('click',()=>{setCourse(S.homeSel);renderHomeMap();});
-  $('#mc-go').addEventListener('click',()=>{goTo(S.homeSel,true);renderHomeMap();});
-  $('#hm-sl').addEventListener('input',e=>{const v=setWarp(+e.target.value);e.target.value=v;renderHomeMap();});
-  $('#hm-dis').addEventListener('click',()=>{disengage();renderHomeMap();});
   $$('#presets .btn').forEach(b=>b.addEventListener('click',()=>applyPreset(b.dataset.pre)));
 }
 

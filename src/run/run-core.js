@@ -219,7 +219,8 @@ function nextIntent(f) {
   if (R && E.wait == null) E.wait = R.first;
   if (!(E.queue && E.queue.length) && R) { if (E.wait <= 0) { E.queue = R.seq.slice(); E.wait = R.every; } else E.wait--; }
   if (E.queue && E.queue.length) {
-    const id = E.queue.shift(); E.intent = makeIntent(f, id, null, id === 'board' && E.line ? E.line.arc : null);
+    const id = E.queue.shift(); if (E.wait > 0 && (D.INTENTS[id] || {}).beat) E.wait--;   /* a follow-up move, such as loading tubes, takes a beat of the rhythm: "in 3 turns" stays true */
+    E.intent = makeIntent(f, id, null, id === 'board' && E.line ? E.line.arc : null);
     if (id === 'shutters') E.hardened = 1;
     return;
   }
@@ -232,6 +233,8 @@ function nextIntent(f) {
 function nextSpecial(f) {
   const E = f.enemy, R = rhythmOf(f); if (E.queue && E.queue.length) return { id: E.queue[0], name: (D.INTENTS[E.queue[0]] || {}).name, in: 1 };
   if (!R || E.wait == null || R.seq[0] === 'open') return null;
+  if (E.intent && E.intent.id === R.seq[0]) return null;   /* it is doing it right now: one thing at a time */
+  const I0 = D.INTENTS[R.seq[0]] || {}; if (I0.can && !I0.can(f)) return null;   /* it can't do it as things stand, so don't promise it */
   return { id: R.seq[0], name: (D.INTENTS[R.seq[0]] || {}).name, in: E.wait + 1 };
 }
 const special = (f, id, text, d) => log(f, 'special', Object.assign({ id, text }, d || {}));
@@ -333,6 +336,12 @@ function movePri(f, a) {
   if (f.turn <= 1 && stat(f, 'actFirst', 0) > 0) p += 1;       // opening initiative perk
   return p;
 }
+/* who would go first if this were the move: the one answer, used by the turn itself and by every word on screen about it */
+function goesFirst(f, a) { return movePri(f, a || { type: 'none' }) > 0 || firstActor(f) === 'you'; }
+/* how many of their moves a scan shows after the one in progress */
+function scanLast(f) { return Math.max(2, stat(f, 'scanTurns', 2) + (channelPower(f, 'sensors') >= 30 ? 1 : 0) - (f.enemy.scanCut || 0)); }
+const scanReads = f => scanLast(f) - 1;
+const fleeChance = f => Math.min(95, 40 + channelPower(f, 'propulsion') * 0.5);
 function braceCut(f) { return 0.4 + 0.2 * Math.min(channelPower(f, 'shields'), 40) / 40; }   // 40% to 60% off the braced arc
 
 /* ---------- player actions ---------- */
@@ -460,7 +469,7 @@ function doPlayer(f, a, evs) {
       Object.keys(f.weapons).forEach(sl => { if (weaponReady(f, sl) && !f.over) fireOne(f, sl, evs); });
       break;
     case 'scan':
-      f.enemy.scanned = Math.max(2, stat(f, 'scanTurns', 2) + (channelPower(f, 'sensors') >= 30 ? 1 : 0) - (f.enemy.scanCut || 0));
+      f.enemy.scanned = scanLast(f);
       addXp(f, 'science', 1); evs.push(log(f, 'scan', { intent: f.enemy.intent })); used(f, 'sensors');
       { const strip = Math.min(f.enemy.screen, stat(f, 'scanStrip', 0)); if (strip > 0) { f.enemy.screen -= strip; f.enemy.struck = 1; f.enemy.took = (f.enemy.took || 0) + strip; evs.push(log(f, 'back', { by: 'static', screen: Math.round(strip), hull: 0 })); if (f.enemy.screen <= 0) evs.push(log(f, 'screenBreak', {})); } }
       { const n = stat(f, 'scanMend', 0), g = n && mendArc(f, n); if (g) evs.push(log(f, 'mend', Object.assign({ by: 'feedback' }, g))); } break;
@@ -475,7 +484,7 @@ function doPlayer(f, a, evs) {
       const sl = a.slot || outParts(f)[0], c = repairCost(f);
       f.ship.salvage -= c; addXp(f, 'medical', 1); evs.push(log(f, 'repair', { slot: sl })); restorePart(f, sl, 'repair'); used(f, 'sickbay'); break; }
     case 'flee': {
-      const ch = Math.min(95, 40 + channelPower(f, 'propulsion') * 0.5);
+      const ch = fleeChance(f);
       if (roll(f, ch)) { f.over = 'fled'; evs.push(log(f, 'fled', {})); } else evs.push(log(f, 'fleeFailed', {}));
       addXp(f, 'operations', 1); break; }
     case 'brace': f.brace = { arc: a.arc, also: stat(f, 'braceWide', 0) ? OPPOSITE[a.arc] : null };
@@ -493,8 +502,7 @@ function act(f, a) {              // pick your action; the enemy's hidden pick r
   const evs = [];
   if (a.type === 'range' && stat(f, 'freeRangeChange', 0) && once(f, 'freeRange')) { doPlayer(f, a, evs); return { ok: true, free: true, events: evs }; }   // a free range change does not use the turn
   f.acted = true; f.set = (a.type === 'pass' || a.type === 'brace') && stat(f, 'anchor', 0) > 0;
-  const E = f.enemy, pp = movePri(f, a), ps = playerSpeed(f), es = E.speed;
-  const youFirst = pp > 0 || !!(E.intent && E.intent.slow) || ps >= es;
+  const youFirst = goesFirst(f, a);
   log(f, 'first', { who: youFirst ? 'you' : 'enemy', pick: a.type });
   const seq = youFirst ? ['you', 'enemy'] : ['enemy', 'you'];
   seq.forEach(side => { if (f.over) return; if (side === 'you') { comeRound(f, evs); if (!f.over) doPlayer(f, a, evs); } else enemyTurn(f); });
@@ -723,13 +731,13 @@ function view(f) {
     weapons: Object.keys(f.weapons).map(sl => ({ slot: sl, part: f.ship.fitted[sl].part, ready: weaponReady(f, sl), wait: weaponWait(f, sl), charge: f.weapons[sl].charge, cd: f.weapons[sl].cd, tubes: f.weapons[sl].tubes ? Object.assign({}, f.weapons[sl].tubes) : null, again: f.weapons[sl].again != null, offline: !partActive(f, sl) })),
     links: links(f.ship), sure: !!f.sure, slip: f.slip ? (f.slip > 1 ? 'all' : 'lance') : null, brace: f.brace ? { arc: f.brace.arc, also: f.brace.also || null } : null, repair: { cost: repairCost(f), next: outParts(f)[0] || null },
     orders: Object.keys(D.DEPT).map(d => ({ dept: d, name: ORDERS[d], ready: orderOk(f, d, ORDERS[d]), level: f.officers[d].level, alive: f.officers[d].alive })),
-    timeline: timeline(f, 3), first: firstActor(f), speed: { you: Math.round(playerSpeed(f) * 10) / 10, enemy: E.speed }, braceCut: Math.round(braceCut(f) * 100), offline: Object.keys(f.ship.offline), acted: !!f.acted
+    timeline: timeline(f, 3), first: goesFirst(f) ? 'you' : 'enemy', speed: { you: Math.round(playerSpeed(f) * 10) / 10, enemy: E.speed }, braceCut: Math.round(braceCut(f) * 100), offline: Object.keys(f.ship.offline), acted: !!f.acted
   };
 }
 
 /* for the boss files: their special moves are written with these */
 const kit = { special, pick, rnd, stat, log, enemyAttack: (f, atk, arc, mul) => enemyAttack(f, D.ENEMIES[f.enemyId].attacks.find(a => a.id === atk), arc, mul), hurtFoe, settleFoe, backAt, knockPart, bracedAt, anchored, heldBack, makeIntent, enterPhase, mendHull, takeHit, restorePart, teamCount, isGun, partById, canLose, ARCS, ARC_NAME, RANGES, rangeIdx, PIP };
-const api = { SPECIAL, kit, BLOW_MAX, KNOCK, FIRE, XP, expectedShot, expectedFire, shotPower, nextSpecial, hazardNext, hazardById, strain, STRAIN_AT, partReady, partGain, teamCount, links, linked, burning, screenHeld, canLose, outParts, isGun, isTubes, weaponWait, reloadTurns, arcCap, refreshHull, slotOpen, bracedAt, rating, luck, weaponPowerMul, ARC_CAP, PIP_SIZE: PIP, hitChance, weaponReady, repairCost, once, rnd, ARCS, RANGES, XP_LEVELS, ORDERS, PIP, newShip, newOfficers, fitPart, slotsAvailable, start, act, order, legal, setPower, finish, view, stat, wstat, ceiling, timeline, channelPower, dodgeChance, partById, slotById, arcRegen, lanceRecharge, playerSpeed };
+const api = { SPECIAL, kit, goesFirst, scanReads, fleeChance, BLOW_MAX, KNOCK, FIRE, XP, expectedShot, expectedFire, shotPower, nextSpecial, hazardNext, hazardById, strain, STRAIN_AT, partReady, partGain, teamCount, links, linked, burning, screenHeld, canLose, outParts, isGun, isTubes, weaponWait, reloadTurns, arcCap, refreshHull, slotOpen, bracedAt, rating, luck, weaponPowerMul, ARC_CAP, PIP_SIZE: PIP, hitChance, weaponReady, repairCost, once, rnd, ARCS, RANGES, XP_LEVELS, ORDERS, PIP, newShip, newOfficers, fitPart, slotsAvailable, start, act, order, legal, setPower, finish, view, stat, wstat, ceiling, timeline, channelPower, dodgeChance, partById, slotById, arcRegen, lanceRecharge, playerSpeed };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RunCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 

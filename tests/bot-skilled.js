@@ -136,13 +136,13 @@ const DIRS = [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1
 function chooseSkilled(R, x) {
   if (!x.opt.noSail) power(R, SAIL);
   const st = x.st, key = R.sector * 10 + R.passage; if (st.key !== key) { st.key = key; st.n = 0; st.hint = null; }
-  const go = R.cards.map((c, i) => ({ c, i })).filter(o => o.c.found && !o.c.visited && R.ship.lumite + 1e-9 >= o.c.fuel * M.foldFuelMult(2)).map(o => Object.assign(o, { v: cardWorth(R, o.c) })).sort((a, b) => b.v - a.v);
+  const go = R.cards.map((c, i) => ({ c, i })).filter(o => o.c.found && !o.c.visited && R.ship.lumite + 1e-9 >= M.leastFuel(R, o.i, 2)).map(o => Object.assign(o, { v: cardWorth(R, o.c) })).sort((a, b) => b.v - a.v);
   const fixed = R.cards.some(c => c.type === 'gate' || c.type === 'guardian'), hidden = R.cards.some(c => c.p && !c.id), best = go[0];
-  if (hidden && !fixed && st.n < 4 && (!best || best.v < 5) || (!best && st.n < 7)) { const h = heading(R), dirs = h ? [h].concat(DIRS.slice().sort((a, b) => (b[0] * h[0] + b[1] * h[1] + b[2] * h[2]) - (a[0] * h[0] + a[1] * h[1] + a[2] * h[2]))) : DIRS; const d = st.hint || dirs[st.n % dirs.length]; st.n++; return { scan: { dir: d, mode: st.hint && st.hint.focus ? 'focus' : 'sweep' } }; }
+  if (hidden && !fixed && st.n < 2 && (!best || best.v < 5) || (!best && st.n < 4)) { const h = heading(R), dirs = h ? [h].concat(DIRS.slice().sort((a, b) => (b[0] * h[0] + b[1] * h[1] + b[2] * h[2]) - (a[0] * h[0] + a[1] * h[1] + a[2] * h[2]))) : DIRS; const d = st.hint || dirs[st.n % dirs.length]; st.n++; return { scan: { dir: d, mode: st.hint && st.hint.focus ? 'focus' : 'sweep' } }; }
   if (!best) return { stuck: 1 };
   if (x.opt.skipGuardian && fixed) { const back = go.find(o => o.c.old && o.c.type !== 'contact' && R.cards.some(c => c.type === 'guardian')); if (back) return { fold: back.i, factor: 4 }; }
   const o = go.length > 1 && x.noise(2) && !fixed ? go[1] : best, spare = R.ship.lumite - 1.1 * (M.passages(R) - R.passage), hot = R.threat + 6 >= ([25, 50, 75][R.marks] || 101);
-  const w = [hot || spare > 5 ? 7 : 6, 5, 4, 3, 2].find((k, i) => R.ship.lumite + 1e-9 >= o.c.fuel * M.foldFuelMult(k) && (i > 0 || spare > 2.5) && (k !== 5 || spare > 0)) || 2;
+  const w = [hot || spare > 5 ? 7 : 6, 5, 4, 3, 2].find((k, i) => R.ship.lumite + 1e-9 >= M.leastFuel(R, o.i, k) && (i > 0 || spare > 2.5) && (k !== 5 || spare > 0)) || 2;
   return { fold: o.i, factor: w };
 }
 function buyAll(R, x) {
@@ -176,7 +176,7 @@ const skilled = {
 const careless = {
   prep: () => { },
   fight: (f, x) => { const L = C.legal(f), fire = L.filter(a => a.type === 'fire').sort((a, b) => C.wstat(f, b.slot, 'w.dmg', 0) - C.wstat(f, a.slot, 'w.dmg', 0)); if (fire.length) return fire[0]; const down = Object.keys(f.ship.offline).some(C.isGun); return down && L.find(a => a.type === 'repair') || { type: 'scan' }; },
-  choose: (R, x) => { const i = R.cards.findIndex(c => c.found && !c.visited && R.ship.lumite + 1e-9 >= c.fuel * M.foldFuelMult(2)); if (i < 0) { const st = x.st; st.n = (st.n || 0) + 1; return (R.emptyScans || 0) > 7 ? { stuck: 1 } : { scan: { dir: st.hint || DIRS[st.n % 6], mode: st.hint && st.hint.focus ? 'focus' : 'sweep' } }; } return { fold: i, factor: [5, 4, 3, 2].find(k => R.ship.lumite + 1e-9 >= R.cards[i].fuel * M.foldFuelMult(k)) || 2 }; },
+  choose: (R, x) => { const i = R.cards.findIndex((c, i) => c.found && !c.visited && R.ship.lumite + 1e-9 >= M.leastFuel(R, i, 2)); if (i < 0) { const st = x.st; st.n = (st.n || 0) + 1; return (R.pulses || 0) > 4 ? { stuck: 1 } : { scan: { dir: st.hint || DIRS[st.n % 6], mode: st.hint && st.hint.focus ? 'focus' : 'sweep' } }; } return { fold: i, factor: [5, 4, 3, 2].find(k => R.ship.lumite + 1e-9 >= M.leastFuel(R, i, k)) || 2 }; },
   offers: (R, x) => { const O = R.offers; if (!O.taken && O.free.length) M.claim(R, O.free[0].id); (O.paid || []).forEach(o => { if (o.kind === 'part') M.claim(R, o.id); }); careless.manage(R); M.leave(R); },
   event: (R) => { const L = R.event.choices.map((c, i) => i).filter(i => !M.eventLock(R, R.event.choices[i])); return R.event.toll ? 2 : L[0]; },
   refit: R => { careless.manage(R); while (R.ship.hull < R.ship.hullMax * 0.6 && M.refit(R, 'hull').ok) { } if (R.ship.lumite < 5) M.refit(R, 'lumite'); ['w1', 'w2'].forEach(s => M.refit(R, 'tune', s)); },

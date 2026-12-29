@@ -23,7 +23,7 @@ function tap(e, name) {
     if (t.closest('.arrive')) { t.closest('.arrive').click(); }                                   /* the arrival card goes when clicked */
     else if (t.closest('.cf-cut,.say')) return false;                                                  /* the caught-on-the-way moment: any key or click skips it */
     else if (t.closest('.th')) { $('.th-ok').click(); saw('tip over a button'); }
-    else { bug('covered: ' + (name || say(e)).slice(0, 40), 'by ' + (t.id || t.className.baseVal || t.className || t.tagName)); return false; }
+    else { bug('covered: ' + (name || say(e)).slice(0, 40), 'by ' + (t.id || t.className.baseVal || t.className || t.tagName) + ' ' + String(t.textContent).slice(0, 30)); return false; }
   }
   e.click(); return true;
 }
@@ -80,7 +80,7 @@ async function step(o) {
   if (r.phase === 'choose') {
     if (S().engaged) {
       if (o.tabs && P.tabFold !== r.sector * 10 + r.passage) { P.tabFold = r.sector * 10 + r.passage; for (const t of ['helm', 'science', 'cargo', 'home']) { tab(t); await nap(150); K.look('fold ' + t); if (!S().engaged) break; } saw('tab switched during a fold'); if (on() !== 'home') tab('home'); }
-      if (o.stopFold && !P.stopped) { P.stopped = 1; const b = $('#hm-dis'); if (vis(b)) { tap(b, 'stop'); saw('stopped a fold'); } return 200; }
+      
       if (!__R2.ff) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', bubbles: true })); return 200;
     }
     const pas = r.sector * 100 + r.passage;
@@ -97,15 +97,17 @@ async function step(o) {
     if (r.ship.lumite < 0.05 && !o.boost) { const st = btn(/ACCEPT THE STRANDING/); if (st) { tap(st); saw('stranded'); return 200; } }
     const to = $('#toast'); if (vis(to)) { const b = btn(/DISMISS/, to); if (b) tap(b); }
     if (S().homeSel) {
-      const g = $('#mc-go'); if (!vis(g)) { key('Escape'); return 80; }
-      if (g.disabled) { const sl = $('#mc-x input'); if (sl && +sl.value > 1.2) { sl.value = Math.max(1, +sl.value - 1.5); sl.dispatchEvent(new Event('input', { bubbles: true })); return 30; } P.short = (P.short || 0) + 1; key('Escape'); const st = btn(/ACCEPT THE STRANDING/); if (st) { tap(st); saw('stranded'); return 200; } if (P.short > 4) { P.short = 0; const q = btn(/SCAN AGAIN/) || $('.sp-scan'); if (q) tap(q); } return 100; }
+      const ix = +S().homeSel.slice(1), g = $('#ch-go'); if (!vis(g)) { key('Escape'); return 80; }
+      const ways = $$('#ch-bar .ch-way'); if (ways.length && P.way !== pas) { P.way = pas; const w = ways[K.n % ways.length]; tap(w); saw('way ' + w.textContent.replace(/[^A-Z ]/g, '').slice(0, 10).trim()); return 40; }
+      if (P.spd !== pas) { P.spd = pas; const q = $$('#ch-bar .ch-s').filter(b => !b.classList.contains('short')); if (q.length) { const b = q[K.n % q.length]; tap(b); saw('speed ' + b.querySelector('b').textContent); return 40; } }
+      if (g.disabled) { const q = $$('#ch-bar .ch-s').filter(b => !b.classList.contains('short')); if (q.length) { tap(q[0]); return 40; } const w2 = $$('#ch-bar .ch-way').find(b => !b.classList.contains('on')); if (w2 && P.w2 !== pas + '' + ix) { P.w2 = pas + '' + ix; tap(w2); return 40; } P.short = (P.short || 0) + 1; key('Escape'); const st = btn(/ACCEPT THE STRANDING/); if (st) { tap(st); saw('stranded'); return 200; } if (P.short > 4) { P.short = 0; const q2 = $('#ch-scan'); if (q2) tap(q2); } return 100; }
       saw('place ' + r.cards[+S().homeSel.slice(1)].type); if (K.n % 2) key('Enter'); else tap(g); return 150;
     }
-    const rs = btn(/^RESUME (FOLD|SWEEP|FOCUS)/); if (rs) { tap(rs); saw('resumed after an intercept'); return 200; }
+    const rs = btn(/^RESUME (FOLD|SCAN)/); if (rs) { tap(rs); saw('resumed after an intercept'); return 200; }
     const foe = o.meet && o.meet.length && r.cards.findIndex(c => c.type === 'contact' && c.found); if (o.meet && o.meet.length && foe < 0) { const i = r.cards.findIndex(c => c.type !== 'guardian' && c.type !== 'gate'); if (i >= 0) { const c = r.cards[i]; c.type = 'contact'; c.foe = o.meet[0]; delete c.ev; delete c.kind; c.found = c.id = true; __R2.render(); return 60; } }
     if (foe >= 0 && o.meet && o.meet.length) { r.cards[foe].foe = o.meet.shift(); r.cards[foe].id = true; __R2.render(); await nap(30); const b = $('.dc[data-ix="' + foe + '"]'); if (b) tap(b, 'card'); return 80; }
     const again = P.scan !== pas && r.cards.filter(c => c.found).length < 2 && !r.cards.some(c => c.type === 'gate' || c.type === 'guardian');
-    if (!r.cards.some(c => c.found) || again) { P.scan = pas; const q = btn(/SCAN AGAIN|SCAN AHEAD/) || $('.sp-scan'); if (q && vis(q) && !q.disabled) { tap(q); saw('scanned'); } return 150; }
+    if (!r.cards.some(c => c.found) || again) { P.scan = pas; const q = $('#ch-scan'); if (q && vis(q) && !q.disabled) { tap(q); saw('scanned'); } return 150; }
     const ix = pickCard(o), b = $('.dc[data-ix="' + ix + '"]'); if (b) tap(b, 'card'); else if (!document.querySelector('.dc')) return 100; return 60;
   }
   if (r.phase === 'fight') {

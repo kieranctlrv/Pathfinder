@@ -9,6 +9,8 @@ const M = require('../src/run/run-map.js'), C = require('../src/run/run-core.js'
 const T = { turn: 8, fight: 14, scan: 9, pick: 6, arrive: 5, wreck: 20, trace: 20, outpost: 25, shop: 45, event: 30, drop: 6, gate: 60 };
 const passagesOf = (R, n) => M.passages ? M.passages(R, n) : (n === 5 ? 6 : 7);
 const foldMin = (R, d, w) => M.foldMinutes ? M.foldMinutes(R, d, w) : 410.9 * d / Math.pow(w, 10 / 3);
+/* which way to a place: through trouble when it can be afforded, else round it */
+const wayTo = (R, ix, w) => { const L = M.routes(R, ix), ok = L.filter(r => R.ship.lumite + 1e-9 >= M.fuelFor(R, ix, w, r.id)), D = L[0]; if (L.length < 2 || ok.length < 2) return ok[0] || D; const S = R.ship; if (D.quiet) return S.lumite - M.fuelFor(R, ix, w, 'direct') > 3 ? D : L[1]; return S.hull / S.hullMax > (D.fuel < 1 ? 0.6 : 0.8) ? D : L[1]; };
 const shot = (f, sl) => C.expectedShot(f, sl) + C.expectedFire(f, sl) * 0.6;
 
 function fightTurn(f, skill) {
@@ -69,8 +71,8 @@ function play(seed, opt) {
         if (a.stuck) { M.endRun(R, 'lost', 'STRANDED'); break; }
         if (a.scan) { const r = M.scan(R, a.scan); x.st.hint = r && r.hint || null; if (!(r && r.intercept)) { add(T.scan); note('scan'); } continue; }
         const c = R.cards[a.fold], ic = M.meetIntercept(R, { kind: 'fold', ix: a.fold, factor: a.factor }); if (ic && !ic.slipped) continue;
-        const mins = foldMin(R, c.d || 5, a.factor); M.passTime(R, mins, false); M.passTime(R, 3, true); add(T.pick + T.arrive + mins / 0.4125);
-        x.note('card', c.type); const r = M.fold(R, a.fold, { factor: a.factor, noIntercept: true }); if (!r.ok) throw new Error('fold refused: ' + r.why);
+        const wy = wayTo(R, a.fold, a.factor), mins = foldMin(R, wy.d, a.factor); M.passTime(R, mins, false, wy.quiet); note('way ' + wy.id + ' ' + (wy.kind || 'clear')); M.passTime(R, 3, true); add(T.pick + T.arrive + mins / 0.4125);
+        x.note('card', c.type); const r = M.fold(R, a.fold, { factor: a.factor, route: wy.id, noIntercept: true }); if (!r.ok) throw new Error('fold refused: ' + r.why);
         if (c.type !== 'contact' && c.type !== 'guardian') { note(c.type); add(T[c.type] || (c.type === 'anomaly' ? T.event : 0)); } out.order.push(c.type);
       } else if (R.phase === 'offers') P.offers(R, x);
       else if (R.phase === 'event') { if (R.event.done) M.eventNext(R); else { const i = P.event(R, x), toll = R.event.toll; if (M.eventChoice(R, i).ok === false) throw new Error('choice refused: ' + R.event.id + ' ' + i); if (toll) x.note('toll', i === 2 ? 'fight' : 'pay'); } }
@@ -84,19 +86,19 @@ function play(seed, opt) {
          const r = M.scan(R, { dir: hint || dirs[ds++ % 6], mode: hint && hint.focus ? 'focus' : 'sweep' }); hint = r && r.hint || null; if (!(r && r.intercept)) { add(T.scan); note('scan'); } continue; }
       let best = -1, bs = -1e9;
       R.cards.forEach((c, i) => {
-        if (!c.found || R.ship.lumite + 1e-9 < c.fuel * M.foldFuelMult(2)) return;
+        if (!c.found || R.ship.lumite + 1e-9 < M.leastFuel(R, i, 2)) return;
         let s = { gate: 100, guardian: 90, shop: R.ship.salvage > 8 ? 60 : 5, wreck: 40, trace: 42, outpost: 20, anomaly: 25, contact: 30 }[c.type] || 0;
         if (c.type === 'contact' && R.ship.hull < R.ship.hullMax * 0.5) s = 0;
         s -= c.fuel * 3; if (s > bs) { bs = s; best = i; }
       });
       if (best < 0) {   /* nothing in reach: look for something nearer, then give up */
-        if (R.cards.some(c => !c.found) && (R.emptyScans || 0) < 4) { const r = M.scan(R, { dir: hint || dirs[ds++ % 6], mode: 'sweep' }); hint = r && r.hint || null; add(T.scan); note('scan'); continue; }
+        if (R.cards.some(c => !c.found) && (R.pulses || 0) < 4) { const r = M.scan(R, { dir: hint || dirs[ds++ % 6], mode: 'sweep' }); hint = r && r.hint || null; add(T.scan); note('scan'); continue; }
         M.endRun(R, 'lost', 'STRANDED'); break; }
-      const c = R.cards[best], w = [5, 4, 3, 2].find(x => R.ship.lumite + 1e-9 >= c.fuel * M.foldFuelMult(x)) || 2;
+      const c = R.cards[best], w = [5, 4, 3, 2].find(x => R.ship.lumite + 1e-9 >= M.leastFuel(R, best, x)) || 2;
       const ic = M.meetIntercept(R, { kind: 'fold', ix: best, factor: w }); if (ic && !ic.slipped) continue;
-      const mins = foldMin(R, c.d || 5, w); M.passTime(R, mins, false); M.passTime(R, 3, true);
+      const wy = wayTo(R, best, w), mins = foldMin(R, wy.d, w); M.passTime(R, mins, false, wy.quiet); M.passTime(R, 3, true);
       add(T.pick + T.arrive + mins / 0.4125); ds = 0; hint = null;
-      const r = M.fold(R, best, { factor: w, noIntercept: true }); if (!r.ok) throw new Error('fold refused: ' + r.why);
+      const r = M.fold(R, best, { factor: w, route: wy.id, noIntercept: true }); if (!r.ok) throw new Error('fold refused: ' + r.why);
       if (c.type !== 'contact' && c.type !== 'guardian') { note(c.type); add(T[c.type] || (c.type === 'anomaly' ? T.event : 0)); }
       out.order.push(c.type);
     } else if (R.phase === 'fight') {

@@ -86,9 +86,9 @@ function role(R, key, def) { return stat(R, 'role.' + key, MULROLE[key] ? 1 : de
 /* officer perks: the officer must be alive; a replacement gets them back as they level */
 const OPERK = [
   { d: 'science', l: 1, id: 'idClose', t: 'BLIPS WITHIN 3 LY COME IDENTIFIED' },
-  { d: 'science', l: 2, id: 'rescanHalf', t: 'A SECOND SCAN ON THE SAME HEADING TAKES HALF THE TIME' },
-  { d: 'operations', l: 1, id: 'quickHint', t: 'THE HEADING HINT COMES AFTER ONE EMPTY SCAN, NOT TWO' },
-  { d: 'operations', l: 2, id: 'gateBearing', t: 'THE GATE BEARING IS KNOWN FROM PASSAGE 3' },
+  { d: 'science', l: 2, id: 'rescanHalf', t: 'A SECOND SCAN IN THE SAME PASSAGE TAKES HALF THE TIME' },
+  { d: 'operations', l: 1, id: 'softTouch', t: 'FLYING THROUGH WRECKAGE COSTS HALF AS MUCH HULL' },
+  { d: 'operations', l: 2, id: 'shortWay', t: 'GOING ROUND TROUBLE ADDS HALF AS MUCH DISTANCE' },
   { d: 'engineering', l: 1, id: 'fastReroute', t: 'OVERCHARGE CAN BE ORDERED ONE MORE TIME EACH FIGHT' },
   { d: 'security', l: 1, id: 'earlyWarn', t: 'HUNTERS ARE SPOTTED ONE ACTION EARLIER' },
   { d: 'medical', l: 1, id: 'calmCrew', t: 'CASUALTY CHANCE IN FIGHTS IS LOWER' }
@@ -153,7 +153,7 @@ function regroup(R) {
   R.cards.forEach(c => { if (c.visited && c.p) R.world.push({ type: c.type, w: c.p.map((x, i) => r2(x + o[i])), id: true, foe: c.foe, state: 'visited' }); });
   R.cards = R.cards.filter(c => !c.visited);
   R.cards.forEach(c => { if (!c.p) return; const q = c.p.map((x, i) => x - by[i]), l = Math.hypot(q[0], q[1], q[2]), d = Math.max(1, l), was = c.d; c.p = (l > 0.01 ? q.map(x => x * d / l) : [d, 0, 0]).map(r2); c.d = r2(d); c.fuel = r2(c.fuel * reach(d) / reach(was)); });
-  R.origin = pos.slice(); R.scanMarks = []; R.hintIx = null; R.emptyScans = 0; R.resume = null; R.phase = 'choose';
+  R.origin = pos.slice(); R.pulses = 0; R.zones = []; R.resume = null; R.phase = 'choose';
 }
 /* running from a guardian or from Kael: the ship falls back the way it came, and he keeps his place */
 function fallBack(R) {
@@ -194,11 +194,11 @@ function nextCards(R) {
   }
   if (beat === 'shop') cards.push(mk('shop', { threat: threatCost(R, FOLD_THREAT - 5), fuel: foldCost(R, 1) }));
   cards.forEach(c => { c.crossesMark = c.type !== 'gate' && wouldCross(R, c.threat); });
-  placeCards(R, cards); R.emptyScans = 0; R.scanMarks = []; R.hintIx = null;
+  placeCards(R, cards); R.pulses = 0;
   carried.forEach(c => { if (c.type !== stale && !(c.type === 'contact' && (R.fightStreak || 0) >= 2)) cards.push(c); });
   if (R.passage > 1 && !cards.some(c => c.found)) { const near = cards.filter(c => c.p && c.d <= 4.5).sort((x, y) => x.d - y.d)[0]; if (near) { near.found = true; near.auto = 1; } }   /* dropping out of the fold, the ship already hears whatever is closest: go there, or scan for a choice */
   const wide = stat(R, 'nameNear', 0); if (wide) cards.forEach(c => { if (c.p && c.d <= wide) c.found = c.id = true; });   /* Wide ears */
-  R.cards = cards; R.phase = 'choose'; R.cur = null;
+  R.cards = cards; R.phase = 'choose'; R.cur = null; makeZones(R);
 }
 function wouldCross(R, add) { const t = R.threat + add; return MARKS.some((m, i) => i >= R.marks && t >= m) || t >= 100; }
 /* what the sensors tell you before a fight */
@@ -218,9 +218,11 @@ function fold(R, ix, opts) {
   if (c.p && !c.found) return { ok: false, why: 'not detected yet' };
   if (!opts.noIntercept) { const ic = meetIntercept(R, { kind: 'fold', ix, factor: opts.factor }); if (ic && !ic.slipped) return ic; }
   applyPending(R);
-  const cost = Math.round(c.fuel * foldFuelMult(opts.factor) * 100) / 100;
+  const way = routeOf(R, ix, opts.route), cost = Math.round(c.fuel * way.fuel * foldFuelMult(opts.factor) * 100) / 100;
   if (R.ship.lumite + 1e-9 < cost) return { ok: false, why: 'not enough lumite' };
   R.ship.lumite = Math.max(0, R.ship.lumite - cost);
+  let scrape = 0; if (way.hull) { const floor = Math.ceil(R.ship.hullMax * 0.1), was = R.ship.hull; R.ship.hull = Math.max(Math.min(was, floor), was - way.hull); scrape = Math.round(was - R.ship.hull); }
+  R.way = { id: way.id, kind: way.kind || null, zone: way.zone, hull: scrape };
   R.stats.folds++; if (stat(R, 'overfill', 0)) R.ship.coil = 1;   /* a Coil Drive charges the shields for the next fight */
   { const o = R.origin || [0, 0, 0]; if (c.p) { R.pos = [o[0] + c.p[0], o[1] + c.p[1], o[2] + c.p[2]].map(x => Math.round(x * 100) / 100); (R.trail || (R.trail = [[0, 0, 0]])).push(R.pos.slice()); } c.visited = true; }
   if (c.type !== 'gate') R.flags['threatFold' + R.sector] = 1;
@@ -647,9 +649,9 @@ function redAlertPower(R) {
   if (C.setPower(f, DEFENCE).ok) R.power = Object.assign({}, f.power);
 }
 /* ship time passes; threat follows it (idle time counts for less) */
-function passTime(R, minutes, idle) {
+function passTime(R, minutes, idle, quiet) {
   if (R.over || !(minutes > 0)) return;
-  R.shipMin = (R.shipMin || 0) + minutes;
+  R.shipMin = (R.shipMin || 0) + minutes; if (quiet) return;   /* inside a dust cloud nobody can follow us */
   if (!R.flags['threatFold' + R.sector] && stat(R, 'quietStart', 0)) return;   /* Silent: nothing builds until the first fold of the sector is done */
   R.threat = Math.min(100, R.threat + minutes / 60 * THREAT_PER_HOUR * (idle ? IDLE_THREAT : 1) * stat(R, 'foldThreat', 1) * (1 + SECTOR_THREAT * ((R.sector || 1) - 1)));
   checkMarks(R);
@@ -679,32 +681,32 @@ function meetIntercept(R, resume) {
   return Object.assign(r, { intercept: true, idx: I.idx });
 }
 /* faster folds burn more lumite: fold 5 costs the card's base, fold 9 about 2.4 times, fold 2 about a quarter */
-/* ---- scan navigation (core loop step 3) ----
-   Each passage is a small 3D volume centred on the ship (light years; +x = sector x, +y = sector y, +z = up).
-   Contacts have real positions; a scan reveals what lies inside the cone around the ship's nose, out to reach.
-   The ship turns to aim (turning is cheap). Blips first, identified when close or scanned again. */
-const SCAN_HALF = { sweep: 45, focus: 18 }, SCAN_REACH = { sweep: 1, focus: 1.5 }, SCAN_MAX_NEW = 3;
-const LEAN = 0.85;   /* how hard places lean toward the gate (0: anywhere, 2: nearly straight ahead) */
+/* ---- scan navigation (navigation rework, 2026-12-28) ----
+   Each passage is a small volume centred on the ship (light years). Places have real positions. A scan is one pulse, out in every
+   direction: whatever is inside its reach goes on the chart, and what is close (or was seen before) gets a name. No aiming and no
+   dice. A second pulse carries further, and a pulse is never wasted: if nothing new is in reach it still finds the nearest. */
+const PULSE_STEP = 0.5, ID_SHARE = 0.55;
+const LEAN = 1.5;   /* how hard places lean toward the gate (0: anywhere, 2: nearly straight ahead). The chart reads left to right, so nothing new lies behind */
 const BAND = { contact: [3, 9], outpost: [3, 9], shop: [3, 7], wreck: [2, 7], anomaly: [2, 7], trace: [2, 6], guardian: [4, 6], gate: [5, 7] };
 const unit = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 const angDeg = (a, b) => Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) * 180 / Math.PI;
 function randDir(R, flat) { const az = rnd(R) * Math.PI * 2, el = (flat ? 0.35 : (rnd(R) < 0.8 ? 1 : 2.2) * (Math.PI / 3)) * (rnd(R) - 0.5); return [Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)]; }
 function placeCards(R, cards) {
-  const gd = R.gateDir || (R.gateDir = randDir(R, true));
+  const gd = R.gateDir || (R.gateDir = randDir(R, true)); R.nose = unit([gd[0], gd[1], 0]);   /* the bow points at the gate; the hunters come up behind */
   const placed = [];
   cards.forEach((c, i) => {
     const b = BAND[c.type] || [3, 8];
     let p = null;
     for (let t = 0; t < 60 && !p; t++) {
       const along = c.type === 'gate' || c.type === 'guardian';
-      const rd = randDir(R, false), dir = along ? unit([gd[0] + (rnd(R) - 0.5) * 0.3, gd[1] + (rnd(R) - 0.5) * 0.3, gd[2]]) : unit([gd[0] * LEAN + rd[0], gd[1] * LEAN + rd[1], gd[2] * LEAN + rd[2]]);   /* a general direction, not a tube */
-      const d = i === 0 && !along ? 2.2 + rnd(R) * 2 : b[0] + rnd(R) * (b[1] - b[0]);
+      const rd = randDir(R, false), dir = along ? unit([gd[0] + (rnd(R) - 0.5) * 0.3, gd[1] + (rnd(R) - 0.5) * 0.3, gd[2]]) : unit([gd[0] * LEAN + rd[0], gd[1] * LEAN + rd[1], gd[2] * LEAN + rd[2] * 0.35]);   /* a general direction, not a tube */
+      const d = i === 0 && !along ? 2.6 + rnd(R) * 2 : b[0] + rnd(R) * (b[1] - b[0]);
       const q = [dir[0] * d, dir[1] * d, dir[2] * d];
-      if (placed.some(o => Math.hypot(o[0] - q[0], o[1] - q[1], o[2] - q[2]) < 1.5)) continue;
-      if (i === 1 && placed.length && Math.abs(Math.atan2(q[1], q[0]) - Math.atan2(placed[0][1], placed[0][0])) < 0.9) continue;   /* spread: the second contact sits well apart */
+      if (placed.some(o => Math.hypot(o[0] - q[0], o[1] - q[1], o[2] - q[2]) < 2)) continue;
+      if (i === 1 && placed.length && Math.abs(Math.atan2(q[1], q[0]) - Math.atan2(placed[0][1], placed[0][0])) < 0.5) continue;   /* spread: the second contact sits well apart */
       p = q;
     }
-    if (!p) { const dir = randDir(R, true), d = b[0] + 1; p = [dir[0] * d, dir[1] * d, dir[2] * d]; }
+    if (!p) { const s = i % 2 ? 1 : -1, dir = unit([gd[0] - gd[1] * 0.8 * s, gd[1] + gd[0] * 0.8 * s, gd[2]]), d = b[0] + 1; p = [dir[0] * d, dir[1] * d, dir[2] * d]; }
     placed.push(p);
     c.p = p.map(x => Math.round(x * 100) / 100); c.d = Math.round(Math.hypot(p[0], p[1], p[2]) * 100) / 100;
     c.fuel = Math.round(c.fuel * Math.max(0.5, Math.min(1.8, c.d / 5)) * 100) / 100;   /* lumite follows distance */
@@ -712,58 +714,77 @@ function placeCards(R, cards) {
     c.found = auto; c.id = auto;
   });
 }
-function scanReach(R, mode) { return (4 + (R.power.sensors || 0) * 0.12 + stat(R, 'scanRange', 0)) * SCAN_REACH[mode] * role(R, 'reach', 1); }
-function scanMinutes(R, mode, dir) {
-  let m = 60 * (mode === 'focus' ? 0.75 : 0.42) * Math.sqrt(30 / Math.max(10, R.power.sensors || 10)) * role(R, 'scanTime', 1);
-  if (dir && R.lastScan && perk(R, 'rescanHalf') && angDeg(unit(dir), R.lastScan) <= 20) m *= 0.5;
-  return Math.max(5, Math.round(m));
-}
-function turnMinutes(deg, R) { return Math.round(deg / 180 * 8 * (R ? role(R, 'turnTime', 1) : 1)); }   /* thrusters are cheap in space */
-function scanPreview(R, dir, mode) {
-  const nose = R.nose || [1, 0, 0], d = unit(dir), deg = angDeg(nose, d);
-  return { turnDeg: Math.round(deg), turnMin: deg > 1 ? turnMinutes(deg, R) : 0, scanMin: scanMinutes(R, mode, d), reach: Math.round(scanReach(R, mode) * 10) / 10, half: !!(R.lastScan && perk(R, 'rescanHalf') && angDeg(d, R.lastScan) <= 20) };
-}
+function scanReach(R) { return (4 + (R.power.sensors || 0) * 0.12 + stat(R, 'scanRange', 0)) * role(R, 'reach', 1) * (1 + PULSE_STEP * (R.pulses || 0)); }
+function scanMinutes(R) { return Math.max(5, Math.round(60 * 0.42 * Math.sqrt(30 / Math.max(10, R.power.sensors || 10)) * role(R, 'scanTime', 1) * (R.pulses && perk(R, 'rescanHalf') ? 0.5 : 1))); }
+function scanPreview(R) { const reach = scanReach(R); return { scanMin: scanMinutes(R), reach: Math.round(reach * 10) / 10, names: Math.round((reach * ID_SHARE + role(R, 'idNear', 0)) * 10) / 10, half: !!(R.pulses && perk(R, 'rescanHalf')) }; }
 function scan(R, opts) {
   opts = opts || {};
   if (R.over) return { ok: false, why: 'run over' };
   if (R.phase !== 'choose') return { ok: false, why: 'not now' };
-  const mode = opts.mode === 'focus' ? 'focus' : 'sweep', dir = unit(opts.dir || R.nose || [1, 0, 0]);
-  if (!opts.noIntercept) { const ic = meetIntercept(R, { kind: 'scan', dir, mode }); if (ic && !ic.slipped) return ic; }
+  if (!opts.noIntercept) { const ic = meetIntercept(R, { kind: 'scan' }); if (ic && !ic.slipped) return ic; }
   R.resume = null;
   applyPending(R);   /* a scan is a turn: a queued reroute lands now */
-  const pv = scanPreview(R, dir, mode), reach = scanReach(R, mode);
-  passTime(R, pv.turnMin + pv.scanMin, false);
-  R.nose = dir;
-  const hits = [];
-  let fresh = 0;
+  const pv = scanPreview(R), reach = scanReach(R), hits = [];
+  passTime(R, pv.scanMin, false);
   R.cards.forEach((c, ix) => {
-    if (!c.p || c.id) return;
-    const inside = angDeg(dir, unit(c.p)) <= SCAN_HALF[mode] && c.d <= reach;
-    if (!inside) return;
+    if (!c.p || c.id || c.d > reach) return;
     if (c.found) { c.id = true; hits.push({ ix, identified: true }); return; }
-    const chance = R.hintIx === ix ? 1 : Math.max(0.12, Math.min(0.95, 0.95 - (c.d / reach) * 0.55 + ((R.power.sensors || 25) - 25) / 150));   /* a contact Science pointed at is always found */
-    if (fresh < SCAN_MAX_NEW && rnd(R) < chance) { fresh++; c.found = true;
-      c.id = c.d <= reach * 0.45 + role(R, 'idNear', 0) || c.type === 'shop' || (perk(R, 'idClose') && c.d <= 3) || (role(R, 'faintId', 0) > 0 && (c.type === 'wreck' || c.type === 'anomaly' || c.type === 'trace'));
-      hits.push({ ix, identified: false, named: c.id }); }
+    c.found = true; c.id = names(R, c, reach); hits.push({ ix, identified: false, named: c.id });
   });
-  R.emptyScans = hits.length ? 0 : (R.emptyScans || 0) + 1;
-  let hint = null;
-  if (hits.some(h => h.ix === R.hintIx)) R.hintIx = null;
-  R.lastScan = dir;
-  if (R.emptyScans >= (perk(R, 'quickHint') ? 1 : 2)) { const left = R.cards.map((c, i) => ({ c, i })).filter(o => o.c.p && !o.c.found).sort((a, b) => a.c.d - b.c.d)[0]; if (left) { hint = unit(left.c.p); R.hintIx = left.i; if (left.c.d > scanReach(R, 'sweep')) hint.focus = true; } }
-  const gateReading = mode === 'focus' && R.gateDir && R.passage < guardianAt(R) && angDeg(dir, R.gateDir) <= SCAN_HALF.focus;
-  R.stats.scans = (R.stats.scans || 0) + 1;
-  log(R, 'scan', { mode, found: hits.length });
-  emit(R, 'scan.done', { hits, mode });
-  return { ok: true, mode, hits, empty: !hits.length, hint, gateReading, turnDeg: pv.turnDeg, turnMin: pv.turnMin, scanMin: pv.scanMin, reach: pv.reach };
+  if (!hits.length) { const near = R.cards.map((c, ix) => ({ c, ix })).filter(o => o.c.p && !(o.c.found && o.c.id)).sort((a, b) => a.c.d - b.c.d)[0]; if (near) { const was = near.c.found; near.c.found = true; near.c.id = !!was; hits.push({ ix: near.ix, identified: !!was, named: near.c.id }); } }
+  R.pulses = (R.pulses || 0) + 1; R.stats.scans = (R.stats.scans || 0) + 1;
+  hits.sort((a, b) => R.cards[a.ix].d - R.cards[b.ix].d);
+  log(R, 'scan', { found: hits.length }); emit(R, 'scan.done', { hits });
+  return { ok: true, hits, empty: !hits.length, scanMin: pv.scanMin, reach: Math.max(pv.reach, hits.length ? R.cards[hits[hits.length - 1].ix].d : 0) };
 }
+function names(R, c, reach) { return c.d <= reach * ID_SHARE + role(R, 'idNear', 0) || c.type === 'shop' || (perk(R, 'idClose') && c.d <= 3) || (role(R, 'faintId', 0) > 0 && (c.type === 'wreck' || c.type === 'anomaly' || c.type === 'trace')); }
+
+/* ---- what lies between: a patch of space on the straight line to somewhere. Fly through and take what it does, or go round and
+   pay in distance. Drawn from a seed of their own, so they never move the Run's other dice. Positions are on the chart's own
+   axes: along the line to the gate, and to the side of it. ---- */
+const ZONES = {
+  wreckage: { id: 'wreckage', name: 'Wreckage field', hull: 7, text: 'Scrapes the hull.' },
+  dust: { id: 'dust', name: 'Dust cloud', fuel: 1.5, quiet: 1, text: 'The hunters lose our trail, but the drive burns more lumite.' },
+  turrets: { id: 'turrets', name: 'Old gate turrets', hull: 10, text: 'They still shoot.' },
+  shear: { id: 'shear', name: 'Gravity shear', hull: 8, fuel: 0.5, text: 'It drags us along for half the lumite, and strains the hull.' } };
+const ZONE_BY = { 1: ['wreckage', 'dust'], 2: ['wreckage', 'wreckage', 'dust'], 3: ['dust', 'dust', 'wreckage'], 4: ['turrets', 'dust', 'turrets'], 5: ['shear', 'shear', 'dust'] };
+const ROUND = 1.4;   /* how much longer the way round is */
+function chartAt(R, p) { const g = R.gateDir || [1, 0, 0], l = Math.hypot(g[0], g[1]) || 1, a = g[0] / l, b = g[1] / l; return [p[0] * a + p[1] * b, p[0] * b - p[1] * a]; }
+function makeZones(R) {
+  let h = hashStr(R.seed + ':zones:' + R.sector + ':' + R.passage) || 1; const r = () => { h = Math.imul(h ^ (h >>> 15), 2246822519) + 0x9E3779B9 >>> 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
+  R.zones = []; if (R.sector === 1 && R.passage === 1) return;   /* the first pick of a Run is a plain one */
+  const kinds = ZONE_BY[R.sector] || ZONE_BY[1], cards = R.cards.filter(c => c.p && !c.old && c.d >= 3.2), want = r() < 0.2 ? 0 : cards.length > 1 && r() < 0.4 ? 2 : 1;
+  for (let n = 0; n < want && cards.length; n++) {
+    const c = cards.splice(Math.floor(r() * cards.length), 1)[0], q = chartAt(R, c.p), t = 0.42 + r() * 0.18, rad = Math.round(Math.min(1.25, c.d * 0.2 + r() * 0.2) * 100) / 100;
+    const z = { k: kinds[Math.floor(r() * kinds.length)], x: q[0] * t, y: q[1] * t, r: rad };
+    if (R.zones.some(o => Math.hypot(o.x - z.x, o.y - z.y) < o.r + z.r + 0.2) || R.cards.some(o => { if (!o.p) return false; const w = chartAt(R, o.p); return Math.hypot(w[0] - z.x, w[1] - z.y) < z.r + 0.35; })) continue;
+    z.x = Math.round(z.x * 100) / 100; z.y = Math.round(z.y * 100) / 100; R.zones.push(z);
+  }
+}
+/* the ways to a place: straight there, and round the outside when something is in the way */
+function routes(R, ix) {
+  const c = R.cards[ix]; if (!c) return [];
+  const out = [{ id: 'direct', d: c.d || 5, fuel: 1, hull: 0, quiet: 0, zone: null }]; if (!c.p) return out;
+  const q = chartAt(R, c.p), L2 = q[0] * q[0] + q[1] * q[1] || 1, zi = (R.zones || []).findIndex(z => { const t = Math.max(0, Math.min(1, (z.x * q[0] + z.y * q[1]) / L2)); return Math.hypot(q[0] * t - z.x, q[1] * t - z.y) < z.r * 0.85; });
+  if (zi < 0) return out;
+  const Z = ZONES[R.zones[zi].k], ext = 1 + (ROUND - 1) * (perk(R, 'shortWay') ? 0.5 : 1) * role(R, 'turnTime', 1), D = out[0];
+  D.zone = zi; D.kind = Z.id; D.fuel = Z.fuel || 1; D.quiet = Z.quiet || 0; D.hull = Z.hull ? Math.round((Z.hull + 2 * R.sector) * (Z.id === 'wreckage' && perk(R, 'softTouch') ? 0.5 : 1)) : 0;
+  out.push({ id: 'round', d: Math.round((c.d || 5) * ext * 100) / 100, fuel: Math.round(ext * 100) / 100, hull: 0, quiet: 0, zone: zi, kind: Z.id });
+  return out;
+}
+/* lumite for a trip: the place, the way there and the speed */
+function fuelFor(R, ix, factor, id) { const c = R.cards[ix]; return Math.round(c.fuel * routeOf(R, ix, id).fuel * foldFuelMult(factor) * 100) / 100; }
+const leastFuel = (R, ix, factor) => Math.min(...routes(R, ix).map(w => fuelFor(R, ix, factor, w.id)));
+const routeOf = (R, ix, id) => { const L = routes(R, ix); return L.find(r => r.id === id) || L[0]; };
+/* threat a trip adds, by the same clock passTime runs on */
+function threatFor(R, minutes, quiet) { return quiet || (!R.flags['threatFold' + R.sector] && stat(R, 'quietStart', 0)) ? 0 : minutes / 60 * THREAT_PER_HOUR * stat(R, 'foldThreat', 1) * (1 + SECTOR_THREAT * ((R.sector || 1) - 1)); }
 function foldFuelMult(factor) { if (!(factor > 0)) return 1; return Math.max(0.25, Math.min(2.5, Math.pow(factor / 5, 1.5))); }
 /* ship minutes a fold takes: distance over fold speed (the UI's transit runs on the same curve, so real seconds are about minutes / 0.41) */
 function foldMinutes(R, d, factor) { return 410.9 * d / (Math.pow(Math.max(1, factor || 5), 10 / 3) * role(R, 'foldSpeed', 1)); }
 function save(R) { return JSON.stringify(R); }
 function restore(s) { const R = JSON.parse(s); if (R.v !== VERSION) throw new Error('old save'); if (R.fight) { R.ship = R.fight.ship; R.officers = R.fight.officers; R.power = R.fight.power; }   /* one ship again, not two copies */ return R; }
 
-const api = { PLANS, planOf, passages, beatAt, guardianAt, gateAt, traceAt, shopAt, hazard, foldMinutes, interceptFoe, REARGUARD, DIFFICULTY, OPERK, role, perk, meetIntercept, checkMarks, scan, scanPreview, scanReach, scanMinutes, SCAN_HALF, passTime, applyPending, foldFuelMult, THREAT_PER_HOUR, SECTOR_THREAT, IDLE_THREAT, DEFENCE, combatDrop, on, emit, HOOKS, GRADES, lootBonus, rollGrade, dropOf, nodeOptions, shopStock, reroll, rerollCost, tuneCost, TUNE_COST, TUNE_XP, VERSION, SECTORS, SHIPS: D.SHIPS, MARKS, GUARDIANS, guardianFoe, CONTACTS, ANOMALIES, newRun, cardIntel, fold, resolveFight, claim, leave, eventChoice, eventNext, eventPreview, eventLock, openEvent, fitFromHold, takeOff, sellHold, sellFromHold: sellHold, saleValue, upgradePart, partReady, partPreview, partWeight, begun, favourOf, freeRepairs, repairPart, refit, leaveGate, setPower, save, restore, stat, endRun, repairCost, foldCost };
+const api = { PLANS, planOf, passages, beatAt, guardianAt, gateAt, traceAt, shopAt, hazard, foldMinutes, interceptFoe, REARGUARD, DIFFICULTY, OPERK, role, perk, meetIntercept, checkMarks, scan, scanPreview, scanReach, scanMinutes, ZONES, routes, routeOf, fuelFor, leastFuel, chartAt, threatFor, passTime, applyPending, foldFuelMult, THREAT_PER_HOUR, SECTOR_THREAT, IDLE_THREAT, DEFENCE, combatDrop, on, emit, HOOKS, GRADES, lootBonus, rollGrade, dropOf, nodeOptions, shopStock, reroll, rerollCost, tuneCost, TUNE_COST, TUNE_XP, VERSION, SECTORS, SHIPS: D.SHIPS, MARKS, GUARDIANS, guardianFoe, CONTACTS, ANOMALIES, newRun, cardIntel, fold, resolveFight, claim, leave, eventChoice, eventNext, eventPreview, eventLock, openEvent, fitFromHold, takeOff, sellHold, sellFromHold: sellHold, saleValue, upgradePart, partReady, partPreview, partWeight, begun, favourOf, freeRepairs, repairPart, refit, leaveGate, setPower, save, restore, stat, endRun, repairCost, foldCost };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RunMap = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 

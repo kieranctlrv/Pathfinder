@@ -25,7 +25,7 @@ function r2Fx(e,f){
     case 'casualty':return {call:r2U(R2_DEPT[e.dept])+' OFFICER LOST',bad:1,ms:900};
     case 'order':return e.name==='alpha'?{plate:'ALPHA STRIKE',sub:'EVERY WEAPON THAT CAN FIRE',c:'#f0506e',ms:620}:null;
     case 'scan':return {scan:1,call:'SCAN: THEIR AIM IS READ',ms:700};
-    case 'fleeFailed':return {call:'WITHDRAWAL FAILED',bad:1,ms:700};
+    case 'fleeFailed':return {call:'WE TRY TO RUN, AND CAN\'T GET CLEAR',bad:1,ms:700};
     /* the new parts: links, fires, blows thrown back, mending */
     case 'link':{const T=CF_TEAM[e.team]||{n:r2U(e.team),c:'#ffcd75'};return {link:e.team,n3:e.n,arc:e.arc,plate:T.n+' LINK',sub:r2U(String(e.text||'').replace(/^[A-Za-z]+:\s*/,'')),pips:e.n,c:T.c,d:e.shield?{arc:e.arc,ap:-e.shield/cap*100}:null,ms:1000};}
     case 'linkLost':return {plate:r2U(e.text||'LINK BROKEN'),sub:'A PART OF IT IS OUT',c:'#94b0c2',ms:820};
@@ -45,41 +45,42 @@ function r2Fx(e,f){
   return e.text?{call:r2U(e.text),ms:620}:null;   /* anything the engine learns to say later still gets said */
 }
 const r2Took=e=>[e.screen?'SCREEN -'+e.screen:'',e.hull?'HULL -'+e.hull:''].filter(Boolean).join(', ')||'NO DAMAGE';
+const SIDE_N={fore:'fore',aft:'aft',port:'port',stbd:'starboard'};
 function r2Line(e,f){
   const wn=sl=>{const p=cfPid(f,sl);return r2U(p?cfPName(p):cfSlotName(sl));};
   const sn=id=>r2U(cfSlotName(id));
   switch(e.t){
-    case 'special':return {t:r2U(e.text)+(e.detail?'. '+r2U(e.detail):''),k:/^(board|injured|lock|strain|phase|relay|decloak|turret)$/.test(e.id)?'warn':/^(boardHeld|boardSnapped|lockBroken|lockEnds|lockMissed|relayFailed|dronesLost)$/.test(e.id)?'shield':''};
-    case 'hit':return {t:wn(e.slot)+' HITS. '+r2Took(e),k:'player'};
-    case 'miss':return {t:wn(e.slot)+' MISSES',k:'miss'};
+    case 'special':return {t:r2U(e.text)+(e.id==='turret'&&e.d?'. IT TAKES '+blSay(e.d.eh,e.d.es,'SCREEN').replace(/-/g,''):'')+(e.detail?'. '+r2U(e.detail):''),k:/^(board|injured|lock|strain|phase|relay|decloak|turret)$/.test(e.id)?'warn':/^(boardHeld|boardSnapped|lockBroken|lockEnds|lockMissed|relayFailed|dronesLost)$/.test(e.id)?'shield':''};
+    case 'hit':return {t:'OUR '+wn(e.slot)+' HITS: '+r2Took(e),k:'player'};
+    case 'miss':return {t:'OUR '+wn(e.slot)+' MISSES',k:'miss'};
     case 'held':return {t:'HELD CHARGE RELEASED',k:'player'};
-    case 'screenBreak':return {t:'ENEMY SCREEN BROKEN',k:'kill'};
-    case 'weakPoint':return {t:'WEAK POINT HIT: '+r2U(e.part),k:'kill'};
-    case 'hitTaken':return {t:(e.src==='turret'?'TURRET FIRE HITS ':e.src==='hook'?'THE HOOK TEARS INTO THE ':'ENEMY HITS ')+r2U(e.arc)+' ARC. '+r2Took(e),k:e.hull>0?'hull':'shield'};
-    case 'arcBreak':return {t:r2U(e.arc)+' SHIELD DOWN',k:'hull'};
-    case 'dodge':return {t:'ENEMY FIRE EVADED',k:'miss'};
-    case 'enemyMiss':return {t:e.why==='decoy'?'THEY FIRE ON THE DECOY':'ENEMY FIRE MISSES',k:'miss'};
+    case 'screenBreak':return {t:'ITS SCREEN IS DOWN',k:'kill'};
+    case 'weakPoint':return {t:'WE HIT THE WEAK POINT: '+r2U({screen:'screen array',belt:'armour belt',engine:'engine core'}[e.part]||e.part),k:'kill'};
+    case 'hitTaken':return {t:(e.src==='turret'?'A TURRET HITS OUR ':e.src==='hook'?'THE HOOK TEARS INTO OUR ':'IT HITS OUR ')+r2U(SIDE_N[e.arc]||e.arc)+' SIDE: '+r2Took(e).replace('SCREEN','SHIELD'),k:e.hull>0?'hull':'shield'};
+    case 'arcBreak':return {t:'OUR '+r2U(SIDE_N[e.arc]||e.arc)+' SHIELD IS DOWN',k:'hull'};
+    case 'dodge':return {t:'WE DODGE IT',k:'miss'};
+    case 'enemyMiss':return {t:e.why==='decoy'?'THEY FIRE ON THE DECOY':'IT MISSES',k:'miss'};
     case 'negated':return {t:'BREAK NEGATED',k:'shield'};
     case 'walled':return {t:'THE FIRST HIT DOES NOTHING',k:'shield'};
     case 'volleyCancelled':return {t:'ENEMY VOLLEY CANCELLED',k:'shield'};
-    case 'offline':return {t:sn(e.slot)+' KNOCKED OUT',k:'hull'};
+    case 'offline':return {t:'KNOCKED OUT: OUR '+sn(e.slot),k:'hull'};
     case 'partSurvived':return {t:'A PART SURVIVED THE HIT',k:'shield'};
     case 'instantRestore':return {t:'PART RESTORED AT ONCE',k:'shield'};
     case 'casualty':return {t:r2U(R2_DEPT[e.dept])+' OFFICER LOST',k:'hull'};
-    case 'recover':return {t:sn(e.slot)+' BACK ONLINE',k:'shield'};
+    case 'recover':return {t:'WORKING AGAIN: OUR '+sn(e.slot),k:'shield'};
     case 'repair':return {t:sn(e.slot)+' REPAIRED',k:'shield'};
-    case 'scan':return {t:'SCAN COMPLETE. ENEMY INTENT KNOWN',k:'warn'};
-    case 'range':return {t:'RANGE: '+r2U(e.range),k:''};
+    case 'scan':return {t:'WE SCAN IT. WE CAN SEE WHERE IT WILL AIM',k:'warn'};
+    case 'range':return {t:'WE MOVE TO '+r2U(e.range)+' RANGE',k:''};
     case 'order':return {t:'ORDER: '+(e.name==='reroute'?'OVERCHARGE':e.name==='weakpoint'?'WEAK POINT':e.name==='alpha'?'ALPHA STRIKE':r2U(e.name)),k:'warn'};
-    case 'pass':return {t:'HOLDING',k:''};
+    case 'pass':return {t:'WE HOLD',k:''};
     case 'fled':return {t:'THE PATHFINDER WITHDRAWS',k:'warn'};
-    case 'fleeFailed':return {t:'WITHDRAWAL FAILED',k:'hull'};
+    case 'fleeFailed':return {t:'WE TRY TO RUN, AND CAN\'T GET CLEAR',k:'hull'};
     case 'won':return {t:'ENEMY DESTROYED',k:'kill'};
     case 'lost':return {t:'THE PATHFINDER IS DESTROYED',k:'hull'};
-    case 'enemy':{const it=RD.INTENTS[e.intent];if(it&&it.line&&(e.atk||/^(shutters|reform)$/.test(e.intent)))return {t:r2U(it.line.replace('{arc}',e.arc||'')),k:'warn'};if(e.atk)return {t:'ENEMY FIRES '+r2U(e.atk)+' AT YOUR '+r2U(e.arc)+' ARC',k:'warn'};const m={close:'ENEMY CLOSES THE RANGE',open:'ENEMY OPENS THE RANGE',hold:'ENEMY HOLDS',repair:'ENEMY REPAIRS ITS SCREEN'}[e.intent];return m?{t:m,k:''}:null;}
+    case 'enemy':{const it=RD.INTENTS[e.intent];if(it&&it.line&&(e.atk||/^(shutters|reform)$/.test(e.intent)))return {t:r2U(it.line.replace('your {arc}','our '+(SIDE_N[e.arc]||e.arc||'')).replace('{arc}',SIDE_N[e.arc]||'')),k:'warn'};if(e.atk)return {t:'IT FIRES ITS '+r2U(e.atk)+' AT OUR '+r2U(SIDE_N[e.arc]||e.arc)+' SIDE',k:'warn'};const m={close:'IT MOVES CLOSER',open:'IT BACKS AWAY',hold:'IT WAITS',repair:'IT REPAIRS ITS SCREEN'}[e.intent];return m?{t:m,k:''}:null;}
     case 'first':return {t:e.who==='you'?'YOU MOVE FIRST':'THE ENEMY MOVES FIRST',k:'warn'};
-    case 'brace':return {t:'BRACING THE '+r2U(e.arc)+' ARC',k:'shield'};
-    case 'braced':return {t:'THE BRACE TAKES THE EDGE OFF',k:'shield'};
+    case 'brace':return {t:'WE BRACE THE '+r2U(SIDE_N[e.arc]||e.arc)+' SIDE',k:'shield'};
+    case 'braced':return {t:'THE BRACE SOFTENS IT',k:'shield'};
     case 'link':return {t:r2U(e.text||e.team+' LINK'),k:'link '+(e.team||'')};
     case 'ignite':return {t:e.fan?'THE FIRE IS FED. '+e.turns+' TURNS LEFT':'THEY ARE ON FIRE FOR '+e.turns+' TURNS',k:'fire'};
     case 'burn':return e.dmg>0?{t:'FIRE TAKES '+Math.round(e.dmg)+' HULL'+(e.turns>0?'':'. IT BURNS OUT'),k:'fire'}:null;
@@ -93,13 +94,36 @@ function r2Line(e,f){
   }
   return e.text?{t:r2U(e.text),k:/Lost|Down/.test(e.t)?'warn':''}:null;
 }
+/* ---- the battle log (playtest 2026-12-28, 13): the whole fight, turn by turn, oldest at the top. It is kept on the fight, so it is still
+   there after a reload. Every turn is one block: who went first, what we did, what they did, what happened after, and what it cost ---- */
+const BL={top:null,f:null,wait:0};
+const BL_OURS=/^(hit|miss|scan|range|repair|brace|pass|fled|fleeFailed|again|held|order|screenBreak|weakPoint|shred|ignite)$/,BL_THEIRS=/^(enemy|hitTaken|dodge|enemyMiss|walled|braced|arcBreak|offline|linkLost|casualty|dazed|blunted|charged|decoy)$/,BL_AFTER=/^(burn|turret|shear|strain|lockEnds)$/;
+/* whose line is it: ours, theirs, or something that happened to both at the end of the turn */
+function blSides(evs){
+  let side='us',seen=false;return evs.map(e=>{const id=e.t==='special'?e.id:e.t;if(e.t==='enemy'){side='foe';seen=true;return side;}if(BL_AFTER.test(id)){side='end';return side;}if(side==='end')return side;
+    if(e.t==='special')return seen||side==='foe'?side:'foe';if(BL_OURS.test(e.t)&&/^(hit|miss|scan|range|repair|brace|pass|fled|fleeFailed|again)$/.test(e.t))side='us';else if(BL_THEIRS.test(e.t)&&side==='us'&&/^(hitTaken|dodge|enemyMiss|walled)$/.test(e.t))side='foe';return side;});
+}
+/* everything a turn cost, whatever did it: shots, fire, what was thrown back, the gate turrets */
+function blCost(evs){
+  const n={eh:0,es:0,ph:0,ps:0};evs.forEach(e=>{if(e.t==='hit'||e.t==='back'){n.eh+=e.hull||0;n.es+=e.screen||0;}else if(e.t==='burn')n.eh+=e.dmg||0;else if(e.t==='hitTaken'){n.ph+=e.hull||0;n.ps+=e.screen||0;}else if(e.t==='special'&&e.d){n.eh+=Math.max(0,e.d.eh||0);n.es+=Math.max(0,e.d.es||0);n.ph+=e.d.ph||0;}});return n;
+}
+const blSay=(h,s,w)=>h>0||s>0?[h>0?'-'+Math.round(h)+' HULL':'',s>0?'-'+Math.round(s)+' '+w:''].filter(Boolean).join(', '):'NO DAMAGE';
+function blAdd(f,o){const L=f.book=f.book||[];L.push(o);if(L.length>80)L.shift();}
+function blLine(l,cls){const p=el('p','bl-l '+'s-'+(l.s||'us')+' '+(l.k||'')+(cls||''));p.appendChild(Object.assign(el('i'),{textContent:l.s==='foe'?'THEM':l.s==='end'?'AFTER':l.s==='order'?'ORDER':'US'}));p.appendChild(Object.assign(el('span'),{textContent:l.t}));return p;}
+function blHead(o,live){
+  const h=el('h5','bl-h'+(live?' live':''));h.appendChild(Object.assign(el('b'),{textContent:o.free?'FREE MOVE':'TURN '+o.turn}));h.appendChild(Object.assign(el('span'),{textContent:o.free?'IT DID NOT USE THE TURN':o.who==='you'?'WE WENT FIRST':'THEY WENT FIRST'}));
+  if(!live&&o.c&&!o.free){const c=o.c,q=el('em');q.append(Object.assign(el('u'),{className:'bl-th'+(c.eh+c.es>0?' on':''),textContent:'THEM '+blSay(c.eh,c.es,'SCREEN')}),Object.assign(el('u'),{className:'bl-us'+(c.ph>0?' on':''),textContent:'US '+blSay(c.ph,c.ps,'SHIELD')}));h.appendChild(q);}
+  return h;
+}
 function r2CombatFeed(host,big){
-  const fd=el('div','cfeed small r2-feed'+(R2.busy?' live':'')+(big?' big':''));
-  const shown=R2.feed.slice(0,R2.feedN);
-  if(!shown.length)fd.appendChild(Object.assign(el('p','cf'),{textContent:'PICK A MOVE. THE ROUND PLAYS OUT HERE.'}));
-  shown.forEach((l,i)=>{const p=el('p','cf '+l.k+(i===shown.length-1&&R2.busy?' new':''));p.textContent=l.t;fd.appendChild(p);});
-  if(!R2.busy&&shown.length&&CFK.sum&&CFK.sum.f===R2.R.fight){const p=el('p','cf cf-sum');p.innerHTML='<b></b><b></b>';p.children[0].textContent=CFK.sum.us;p.children[1].textContent=CFK.sum.them;fd.appendChild(p);}
-  host.appendChild(fd);fd.scrollTop=fd.scrollHeight;requestAnimationFrame(()=>{fd.scrollTop=fd.scrollHeight;});
+  const f=R2.R.fight,fd=el('div','cfeed small r2-feed bl'+(R2.busy?' live':'')+(big?' big':''));fd.tabIndex=0;fd.setAttribute('role','log');fd.setAttribute('aria-label','Battle log');
+  const book=(f&&f.book||[]).slice(),live=R2.busy&&book.length?book.pop():null;if(BL.f!==f){BL.f=f;BL.top=null;}
+  if(!book.length&&!live)fd.appendChild(Object.assign(el('p','bl-0'),{textContent:'THE BATTLE LOG. EVERY TURN IS WRITTEN DOWN HERE.'}));
+  book.forEach(o=>{const d=el('div','bl-t');d.appendChild(blHead(o));o.L.forEach(l=>d.appendChild(blLine(l)));fd.appendChild(d);});
+  if(live){const d=el('div','bl-t now');d.appendChild(blHead(live,true));const shown=R2.feed.slice(0,R2.feedN).filter(l=>l.ev||l.pre).length;live.L.slice(0,shown).forEach((l,i)=>d.appendChild(blLine(l,i===shown-1?' new':'')));fd.appendChild(d);}
+  host.appendChild(fd);
+  /* it follows the fight, unless you have scrolled back to read */
+  const go1=()=>{fd.scrollTop=BL.top!=null&&!R2.busy?BL.top:fd.scrollHeight;};if(R2.busy)BL.top=null;go1();requestAnimationFrame(()=>{go1();fd.addEventListener('scroll',()=>{if(!R2.busy)BL.top=fd.scrollTop+fd.clientHeight>=fd.scrollHeight-6?null:fd.scrollTop;});});
 }
 function r2CombatHome(){}   /* the Campaign's Home combat layout: a Run never opens it (layoutMode) */
 R2V.tactical=root=>{
@@ -234,15 +258,14 @@ function r2Stage(host,f,v,opt){
   tlReadout(host,f,v,D,opt);   /* the enemy's numbers sit under the stage, off the action */
   if(home)r2WStrip(host,f,v,sel,fx);
   // under the stage: your hull and what is broken, range and turn, power, the feed
-  {const h=r2Qrow('YOUR HULL',D.ph/v.hullMax*100,Math.round(D.ph)+' / '+Math.round(v.hullMax),D.ph/v.hullMax<.35?'salmon':'blue');h.classList.add('cf-hull');host.appendChild(h);}
-  cfKoRow(host,f,v);
+  {const h=r2Qrow('YOUR HULL',D.ph/v.hullMax*100,Math.round(D.ph)+' / '+Math.round(v.hullMax),D.ph/v.hullMax<.35?'salmon':'blue');h.classList.add('cf-hull');const us=el('div','cf-us');us.appendChild(h);host.appendChild(us);}
   const rw=el('div','r2-rt');
   const rl=el('div','r2-rg');rl.innerHTML='<small>RANGE</small>';['long','standard','close'].forEach(b=>{const x=el('span',D.range===b?'on':'');x.textContent=r2U(b);rl.appendChild(x);});rw.appendChild(rl);
-  const od=el('div','r2-od');const first=v.first==='you';
+  const od=el('div','r2-od');const first=RC.goesFirst(f,R2.sel||null);
   if(R2.busy){const sk=el('button','tl-ff');sk.type='button';sk.textContent='SKIP';sk.addEventListener('click',r2Skip);if(!home)od.append(tlFastBtn());od.append(sk);}
   else if(v.over)od.innerHTML='<span>'+v.turn+' TURN'+(v.turn===1?'':'S')+'</span>';
   else{od.innerHTML='<i class="'+(first?'you':'enemy')+'"></i>';od.lastChild.textContent=(first?'YOU MOVE FIRST':'THEY MOVE FIRST');od.lastChild.title='Your speed '+v.speed.you+', theirs '+v.speed.enemy;}
-  od.appendChild(cfSpdBtn());rw.appendChild(od);host.appendChild(rw);
+  od.appendChild(cfSpdBtn());rw.appendChild(od);host.lastChild.appendChild(rw);cfKoRow(host,f,v);
   if(!home){cfPower(host,f,v);r2CombatFeed(host,true);}
 }
 /* how it ended, over the stage: what the fight came to, before anything is claimed */
@@ -311,7 +334,7 @@ function r2TacPanel(host,f,v){
   peek(key('T','FURTHER',v.range==='long'?'NO FURTHER':'FOR LANCES',{type:'range',dir:-1},v.range!=='long'&&can('range','dir',-1),'peri',is('range','dir',-1)),{type:'range',dir:-1});
   peek(key('H','HOLD','WAIT',{type:'pass'},true,'lav',is('pass')),{type:'pass'});
   {const n=v.offline.length,nx=v.repair&&v.repair.next;peek(key('Y','REPAIR',n?(nx?r2U(cfSlotName(nx)):'ONE PART'):'ALL FINE',{type:'repair'},can('repair'),'lav',is('repair')),{type:'repair'});}
-  {const chance=Math.round(Math.min(95,40+RC.stat(f,'retreat',0)+RC.channelPower(f,'propulsion')*0.5)),b=key('F','FLEE',chance+'% CHANCE, NO LOOT',{type:'flee'},true,'salmon',is('flee'));b.classList.add('wide');peek(b,{type:'flee'});}
+  {const chance=Math.round(RC.fleeChance(f)),b=key('F','FLEE',chance+'% CHANCE, NO LOOT',{type:'flee'},true,'salmon',is('flee'));b.classList.add('wide');peek(b,{type:'flee'});}
   host.appendChild(tr);
   if(is('brace')){tr.previousElementSibling.style.display='none';const ar=el('div','r2-tr r2-arcs');['fore','port','aft','stbd'].forEach(a=>ar.appendChild(r2Btn(r2U(a)+(E.intent&&E.intent.arc===a?' · TARGET':'')+(v.arcLock&&v.arcLock.arc===a?' · LOCKED':''),'lav',()=>r2Pick({type:'brace',arc:a},true),dis||!can('brace','arc',a),'sm'+(sel.arc===a?' on':''))));host.appendChild(ar);}
   host.appendChild(Object.assign(el('h4'),{textContent:'OFFICER ORDERS: FREE, ONCE EACH A FIGHT'}));
@@ -351,8 +374,7 @@ function cfPeek(host,f,s2){
 }
 function r2Estimate(f,s){
   if(!s)return {head:'',sub:'',order:'',first:true};
-  const E=f.enemy,base=RC.timeline(f,1)[0]==='you',pri=s.type==='flee'||s.type==='brace'||(s.type==='fire'&&cfPid(f,s.slot)==='w.needle');
-  const first=pri||base,order=pri?'YOU MOVE FIRST, WHOEVER IS FASTER':first&&E.intent&&E.intent.slow?'THEY TAKE THEIR TIME: YOU MOVE FIRST':first?'YOU ARE FASTER: YOU MOVE FIRST':'THEY ARE FASTER: THEY MOVE FIRST';
+  const E=f.enemy,first=RC.goesFirst(f,s),base=RC.goesFirst(f),slow=!!(E.intent&&E.intent.slow),order=first&&slow?'THEY TAKE THEIR TIME: YOU MOVE FIRST':first&&!base?'THIS GOES FIRST, WHOEVER IS FASTER':first?'YOU MOVE FIRST':'THEY ARE FASTER: THEY MOVE FIRST';
   const o=(h,sub)=>({head:h,sub:sub,order:order,first:first});
   if(s.type==='fire'){
     const kin=cfKin(f,s.slot),hc=Math.round(RC.hitChance(f,s.slot,kin)),k=cfLook(f,s.slot).k;
@@ -362,7 +384,7 @@ function r2Estimate(f,s){
     return o('FIRE '+r2WShort(f,s.slot),hc+'% TO HIT · '+r2Odds(f,s.slot,kin).dmg+' DAMAGE'+hint);
   }
   if(s.type==='alpha')return o('ALPHA STRIKE','FIRES EVERY WEAPON THAT IS READY');
-  if(s.type==='scan'){const n=Math.max(1,(RC.stat(f,'scanTurns',2)||2)+(RC.channelPower(f,'sensors')>=30?1:0)-1);return o('SCAN','SHOWS WHERE THEY AIM FOR '+(n===1?'THEIR NEXT MOVE':'THEIR NEXT '+n+' MOVES'));}
+  if(s.type==='scan'){const n=RC.scanReads(f);return o('SCAN','SHOWS WHERE THEY AIM FOR '+(n===1?'THEIR NEXT MOVE':'THEIR NEXT '+n+' MOVES'));}
   if(s.type==='range')return o(s.dir>0?'CLOSE THE RANGE':'OPEN THE RANGE','NOW '+r2U(f.range)+'. LANCES LIKE LONG, TORPEDOES LIKE CLOSE');
   if(s.type==='repair')return o('REPAIR A PART','COSTS '+RC.repairCost(f)+' SALVAGE');
   if(s.type==='flee')return o('FLEE','NO LOOT. IF IT FAILS, THEY STILL GET THEIR MOVE');
@@ -397,8 +419,10 @@ function r2Commit(){
   /* one banner opens the round: the turn and who moves first */
   const fe=evs.find(e=>e.t==='first'),tb='TURN '+v0.turn+(fe?fe.who==='you'?' · YOU MOVE FIRST':' · THEY MOVE FIRST':''),ob=v0.turn<=2?620:300,lines=r.free?[]:[{t:tb,k:'turn',fx:{banner:tb,who:'turn',ms:ob},ms:ob}];
   evs.forEach((e,i)=>{if(e===fe)return;const l=r2Line(e,f);if(l){l.ev=e;l.fx=X[i];if(e.t==='range'&&!l.fx)l.fx={banner:'RANGE: '+r2U(e.range),ms:650};if(e.t==='enemy'&&!e.atk&&(e.intent==='close'||e.intent==='open'))l.fx={banner:l.t,who:'enemy',ms:700};l.ms=(l.fx&&l.fx.ms)||420;lines.push(l);}});
-  {const d=cfDealt(f,evs.map(e=>e.t==='back'?Object.assign({},e,{t:'hit',slot:'back'}):e)),tk=evs.reduce((a,e)=>{if(e.t==='hitTaken'){a.h+=e.hull||0;a.s+=e.screen||0;}return a;},{h:0,s:0}),w=(h,sc)=>h>0?Math.round(h)+' HULL'+(sc>0?', '+Math.round(sc)+' SCREEN':''):sc>0?Math.round(sc)+' SCREEN':'NOTHING';
-    CFK.sum={f,us:'WE TOOK OFF '+w(d.hull,d.screen),them:'WE LOST '+w(tk.h,tk.s).replace('SCREEN','SHIELD')};}
+  /* write the turn in the log: officer orders given since the last one come first */
+  {const S1=blSides(evs),L=[],pre=f.log.slice(f.bookAt||0,n0).map(e=>[e,r2Line(e,f)]).filter(q=>q[1]&&(q[0].t==='order'||q[0].t==='recover')).map(q=>({t:q[1].t.replace(/^ORDER: (.*)$/,(m,n)=>({DODGE:'DODGE: WE ARE READY FOR THEIR NEXT SHOT',TRIAGE:'TRIAGE: NOBODY IS LOST THIS FIGHT',OVERCHARGE:'OVER-CHARGE: EXTRA POWER TO ONE CHANNEL','WEAK POINT':'WEAK POINT: MARKED FOR OUR NEXT HIT'}[n]||n)),k:'',s:'order'}));f.bookAt=f.log.length;
+    evs.forEach((e,i)=>{if(e===fe)return;const l=r2Line(e,f);if(l)L.push({t:l.t,k:l.k,s:S1[i]});});
+    blAdd(f,{turn:v0.turn,who:fe?fe.who:'you',free:r.free?1:0,c:blCost(evs),L:pre.concat(L)});if(pre.length)lines.splice(r.free?0:1,0,...pre.map(()=>({t:'',k:'',pre:1,ms:0})));}
   /* room to breathe: a beat before they answer, longer on a heavy hit or a break, and a pause before the board comes back */
   lines.forEach((l,i)=>{const e=l.ev,nx=lines[i+1];if(!e)return;const h=(e.hull||0)+(e.screen||0)*.5;if(h>=40)l.ms+=260;if(/^(screenBreak|arcBreak|offline|weakPoint|phase)$/.test(e.t))l.ms+=220;if(nx&&nx.ev&&(nx.ev.t==='enemy')!==(e.t==='enemy')&&nx.ev.t==='enemy')l.ms+=340;});
   if(lines.length)lines[lines.length-1].ms+=420;CFK.go=performance.now();
@@ -423,7 +447,7 @@ function r2Skip(e){if(!R2.busy||(e!==true&&performance.now()-(CFK.go||0)<900))re
 /* one card per round in the ship's feed, written when the round finishes playing */
 function r2RoundCard(){
   const L=R2.roundLog;if(!L)return;R2.roundLog=null;
-  const f=R2.R.fight,E=f&&RC.view(f).enemy,tone=L.lines.some(t=>/ENEMY HITS/.test(t))?'red':'';
+  const f=R2.R.fight,E=f&&RC.view(f).enemy,tone=L.lines.some(t=>/IT HITS OUR/.test(t))?'red':'';
   r2VoxCard('TURN '+L.turn+(E?' · '+E.name:''),L.lines.slice(0,7),tone);
 }
 function r2Finish(){

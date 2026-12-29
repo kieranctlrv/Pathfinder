@@ -57,21 +57,10 @@
           </div>
         </section>
         <section class="panel p-map" style="--pc:var(--orange)">
-          <div class="ph"><div class="rowbtn" style="gap:4px"><button class="mini" data-hv="map">MAP</button><button class="mini" data-hv="view">VIEWER</button></div><h3 id="hm-title">SECTOR MAP</h3></div>
+          <div class="ph"><h3 id="hm-title">SECTOR MAP</h3></div>
           <div class="pb" style="display:flex;flex-direction:column;gap:8px">
             <div class="hero-map"><canvas id="hmap" class="fill"></canvas><canvas id="hstars" class="fill" hidden></canvas><div class="vov" id="hvov" hidden></div></div>
-            <div class="mapcard">
-              <div id="mc-idle"><p class="note" id="mc-hint"></p></div>
-              <div id="mc-plan" hidden>
-                <div class="mc-head"><h4 id="mc-name"></h4><div class="rowbtn"><button class="btn sm" id="mc-set" style="--bc:var(--peri)">SET COURSE</button><button class="btn sm" id="mc-go" style="--bc:var(--orange)">ENGAGE</button></div></div>
-                <div class="stats" id="mc-kv"></div>
-                <div class="fuelplan compact" id="mc-fuel"></div>
-              </div>
-              <div id="mc-trip" hidden>
-                <div class="stats" id="ht-kv"></div>
-                <div class="mc-trip-row"><input type="range" id="hm-sl" min="0" max="9.9" step="0.1" style="--rc:var(--orange)" aria-label="Fold factor"><button class="btn sm" id="hm-dis" style="--bc:var(--salmon)">STOP</button></div>
-              </div>
-            </div>
+            <div class="mapcard"><div id="ch-bar"></div></div>
           </div>
         </section>
         <section class="panel p-hero hero-combat" style="--pc:var(--salmon)">
@@ -113,7 +102,7 @@
         </section>
         <section class="panel p-warp" data-go="helm" style="--pc:var(--orange)" tabindex="0">
           <div class="ph"><h3>FOLD FIELD</h3></div>
-          <div class="pb wp"><div class="wp-n"><b id="wf-n">0.0</b><small id="wf-s">CRUISE</small></div><div class="wp-c"><canvas id="wf" class="fill"></canvas></div><div class="wp-r"><div><span>ETA</span><b id="wf-eta">--:--</b></div><div><span>BURN</span><b id="wf-burn">--</b></div><div><span>RANGE</span><b id="wf-rng">--</b></div></div><div class="wfl" id="wfl" hidden></div></div>
+          <div class="pb wp"><div class="wp-n"><b id="wf-n">0.0</b><small id="wf-s">CRUISE</small></div><div class="wp-c"><canvas id="wf" class="fill"></canvas></div><div class="wp-r"><div><span>ETA</span><b id="wf-eta">--:--</b></div><div><span>BURN</span><b id="wf-burn">--</b></div><div><span>AFTER</span><b id="wf-rng">--</b></div></div><div class="wfl" id="wfl" hidden></div></div>
         </section>
         <section class="panel p-cat" data-go="science" style="--pc:var(--lav)" tabindex="0">
           <div class="ph"><div class="rowbtn" style="gap:4px"><button class="mini" id="c-prev">PREV</button><button class="mini" id="c-next">NEXT</button><button class="mini" id="c-orb" hidden>ORBIT</button></div><h3 id="cat-t">CATALOG</h3></div>

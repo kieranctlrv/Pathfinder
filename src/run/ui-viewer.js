@@ -21,7 +21,7 @@ function vwArt(c,ix,now){
   }catch(_){return null;}
 }
 function vwTarget(R){
-  const sel=S.homeSel&&/^c\d$/.test(S.homeSel)?+S.homeSel.slice(1):SP.prev!=null?SP.prev:null,dest=S.dest&&/^c\d$/.test(S.dest.id)?+S.dest.id.slice(1):null;
+  const sel=S.homeSel&&/^c\d$/.test(S.homeSel)?+S.homeSel.slice(1):null,dest=S.dest&&/^c\d$/.test(S.dest.id)?+S.dest.id.slice(1):null;
   if(S.engaged&&dest!=null)return VW.hold={ix:dest,c:R.cards[dest],mode:'fold'};
   if(S.engaged&&VW.hold&&R.phase==='choose')return Object.assign({},VW.hold,{mode:'fold'});   /* Helm hands the pick to the drive: keep the target through the handoff */
   if(R.phase==='choose'&&sel!=null)return VW.hold={ix:sel,c:R.cards[sel],mode:'pick'};
@@ -30,7 +30,7 @@ function vwTarget(R){
 }
 function r2View(c,dt){
   const R=R2.R;if(!R)return;fit(c);
-  {const cam=$('#hm-cam'),vo=c.parentElement&&c.parentElement.querySelector('.vov');if(cam&&!cam.hidden){cam.hidden=true;cam.dataset.k='';}if(vo&&!vo.hidden)vo.hidden=true;}
+  {const vo=c.parentElement&&c.parentElement.querySelector('.vov');if(vo&&!vo.hidden)vo.hidden=true;}
   const now=performance.now(),d=c.dpr||1,W=c.width,H=c.height,px=Math.max(2*d,H/VW_H),LH=Math.max(90,Math.round(H/px)),LW=Math.max(64,Math.round(W/px)),k=W/LW;
   if(!VW.buf)VW.buf=document.createElement('canvas');if(VW.buf.width!==LW||VW.buf.height!==LH){VW.buf.width=LW;VW.buf.height=LH;}
   const x=VW.buf.getContext('2d');x.imageSmoothingEnabled=false;
@@ -91,7 +91,7 @@ function r2View(c,dt){
     const here=tg.mode==='here',dist=here?0:Math.max(.05,tdist),hgt=here?LH*.62:Math.min(LH*.62,base*VW.zoom/dist),cx=q[0],cy=q[1];
     if(lockOn&&!here){
       /* in the fold the camera can't resolve it: only the lock frame and a blue-shifted pinpoint of its light */
-      const pl=.6+.4*Math.sin(now/180),bx=Math.round(cx),by=Math.round(cy);x.fillStyle='rgba(150,190,255,'+(.25*pl).toFixed(2)+')';x.fillRect(bx-2,by,5,1);x.fillRect(bx,by-2,1,5);x.fillStyle='rgba(235,245,255,'+(.6+.4*pl).toFixed(2)+')';x.fillRect(bx,by,1,1);
+      const pl=.6+.4*Math.sin(now/180),bx=Math.round(cx),by=Math.round(cy);x.fillStyle='rgba(150,190,255,'+(.25*pl).toFixed(2)+')';x.fillRect(bx-2,by,5,1);x.fillRect(bx,by-2,1,5);x.fillStyle='rgba(235,245,255,'+(.6+.4*pl).toFixed(2)+')';x.fillRect(bx,by,1,1);if(R2.trip){const g=Math.round(Math.pow(R2.trip.at,2.2)*7);for(let i=1;i<=g;i++){x.fillStyle='rgba(200,220,255,'+(.75-i/(g+1)*.7).toFixed(2)+')';x.fillRect(bx-i,by,i*2+1,1);x.fillRect(bx,by-i,1,i*2+1);if(i<=g*.6)x.fillRect(bx-(g-i>>1),by-i,(g-i>>1)*2+1,1),x.fillRect(bx-(g-i>>1),by+i,(g-i>>1)*2+1,1);}}
       const lw=LH*.1+Math.sin(now/400)*LH*.006;tbox=[cx,cy,lw,lw*.75];VW.lock=tbox.slice();}
     else if(tg.mode==='pick'&&cc.id){
       /* picked but not yet visited: just its map icon; the camera first sees it on the drop out of the fold */
@@ -107,6 +107,7 @@ function r2View(c,dt){
         else{x.drawImage(art,Math.round(cx-w/2),Math.round(cy-hgt/2),Math.round(w),Math.round(hgt));tbox=[cx,cy,w*.42+3,hgt*.42+3];}}
       else{x.fillStyle='rgb('+saRGB(spCol(cc)).join(',')+')';x.fillRect(Math.round(cx)-1,Math.round(cy)-1,3,3);tbox=[cx,cy,5,5];}}
   }
+  if(eng&&R2.trip)vwTrouble(x,LW,LH,now,R2.trip);
   /* the bow dome and the front of the ring, always at the bottom of the frame */
   {const dw=LW*.42,dh=LH*.11,dcx=LW/2,dcy=LH+dh*.35;
    for(let yy=Math.floor(dcy-dh);yy<LH;yy++)for(let xx=Math.floor(dcx-dw);xx<=dcx+dw;xx++){const ex=(xx-dcx)/dw,ey=(yy-dcy)/dh,e=ex*ex+ey*ey;if(e>1)continue;const l=-ex*.3-ey*.9+(TT_BAYER[yy&3][xx&3]/16-.5)*.3;x.fillStyle=e>.9?'#3b4560':l>.75?'#29366f':l>.3?'#1d2650':'#141a33';x.fillRect(xx,yy,1,1);}
@@ -137,4 +138,15 @@ function r2View(c,dt){
   X.fillStyle='rgba(0,0,0,.12)';for(let yy=0;yy<H;yy+=3*d)X.fillRect(0,yy,W,1*d);
   const vg=X.createRadialGradient(W/2,H/2,Math.min(W,H)*.4,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.4)');X.fillStyle=vg;X.fillRect(0,0,W,H);
   X.textBaseline='alphabetic';
+}
+
+/* flying straight through trouble: what it looks like from the bow, thickest halfway (navigation rework) */
+function vwTrouble(x,LW,LH,now,T){
+  if(!T.kind)return;const h=clamp(1-Math.abs(T.at-.5)/.28,0,1);if(h<=0)return;const t=REDUCED?0:now/1000;
+  if(T.kind==='dust'){for(let y=0;y<LH;y+=1)for(let q=(y&1);q<LW;q+=2){const dx=(q-LW/2)/LW,dy=(y-LH/2)/LH,r=Math.sqrt(dx*dx+dy*dy)+.08,a=Math.atan2(dy,dx),u=Math.log(r)*5-t*2.6,n=Math.sin(u+a*3)*.9+Math.sin(u*2.3-a*5+1.7)*.6+Math.sin(u*4.1+a*9)*.4;if((n+1.9)/3.8*h*Math.min(1,.35+r*1.5)>chBay(q,y)*.95+.06){x.fillStyle=n>.8?'rgba(196,168,136,.7)':'rgba(128,104,104,.65)';x.fillRect(q,y,2,1);}}}
+  else if(T.kind==='wreckage'){for(let i=0;i<34;i++){const z=((t*(.5+(i%5)*.12)+i*.173)%1),a=i*2.39,r=z*z*LW*.75,s=Math.max(1,Math.round(z*z*13)),px=LW/2+Math.cos(a)*r,py=LH/2+Math.sin(a)*r*.62;x.globalAlpha=h;x.fillStyle=i%3?'#566c86':'#94b0c2';x.fillRect(Math.round(px),Math.round(py),s*(1+i%2),s);x.fillStyle='#29344f';x.fillRect(Math.round(px),Math.round(py)+s-Math.ceil(s/3),s*(1+i%2),Math.ceil(s/3));x.globalAlpha=1;}}
+  else if(T.kind==='turrets'){const n=Math.floor(t*3.2);for(let i=0;i<3;i++){const a=((n*7+i*13)%17)/17*6.28,f=(t*3.2)%1;saLine(x,[LW/2+Math.cos(a)*LW*.5,LH/2+Math.sin(a)*LH*.6],[LW/2+Math.cos(a+2.4)*LW*.1*(1+f*4),LH/2+Math.sin(a+2.4)*LH*.2*(1+f*4)],'rgba(255,90,114,'+(h*(1-f)).toFixed(2)+')',1);}}
+  else if(T.kind==='shear'){for(let y=0;y<LH;y+=2){const o=Math.round(Math.sin(y*.05+t*5)*h*7);if(o)try{x.drawImage(VW.buf,0,y,LW,2,o,y,LW,2);}catch(_){}}x.fillStyle='rgba(120,140,255,'+(.14*h).toFixed(2)+')';x.fillRect(0,0,LW,LH);}
+  if(T.hull&&!T.hit&&T.at>.5){T.hit=now;r2Snd('hitTaken');}
+  if(T.hit&&now-T.hit<420){x.fillStyle='rgba(240,64,96,'+(.45*(1-(now-T.hit)/420)).toFixed(2)+')';x.fillRect(0,0,LW,LH);}
 }

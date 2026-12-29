@@ -82,6 +82,8 @@ function r2Voice(ev,vars,o){
   if(R2.voxGrab)return false;
   r2Vox({k:'off',d:d,nm:of.tag,t:t});return true;
 }
+/* an officer says something that was written for this moment, not drawn from a pool */
+function r2VoxOfficer(d,t){const of=r2Officer(d);if(!t||!of||!of.alive||R2.voxGrab)return false;R2.vLast=performance.now();r2Vox({k:'off',d,nm:of.tag,t:bt(t)});return true;}
 function r2VoxOff(e){
   const n=el('div','fd-off');n.style.setProperty('--dc','var(--'+(R2_DCOL[e.d]||'peri')+')');
   const h=el('b');h.textContent=e.nm+' · '+(R2_DEPT[e.d]||'');const p=el('p');p.textContent='“'+e.t+'”';n.appendChild(h);n.appendChild(p);return n;

@@ -11,7 +11,7 @@ function applyA11y(){
   if(typeof placeLog==='function')try{placeLog();}catch(e){}
 }
 window.addEventListener('resize',()=>{const v=String((+S.set.ts||1)*tsWin());if(document.documentElement.style.getPropertyValue('--ts')!==v)applyA11y();});
-const ARIA_LABELS=[['#hmap','Sector map. Use the course buttons on the Helm screen to set a course with the keyboard.'],['#hstars','Forward viewer'],['#wf','Fold field output display'],['#planet','Planet display'],['#spark','Power output history graph'],['#smap','Sector map'],['#stars','Forward viewer'],['#radar','Sensor radar'],['#sa','Scan analysis display']];
+const ARIA_LABELS=[['#hmap','Chart of this passage. The same places are listed as buttons under it.'],['#hstars','Forward viewer'],['#wf','Fold field output display'],['#planet','Planet display'],['#spark','Power output history graph'],['#smap','Sector map'],['#stars','Forward viewer'],['#radar','Sensor radar'],['#sa','Scan analysis display']];
 function applyAria(){
   ARIA_LABELS.forEach(x=>{const e=$(x[0]);if(e&&!e.getAttribute('aria-label')){e.setAttribute('role','img');e.setAttribute('aria-label',x[1]);}});
   const set=(sel,at)=>{const e=$(sel);if(e&&!e.getAttribute('data-aria')){Object.keys(at).forEach(k=>e.setAttribute(k,at[k]));e.setAttribute('data-aria','1');}};

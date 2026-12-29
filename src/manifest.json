@@ -10,7 +10,8 @@
     "src/styles/run-shell.css",
     "src/styles/combat.css",
     "src/styles/polish.css",
-    "src/styles/yard.css"
+    "src/styles/yard.css",
+    "src/styles/chart.css"
   ],
   "scripts": [
     [
@@ -22,6 +23,7 @@
     ],
     [
       "src/run/run-events.js",
+      "src/run/run-places.js",
       "src/run/run-bosses.js",
       "src/run/boss-kael.js",
       "src/run/boss-queen.js",
@@ -44,6 +46,7 @@
       "src/run/ui-space.js",
       "src/run/ui-scanart.js",
       "src/run/ui-viewer.js",
+      "src/run/ui-chart.js",
       "src/run/ui-helm.js",
       "src/run/ui-science.js",
       "src/run/ui-hold.js",

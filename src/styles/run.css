@@ -336,20 +336,9 @@ body.r2feed .ambient{height:calc(138px*var(--ts,1))}
 .r2-stage{background:#0b1024}
 .cf-bg,.cf-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated;display:block}
 .r2-stage svg.r2sv{background:none}
-/* navigation pass: camera tools in the map corner */
-.hm-cam{position:absolute;top:8px;right:8px;display:flex;flex-wrap:wrap;gap:3px;justify-content:flex-end;max-width:calc(100% - 16px);z-index:3}
-.hc-b{height:24px;padding:0 6px;border:0;background:rgba(26,28,44,.78);color:var(--lav);font-size:calc(13px*var(--ts,1));letter-spacing:.06em;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(148,176,194,.35)}
-.hc-b:hover{color:var(--chalk);background:rgba(51,60,87,.9)}
-.hc-b.on{color:var(--bg);background:var(--lav)}
 .hero-map{position:relative}
 /* destination cards under the map */
 .dc-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;margin-bottom:6px}
-/* motion pass: the bar under the map keeps one height in every state, so the map never resizes (no jumps on pick, engage or arrival) */
-@media (min-width:900px){
-  #home .p-map .mapcard{height:184px;overflow:hidden}
-  #home .p-map .dc-row{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(140px,1fr);overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
-  #home .p-map .dc span{overflow:hidden;text-overflow:ellipsis}
-}
 .dc{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:8px;row-gap:2px;align-items:center;text-align:left;padding:6px 8px;border:0;background:var(--panel2,#333c57);color:var(--chalk);cursor:pointer;box-shadow:inset 4px 0 0 var(--orange);font-family:inherit}
 .dc.hostile{box-shadow:inset 4px 0 0 var(--salmon)}.dc.gate{box-shadow:inset 4px 0 0 var(--yellow)}
 .dc:hover,.dc:focus-visible{background:#3d4766;outline:2px solid var(--orange);outline-offset:-2px}
@@ -362,11 +351,6 @@ body.r2feed .ambient{height:calc(138px*var(--ts,1))}
 .dc-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .dc-foot .btn.sm.on{box-shadow:inset 0 0 0 3px #fff}
 .dc-hint{margin-left:auto;color:var(--lav);font-size:calc(13px*var(--ts,1))}
-/* the course panel */
-.mc-x{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;margin-top:6px}
-.mc-x label{grid-column:1/-1;color:var(--lav);font-size:calc(14px*var(--ts,1))}.mc-x label b{color:var(--orange);font-weight:400}
-.mc-x input{width:100%}
-#mc-go{font-size:calc(15px*var(--ts,1))}
 /* the arrival flash: green, inside the map and viewer square */
 .arrive{position:absolute;inset:0;z-index:6;display:grid;place-items:center;pointer-events:auto;cursor:pointer;background:rgba(56,183,100,.16);box-shadow:inset 0 0 0 4px #38b764;animation:arrFlash .5s steps(1,end) 2}
 .arrive.out{opacity:0;transition:opacity .35s}
@@ -377,11 +361,6 @@ body.r2feed .ambient{height:calc(138px*var(--ts,1))}
 .arrive.strip .arr-in{flex-direction:row;padding:4px 14px}.arrive.strip .arr-in b{font-size:22px}
 @keyframes arrFlash{0%{background:rgba(56,183,100,.38)}50%{background:rgba(56,183,100,.08)}}
 @media (prefers-reduced-motion:reduce){.arrive{animation:none}}
-/* transit route strip */
-.hm-route{position:relative;height:10px;margin:2px 0 8px;background:rgba(255,255,255,.08)}
-.hm-route i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(255,205,117,.25),var(--orange))}
-.hm-route b{position:absolute;top:-4px;width:6px;height:18px;margin-left:-3px;background:var(--chalk);box-shadow:0 0 0 2px var(--bg)}
-#hm-ff.on{box-shadow:inset 0 0 0 3px #fff}
 .dc.old{box-shadow:inset 4px 0 0 var(--lav);opacity:.85}
 /* the stage keeps its 16:9 drawing in proportion inside any stage shape */
 .r2-stage{container-type:size}

@@ -16,7 +16,7 @@ function unfield(f, h) {
 }
 function letGo(f, h, text) {
   const E = f.enemy; E.held = heldOf(f).filter(x => x !== h); unfield(f, h);
-  if (E.intent && E.intent.held === h.slot && !E.acted) E.intent = K.makeIntent(f, E.intent.id === 'qthrow' ? 'qthrow' : 'strike', 'lance');   /* she was about to use it */
+  if (E.intent && E.intent.held === h.slot && !E.acted) E.intent = K.makeIntent(f, E.intent.id === 'qthrow' ? 'qthrow' : 'strike', 'lance', E.intent.arc);   /* she was about to use it */
   K.special(f, 'relayFailed', text); if (f.ship.offline[h.slot]) K.restorePart(f, h.slot, 'hook');
 }
 function take(f, sl) {
@@ -61,6 +61,7 @@ const specials = {
 };
 const intents = {
   qgrab: { name: 'Grapple', open: 1, heavy: 1, slow: 1, line: 'The hook goes for your {arc} side',
+    can: f => heldOf(f).length < grabOf(f).max && K.canLose(f.ship).some(s => LEAVES.indexOf(s) < 0),
     make(f, o) {
       const G = grabOf(f); if (heldOf(f).length >= G.max) return K.makeIntent(f, 'qshot', 'lance');
       const L = K.canLose(f.ship).filter(s => LEAVES.indexOf(s) < 0), G1 = L.filter(K.isGun), sl = L.length ? (G1.length && K.rnd(f) < (G.gun || 0.35) ? K.pick(f, G1) : K.pick(f, L)) : null; if (!sl) return K.makeIntent(f, 'qshot', 'lance');

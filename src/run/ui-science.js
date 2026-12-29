@@ -1,8 +1,7 @@
 /* ==== SCIENCE in a Run: the scan bay (the science post) ====
    Left: the scan record. Across is bearing around the ship (ahead in the middle, astern at the edges); each scan this
    passage is a row, newest on top. The band a scan covered is lit (wide for Sweep, narrow for Focus), what came back sits
-   at its bearing (a smear until identified), a gate reading is a long faint streak, and empty headings stay dark, so you
-   can see where you have not looked yet. A scan started anywhere plays across the top row while it runs.
+   at its bearing (a smear until identified). A scan started anywhere plays across the top row while it runs.
    Right: the science post, scan controls, and intel on every contact found. No rule changes. */
 const SCB={buf:null,hov:null,lab:[]};
 const SCB_ROWS=180,SCB_KEEP=14;
@@ -23,32 +22,30 @@ function r2SciView(root){
   root.innerHTML='<section class="panel sc-rec" style="--pc:var(--blue)"><div class="ph"><h3 id="sc-title">SCAN RECORD</h3></div><div class="pb"><canvas id="sc-cv" class="fill"></canvas></div></section>'+
     '<section class="panel sc-side" style="--pc:var(--blue)"><div class="ph"><h3>SCIENCE</h3></div><div class="pb vcol">'+
       '<div id="sc-post"></div>'+
-      '<div class="rowbtn" id="sc-ctl"><button class="btn" id="sc-go" style="--bc:var(--blue)"></button><button class="btn sm" data-sm="sweep" style="--bc:var(--peri)">SWEEP</button><button class="btn sm" data-sm="focus" style="--bc:var(--peri)">FOCUS</button></div>'+
+      '<div class="rowbtn" id="sc-ctl"><button class="btn" id="sc-go" style="--bc:var(--blue)"></button></div>'+
       '<div id="sc-pw"></div><dl class="kv" id="sc-kv"></dl><h4 id="sc-h"></h4><div id="sc-list" class="vcol"></div></div></section>';
   $('#sc-go',root).addEventListener('click',()=>{r2DoScan();upd();});
-  $$('[data-sm]',root).forEach(b=>b.addEventListener('click',()=>{SND.tap();SP.mode=b.dataset.sm;upd();}));
   pwMount($('#sc-pw',root),{words:true,only:['sensors'],quiet:true});   /* the same power block as Engineering (ui-yard.js) */
   let lk='';
   const upd=()=>{
     const R=R2.R;if(!R)return;
-    const choose=R.phase==='choose'&&!R.over,can=choose&&!S.engaged&&!SP.anim,pv=choose?RM.scanPreview(R,spAim(),SP.mode):null,pf=r2Pseudo();
+    const choose=R.phase==='choose'&&!R.over,can=choose&&!S.engaged&&!SP.anim,pv=choose?RM.scanPreview(R):null,pf=r2Pseudo();
     r2Post($('#sc-post',root),'science',scSay(R));
     const go=$('#sc-go',root);go.textContent=SP.anim?'SCANNING...':pv?'SCAN · '+pv.scanMin+' MIN':'SCAN';go.disabled=!can;
-    $$('[data-sm]',root).forEach(b=>{b.classList.toggle('on',SP.mode===b.dataset.sm);b.disabled=!can;});
     $('#sc-title',root).textContent='SCAN RECORD · PASSAGE '+r2PassN(R);
-    $('#sc-kv',root).innerHTML=[['SCAN REACH',fmt(RM.scanReach(R,SP.mode))+' LY'],['NAMES HOSTILES AHEAD',r2Stat('huntIntelType',0)>0?'YES':'NOT WHILE THE SENSORS ARE OUT']].map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('');
+    $('#sc-kv',root).innerHTML=[['SCAN REACH',fmt(RM.scanReach(R))+' LY'],['NAMES WHAT IT FINDS WITHIN',fmt(RM.scanPreview(R).names)+' LY'],['KNOWS HOSTILES BY TYPE',r2Stat('huntIntelType',0)>0?'YES':'NOT WHILE THE SENSORS ARE OUT']].map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('');
     const list=choose?R.cards.map((c,i)=>({c,i})).filter(o=>!o.c.p||o.c.found):[];
     const key=R.phase+'|'+list.map(o=>o.i+':'+(o.c.id?1:0)+':'+Math.round(distTo('c'+o.i)*10)).join(',');
     $('#sc-h',root).textContent=choose?'CONTACTS THIS PASSAGE ('+list.length+')':'AT THIS SITE';
     if(key===lk)return;lk=key;
     const host=$('#sc-list',root);host.innerHTML='';
     if(!choose){host.appendChild(r2Note(r2PhaseText()));return;}
-    if(!list.length){host.appendChild(r2Note('NOTHING FOUND YET. SCAN AHEAD, OR TURN THE BOW AND TRY ANOTHER HEADING.'));return;}
+    if(!list.length){host.appendChild(r2Note('NOTHING FOUND YET. RUN A SCAN.'));return;}
     list.forEach(({c,i})=>{
       const un=c.p&&!c.id,hostile=!un&&(c.type==='contact'||c.type==='guardian'),d=el('div','sc-card'+(hostile?' hostile':'')+(un?' un':''));
       const nm=un?spBlipName(c):r2NodeName(c,i,R.cards);
       d.innerHTML='<b></b><span></span>';d.querySelector('b').textContent=nm;d.querySelector('span').textContent=fmt(distTo('c'+i))+' LY'+(c.old?' · BEHIND':'');
-      const tags=un?['UNIDENTIFIED. A SCAN THAT COVERS IT AGAIN WILL IDENTIFY IT, OR FOLD AND SEE.']:r2CardTags(c);
+      const tags=un?[r2Reading(c),'Another scan will tell us what it is.']:[r2Reading(c)].concat(r2CardTags(c).filter(t=>/PICK 1 OF|UNLOCKS|INTERCEPT MARK/.test(t)));
       tags.forEach(t=>{const p=el('p');p.textContent=t;d.appendChild(p);});
       if(hostile&&c.foe&&RD.ENEMIES[c.foe]){const E=RD.ENEMIES[c.foe],I=RM.cardIntel(R,c);
         if(I.foe){const dl=el('dl','kv sc-dos');dl.innerHTML=[['HULL',E.hull],['SCREEN',E.screenPips?'◆'.repeat(E.screenPips):'NONE'],['ARMOUR',E.armourPips?'◆'.repeat(E.armourPips):'NONE'],['SPEED',E.speed],['FACTION',r2U(E.faction)]].map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('');d.appendChild(dl);}}
@@ -62,10 +59,8 @@ function scSay(R){
   const rows=scRows(R),found=R.cards.filter(c=>c.p&&c.found),un=found.filter(c=>!c.id).length;
   if(SP.anim)return 'Sensors are out. Give me a moment.';
   if(R.phase!=='choose')return 'Logging what we saw here.';
-  if(rows[0]&&rows[0].gate)return 'That long faint one could be the gate. Too far to reach yet.';
   if(un)return un+' return'+(un>1?'s':'')+' I can\'t name yet. Another pass over '+(un>1?'them':'it')+' will tell us.';
-  if(rows.length&&rows.every(r=>r.empty))return 'Nothing on those headings. Try somewhere we haven\'t looked.';
-  if(!rows.length)return 'Sensors ready. Point us somewhere and I\'ll look.';
+  if(!rows.length)return 'Sensors ready. One pulse goes out in every direction. Give me more power and it goes further.';
   return 'Everything we\'ve found is named. Your call.';
 }
 
@@ -81,7 +76,7 @@ function r2SciDraw(dt){
   [-180,-135,-90,-45,0,45,90,135,180].forEach(b=>{const X=Math.round(bx(b));for(let yy=top;yy<LH;yy+=b%90?4:2){x.fillStyle='rgba(148,176,194,'+(b===0?.35:b%90?.08:.18)+')';x.fillRect(X,yy,1,1);}});
   const rows=scRows(R).slice();
   /* a scan in progress plays across a new top row */
-  if(SP.anim)rows.unshift({live:1,dir:SP.anim.dir,mode:SP.anim.mode,hits:SP.anim.hits.slice(0,SP.anim.shown).map(h=>h.ix)});
+  if(SP.anim)rows.unshift({live:1,mode:'pulse',hits:SP.anim.hits.slice(0,SP.anim.shown).map(h=>h.ix)});
   const cardDot=(ix,yy,al)=>{const cc=R.cards[ix],v=scCardDir(R,cc);if(!v)return null;const X=Math.round(bx(scBrg(R,v)));
     if(cc.p&&!cc.id){for(let i=0;i<10;i++){x.fillStyle='rgba(154,166,204,'+((.25+Math.random()*.45)*al).toFixed(2)+')';x.fillRect(X+Math.round((Math.random()-.5)*7),yy+Math.round((Math.random()-.5)*(rowH-3)),1,1);}}
     else if(cc.type==='contact'||cc.type==='guardian'){x.fillStyle='rgba(239,125,87,'+al+')';x.fillRect(X-1,yy-2,3,5);x.fillRect(X-2,yy-1,5,3);}
@@ -91,18 +86,13 @@ function r2SciDraw(dt){
   rows.slice(0,8).forEach((r,j)=>{
     const y0=top+j*rowH,yc=y0+Math.floor(rowH/2),al=Math.max(.35,1-j*.09);
     if(r.passive){(r.hits||[]).forEach(ix=>{const X=cardDot(ix,yc,al*.8);if(X!=null)SCB.lab.push([X,yc,'PASSED CLOSE',j]);});return;}
-    const half=(RM.SCAN_HALF||{sweep:45,focus:18})[r.mode]||45,b0=scBrg(R,r.dir||R.nose),prog=r.live?Math.min(1,(now-SP.anim.t0)/800):1;
-    const col=r.mode==='focus'?'148,150,255':'115,239,247';
+    const half=180,b0=scBrg(R,r.dir||R.nose),prog=r.live?Math.min(1,(now-SP.anim.t0)/800):1;
+    const col='115,239,247';
     for(let b=-half;b<=half*(prog*2-1);b+=.5){const X=Math.round(bx(((b0+b+540)%360)-180));for(let yy=y0+1;yy<y0+rowH-1;yy++){if(TT_BAYER[yy&3][X&3]/16<(r.empty?.18:.28)*al){x.fillStyle='rgba('+col+','+(r.live?.55:.4)+')';x.fillRect(X,yy,1,1);}}}
     if(r.gate&&R.gateDir){const X=Math.round(bx(scBrg(R,R.gateDir)));for(let i=-10;i<=10;i++){x.fillStyle='rgba(255,205,117,'+((1-Math.abs(i)/10)*.6*al).toFixed(2)+')';x.fillRect(X+i,yc,1,1);}}
     (r.hits||[]).forEach(ix=>{const X=cardDot(ix,yc,al);if(X!=null&&j<3)SCB.lab.push([X,yc,null,j,ix]);});
-    SCB.lab.push([bx(b0),y0,r.live?'SCANNING':(r.mode==='focus'?'FOCUS':'SWEEP')+(r.empty?' · NOTHING':''),j,null,1]);
+    SCB.lab.push([bx(b0),y0,r.live?'SCANNING':'SCAN'+(r.empty?' · NOTHING':''),j,null,1]);
   });
-  /* now: where the next scan points, and how wide it is */
-  if(R.phase==='choose'&&!S.engaged){const a=spAim(),b0=scBrg(R,a),half=(RM.SCAN_HALF||{sweep:45,focus:18})[SP.mode]||45;
-    for(let b=-half;b<=half;b+=1){const X=Math.round(bx(((b0+b+540)%360)-180));x.fillStyle='rgba(255,205,117,.5)';x.fillRect(X,top-6,1,1);}
-    const X=Math.round(bx(b0));x.fillStyle='#ffcd75';x.fillRect(X-1,top-9,3,2);x.fillRect(X,top-7,1,2);}
-  if(!rows.length){x.fillStyle='rgba(148,176,194,.3)';}
   /* up-scale, labels at full resolution */
   const X=c.getContext('2d');X.imageSmoothingEnabled=false;X.drawImage(SCB.buf,0,0,W,H);X.textBaseline='top';X.font=cfont(11*d);
   const lab=(t,px2,py2,col)=>{const tw=X.measureText(t).width,tx=clamp(px2*k-tw/2,4*d,W-tw-4*d);X.fillStyle='rgba(4,7,14,.6)';X.fillRect(tx-3*d,py2*k-1*d,tw+6*d,14*d);X.fillStyle=col;X.fillText(t,tx,py2*k);};

@@ -58,6 +58,7 @@ function choose(f, E) {
   const W = isShip(f) ? { constrike: 6, contubes: E.shut && !(E.phase > 1) ? 0 : 3, conbrace: E.phase > 2 && !on(E, 'bulwark') ? 0 : 2 } : { constrike: 3, contubes: 3, conbrace: 3 };
   if (E.teams) E.teams.forEach(k => { if (on(E, k) && W[FITS[k].turn]) W[FITS[k].turn] += 2; });
   if (E.lastMove === 'conbrace' || E.lastMove === 'contubes') W[E.lastMove] = 0;
+  if (E.wait === 0) W.contubes = 0;   /* tubes need a turn to load after, and there isn't one before the move it has already told us about */
   const K = Object.keys(W), T = K.reduce((a, k) => a + W[k], 0); let r = kit.rnd(f) * T; for (const k of K) if ((r -= W[k]) < 0) return k; return 'constrike';
 }
 const ready = {
@@ -94,7 +95,7 @@ const intents = {
   conshot:  { name: 'Read shot', open: 1, heavy: 1, slow: 1, atk: 'lance', mul: 1.05, line: 'The read shot goes for your {arc} side', ready: ready.conshot },
   conbrace: { name: 'Brace', open: 1, slow: 1, line: 'It holds its brace', ready: ready.conbrace },
   contubes: { name: 'Both tubes', open: 1, heavy: 1, slow: 1, atk: 'torp', mul: 2, line: 'Its tubes fire at your {arc} side', tell: 'Both its tubes are open on your {arc} side. Brace {arc}. After this it has to load them.', ready: ready.contubes },
-  conload:  { name: 'Loading', open: 1, slow: 1, line: 'It loads its tubes', tell: 'Its tubes are empty and every hand is loading. It can\'t fire or brace this turn.', ready: ready.conload },
+  conload:  { name: 'Loading', open: 1, beat: 1, slow: 1, line: 'It loads its tubes', tell: 'Its tubes are empty and every hand is loading. It can\'t fire or brace this turn.', ready: ready.conload },
   concharge:{ name: 'Overcharge', open: 1, slow: 1, line: 'It overcharges', tell: 'It is overcharging its reactor. Next turn it fires everything at once, the way we would.', ready: ready.concharge },
   conalpha: { name: 'Everything at once', open: 1, heavy: 1, slow: 1, atk: 'lance', mul: 1.17, line: 'Lance and tubes together, at your {arc} side', tell: 'Lance and tubes together, all aimed at your {arc} side. Brace {arc}.', ready: ready.conalpha }
 };

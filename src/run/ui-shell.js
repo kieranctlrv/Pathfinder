@@ -47,7 +47,8 @@ function r2Record(){
 function r2NodeName(c,ix,all){
   if(c.p&&!c.id)return spBlipName(c);
   let n=R2_TYPE[c.type];
-  if(c.type==='anomaly'){const a=REV.byId(c.ev);if(a)return r2U(a.name);}
+  if(c.type==='contact'&&c.foe&&RD.ENEMIES[c.foe]&&r2Stat('huntIntelType',0)>0)return r2U(RD.ENEMIES[c.foe].name);
+  if(c.type==='anomaly'){const p=window.RunPlaces&&RunPlaces.of(c.ev);if(p)return r2U(p.name);const a=REV.byId(c.ev);if(a)return r2U(a.name);}   /* the place, not the title of its story */
   const same=all.filter(x=>x.type===c.type).length;
   if(same>1)n+=' '+'ABC'[all.filter((x,i)=>x.type===c.type&&i<=ix).length-1];
   return n;
@@ -187,7 +188,7 @@ function r2Start(o){
     if(d)backupSlot('run');
     const seed=(o.run&&o.run.seed)||Math.random().toString(36).slice(2,8).toUpperCase();
     const ship=o.run&&o.run.ship||lcLastShip();R=RM.newRun(Object.assign({seed:seed,crew:crewForRun(),ship:ship,boss:o.run&&o.run.boss||bossFor(seed)},evCarry()));if(ship&&!R.shipId)R.shipId=ship;R2.last='SECTOR ENTRY';
-    if(!PROFILE.runs&&!window.__NOLAUNCH__){const c=R.cards.map((c,i)=>({c,i})).filter(o=>o.c.p&&!o.c.found).sort((a,b)=>a.c.d-b.c.d)[0];if(c){R.nose=spUnit(c.c.p);R.hintIx=c.i;}}   /* the very first Run: the bow already points at something, so the first scan finds it */
+    if(!PROFILE.runs&&!window.__NOLAUNCH__){const c=R.cards.map((c,i)=>({c,i})).filter(o=>o.c.p&&!o.c.found).sort((a,b)=>a.c.d-b.c.d)[0];if(c&&c.c.d>6)R.seen=0;}
   }
   R2.R=R;R2.busy=false;R2.sel=null;R2.pop=null;R2.pause=false;R2.live=true;R2.course=null;R2.encHide=false;R2.encKey='';
   S.alert='green';S.mode='run';
@@ -370,7 +371,7 @@ function r2PhaseText(){
   if(R.phase==='event')return evWaits(R);
   if(R.phase==='refit')return 'THE REFIT GATE IS OPEN.';
   if(S.engaged&&S.dest)return 'UNDER WAY TO '+S.dest.name+'.';
-  return R.cards.some(c=>!c.p||c.found)?'PICK WHERE TO GO NEXT.':(R.emptyScans||0)>0?'NOTHING THAT WAY. TURN THE SHIP AND SCAN AGAIN.':'NOTHING IN SIGHT YET. SCAN AHEAD.';
+  return R.cards.some(c=>!c.p||c.found)?'PICK WHERE TO GO NEXT.':'NOTHING IN SIGHT YET. RUN A SCAN.';
 }
 function r2NextMark(){const R=R2.R;return R.marks<3?RM.MARKS[R.marks]:null;}
 function r2OrderLine(){
@@ -386,16 +387,17 @@ function r2Actions(){
   if(R.phase==='event')a.push({t:evVerb(R),c:'--yellow',fn:()=>{R2.encHide=false;r2Enc();},p:1});
   if(R.phase==='refit'){a.push({t:'OPEN REQUISITION',c:'--yellow',fn:()=>{S.cargoTab='req';go('cargo');},p:1});a.push({t:R.sector>=5?'LEAVE THE GATE':'LEAVE THE GATE: SECTOR '+(R.sector+1),c:'--orange',fn:()=>r2LeaveGate(),p:2});}
   if(R.phase==='choose'&&!S.engaged){
-    const can=R.cards.some(c=>R.ship.lumite+1e-9>=c.fuel*RM.foldFuelMult(2))||r2Stat('hullFold',0)>0;
+    const can=R.cards.some((c,i)=>R.ship.lumite+1e-9>=RM.leastFuel(R,i,1.5))||r2Stat('hullFold',0)>0;
     const known=R.cards.map((c,i)=>({c,i})).filter(o=>!o.c.p||o.c.found);
-    if(!known.length&&!S.engaged){const other=(R.emptyScans||0)>0&&!SP.aim;a.push({t:other?'TURN AND SCAN':SP.aim?'SCAN THE NEW HEADING':'SCAN AHEAD',c:'--blue',fn:()=>{if(other)SP.aim=spOtherSide();r2DoScan();},p:1});}
-    known.forEach(({c,i})=>{if(R.resume&&R.resume.kind==='fold'&&R.resume.ix===i&&!S.engaged)return;const hostile=c.id!==false&&(c.type==='contact'||c.type==='guardian');a.push({t:'GO TO '+(hostile&&c.id&&(RM.cardIntel(R,c)||{}).foe?r2U(RM.cardIntel(R,c).foe):r2NodeName(c,i,R.cards)),c:hostile?'--salmon':'--orange',fn:()=>{S.homeSel='c'+i;goTo('c'+i,true);r2Render();},p:3+i});});
-    if(known.length&&!S.engaged&&R.cards.some(c=>c.p&&!c.id))a.push({t:'SCAN AGAIN',c:'--blue',fn:()=>r2DoScan(),p:6});
+    if(!known.length)a.push({chart:1,t:'SCAN',c:'--blue',fn:()=>r2DoScan(),p:1});
+    known.forEach(({c,i})=>{if(R.resume&&R.resume.kind==='fold'&&R.resume.ix===i&&!S.engaged)return;const hostile=c.id!==false&&(c.type==='contact'||c.type==='guardian');a.push({chart:1,t:'PLOT: '+(hostile&&c.id&&(RM.cardIntel(R,c)||{}).foe?r2U(RM.cardIntel(R,c).foe):r2NodeName(c,i,R.cards)),c:hostile?'--salmon':'--orange',fn:()=>{S.homeSel='c'+i;if(curView!=='home')go('home');r2Render();},p:3+i});});
+    if(known.length&&!S.engaged&&R.cards.some(c=>c.p&&!c.id))a.push({chart:1,t:'SCAN FURTHER',c:'--blue',fn:()=>{if(curView!=='home')go('home');r2DoScan();},p:6});
     if(!can)a.push({t:'ACCEPT THE STRANDING',c:'--salmon',fn:()=>{RM.endRun(R,'lost','STRANDED. NO LUMITE LEFT TO FOLD.');r2Save();r2Render();},p:1});
   }
   if(Object.keys(R.ship.offline).length)a.push({t:'REPAIR AN OFFLINE PART',c:'--orange',fn:()=>{const k=Object.keys(R.ship.offline)[0];if(ydSlot(k))YD.sel=k;go('engineering');},p:2});
   {const k=R.phase!=='fight'&&Object.keys(R.ship.fitted).find(q=>ydP(R.ship.fitted[q])&&!R.ship.offline[q]&&yx.ready(R.ship.fitted[q]));if(k)a.push({t:'CHOOSE AN UPGRADE',c:'--yellow',fn:()=>{YD.sel=k;go('engineering');ydUpOpen(k);},p:2});}
-  return a.sort((x,y)=>x.p-y.p).slice(0,5);
+  /* the chart has the scan, the places and the fold under it: the feed doesn't say them all again (navigation rework) */
+  return a.filter(q=>!(q.chart&&(curView==='home'||curView==='helm'))).sort((x,y)=>x.p-y.p).slice(0,5);
 }
 function r2CardTags(c){
   if(c.p&&!c.id)return ['UNIDENTIFIED: '+spBlipName(c)+'. SCAN AGAIN TO IDENTIFY, OR FOLD AND SEE'];
@@ -413,107 +415,16 @@ function r2CardTags(c){
   if(c.crossesMark)L.push(I.hunt?'CROSSES AN INTERCEPT MARK: '+r2U(I.hunt):'CROSSES AN INTERCEPT MARK');
   return L;
 }
-function r2HomeMap(){
-  if(r2HomeStage())return;
-  const R=R2.R,choose=R.phase==='choose'&&!R.over,sel=S.homeSel&&SYS[S.homeSel]&&/^c\d$/.test(S.homeSel)&&choose?S.homeSel:null;
-  const trip=!!(choose&&S.engaged&&S.dest&&/^c\d$/.test(S.dest.id)),mode=(trip&&(!sel||sel===S.dest.id))?'trip':(sel?'plan':'idle');
-  $('#hm-title').textContent=trip?'UNDER WAY TO '+SYS[S.dest.id].name:r2U(r2Sec().name)+' · PASSAGE '+r2PassN(R);
-  $('#mc-idle').hidden=mode!=='idle';$('#mc-plan').hidden=mode!=='plan';$('#mc-trip').hidden=mode!=='trip';
-  spCam();
-  if(mode==='idle'){
-    const hint=$('#mc-hint');
-    if(choose&&!S.engaged&&R.cards.some(c=>c.found||!c.p)){hint.dataset.sp='';r2DestCards(hint);}
-    else if(choose&&!S.engaged){hint.dataset.r2='';hint.dataset.dc='';spControls(hint);}
-    else{const t=choose?(S.dest?'COURSE SET FOR '+S.dest.name+'.':'TAP A CONTACT TO PLAN A FOLD.'):r2PhaseText();
-    if(hint.dataset.r2!==t){hint.dataset.r2=t;hint.dataset.lg='';hint.dataset.sp='';hint.innerHTML=t;}}
-  }else if(mode==='plan'){
-    const ix=+sel.slice(1),c=R.cards[ix],isCourse=!!(S.dest&&S.dest.id===sel),wPlan=S.warpSet>=1?S.warpSet:Math.min(6,maxWarp()),short=R.ship.lumite+1e-9<r2FoldCost(c,wPlan)&&!(r2Stat('hullFold',0)>0&&!R.flags.hullFold);
-    {const nm=r2NodeName(c,ix,R.cards);$('#mc-name').textContent=nm===R2_TYPE[c.type]?nm:nm+', '+r2TypeName(c);}
-    const d=distTo(sel),w=S.warpSet>=1?S.warpSet:Math.min(6,maxWarp()),eta=d/Math.max(.001,r2V(w));
-    const rows=[['DISTANCE',fmt(d)+' LY',false],['SHIP TIME',(isFinite(eta)?Math.max(1,Math.round(eta*R2_TRANSIT)):'--')+' MIN',false],['LUMITE',r2FoldCost(c,w)+' OF '+(Math.round(R.ship.lumite*10)/10),short]];
-    r2CardTags(c).forEach(t=>rows.push([t.split(':')[0],t.indexOf(':')>0?t.slice(t.indexOf(':')+1).trim():'',/INTERCEPT MARK/.test(t)]));
-    $('#mc-kv').innerHTML=rows.map(r=>r[1]===''?'<div><span>'+r[0]+'</span><b'+(r[2]?' class="bad"':'')+'>&nbsp;</b></div>':st(r[0],r[1],r[2])).join('');
-    r2FuelPlan(sel,'#mc-fuel',true);
-    $('#mc-set').hidden=true;
-    $('#mc-go').textContent=S.engaged&&!isCourse?'CHANGE COURSE':'ENGAGE · ENTER';$('#mc-go').disabled=short||(S.engaged&&isCourse);
-    r2PlanExtras(c,ix,w);
-    {let fb=$('#mc-face');if(!fb){fb=el('button','btn sm');fb.id='mc-face';fb.style.setProperty('--bc','var(--lav)');fb.textContent='FACE IT';fb.addEventListener('click',()=>{SND.tap();if(S.homeSel)spFace(+S.homeSel.slice(1));});$('#mc-set').parentElement.appendChild(fb);}fb.hidden=!c.p||S.engaged||c.id;}
-  }else{
-    const ix=+S.dest.id.slice(1),c=R.cards[ix],v=r2V(S.warpEff),eta=v>0?S.distLeft/v:Infinity;
-    $('#ht-kv').innerHTML=st('ARRIVING AT',r2NodeName(c,ix,R.cards))+st('DISTANCE LEFT',fmt(Math.max(0,S.distLeft))+' LY')+st('ETA',fmtEta(eta))+st('FOLD',fmt(S.warpEff)+' OF '+fmt(maxWarp()))+st('LUMITE ON ARRIVAL',(Math.round((R.ship.lumite-c.fuel)*10)/10)+' OF '+r2Stat('lumiteCap',10));
-    const sl=$('#hm-sl');if(document.activeElement!==sl)sl.value=S.warpSet;sl.style.setProperty('--p',(S.warpSet/9.9*100)+'%');
-    let ff=$('#hm-ff');if(!ff){ff=el('button','btn sm');ff.id='hm-ff';ff.type='button';ff.textContent='HOLD F: ×4';ff.title='Hold to fast-forward the transit';ff.style.setProperty('--bc','var(--lav)');
-      const on=v=>e=>{e.preventDefault();R2.ff=v;ff.classList.toggle('on',v);};ff.addEventListener('pointerdown',on(true));['pointerup','pointerleave','pointercancel'].forEach(t=>ff.addEventListener(t,on(false)));$('#hm-dis').parentElement.appendChild(ff);}
-    ff.classList.toggle('on',!!R2.ff);
-    let rt=$('#hm-route');if(!rt){rt=el('div','hm-route');rt.id='hm-route';rt.innerHTML='<i></i><b></b>';$('#mc-trip').insertBefore(rt,$('#mc-trip').firstChild);}
-    const pr=clamp(1-S.distLeft/Math.max(.01,S.distTotal),0,1);rt.querySelector('i').style.width=(pr*100)+'%';rt.querySelector('b').style.left=(pr*100)+'%';
-  }
-}
-/* navigation pass: once something is on the map, the bar under it lists the destinations */
-/* map zoom keys: + and - zoom, 0 resets the view (Home and Helm) */
-document.addEventListener('keydown',e=>{if(!R2.live||(curView!=='home'&&curView!=='helm')||e.ctrlKey||e.metaKey)return;const t=e.target&&e.target.tagName;if(t==='INPUT'||t==='TEXTAREA')return;
-  if(e.key==='+'||e.key==='='){spZoom(1.2);e.preventDefault();}else if(e.key==='-'||e.key==='_'){spZoom(1/1.2);e.preventDefault();}else if(e.key==='0'&&!(R2.R&&R2.R.phase==='fight')){spReset();e.preventDefault();}});
-/* keys for the map bar: 1-9 pick a destination, Enter engages, Esc goes back to the list */
-document.addEventListener('keydown',e=>{
-  const R=R2.R;if(!R||!R2.live||R.over||R.phase!=='choose'||(curView!=='home'&&curView!=='helm')||S.engaged)return;const hl=curView==='helm';
-  const t=e.target&&e.target.tagName;if(t==='INPUT'||t==='TEXTAREA'||e.ctrlKey||e.metaKey||e.altKey)return;
-  if(/^[1-9]$/.test(e.key)){const b=$$(hl?'#hl-dest .dc':'#mc-hint .dc')[+e.key-1];if(b){e.preventDefault();b.click();}return;}
-  if(e.key==='Enter'&&S.homeSel){const g=hl?$('#hl-go'):$('#mc-go');if(g&&!g.disabled&&!g.hidden&&(hl||!$('#mc-plan').hidden)){e.preventDefault();g.click();}return;}
-  if(e.key==='Escape'&&S.homeSel){e.preventDefault();S.homeSel=null;r2Render();}
-});
 /* passive sweep: under way, the sensors pick up anything that passes close to the route */
 function r2Passive(dt){
   const R=R2.R;R2.pvT=(R2.pvT||0)+dt;if(R2.pvT<.8)return;R2.pvT=0;
-  const sp=spShipPos(),reach=Math.max(1.5,RM.scanReach(R,'sweep')*.35);
+  const sp=spShipPos(),reach=Math.max(1.5,RM.scanReach(R)*.35);
   R.cards.forEach((c,i)=>{if(!c.p||c.found)return;const d=Math.hypot(c.p[0]-sp[0],c.p[1]-sp[1],c.p[2]-sp[2]);if(d>reach)return;
     c.found=true;r2Bridge();r2ScanRec({passive:1,hits:[i]});r2Vox({k:'sys',t:'PASSING: '+spBlipName(c)+', '+fmt(Math.hypot(c.p[0],c.p[1],c.p[2]))+' LY FROM THE START. PICKED UP ON THE WAY.'});r2Snd('scan');});
 }
 document.addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!e.repeat&&R2.live&&S.engaged){const t=e.target&&e.target.tagName;if(t==='INPUT'||t==='TEXTAREA')return;R2.ff=true;}});
 document.addEventListener('keyup',e=>{if(e.key==='f'||e.key==='F')R2.ff=false;});
 window.addEventListener('blur',()=>{R2.ff=false;});
-/* one short line for a destination card: what kind of place, and the one thing to know before going */
-function r2CardShort(c){
-  const T=r2CardTags(c);if(c.type==='contact'||c.type==='guardian')return c.type==='guardian'?'GUARDIAN OF THE GATE':T.find(t=>/^DANGEROUS/.test(t))?'HOSTILE. TOUGHER THAN MOST':T.find(t=>/TOLL/.test(t))?'MAY TAKE A TOLL INSTEAD':'HOSTILE';
-  return {wreck:'SALVAGE: TAKE ONE THING',outpost:'SPEND SALVAGE',shop:'SPEND SALVAGE, FULL SHELVES',gate:'REPAIR, REFIT, MOVE ON',trace:bossU()+' WAS HERE'}[c.type]||r2TypeName(c);
-}
-function r2DestCards(host){
-  const R=R2.R,w=S.warpSet>=1?S.warpSet:Math.min(6,maxWarp()),pv=RM.scanPreview(R,spAim(),SP.mode);
-  const list=R.cards.map((c,i)=>({c,i})).filter(o=>!o.c.p||o.c.found);
-  const key=list.map(o=>o.i+':'+(o.c.id?1:0)+':'+Math.round(distTo('c'+o.i)*10)).join(',')+'|'+fmt(w)+'|'+Math.round(R.ship.lumite*10)+'|'+pv.scanMin+'|'+!!SP.anim+'|'+(R.resume?1:0);
-  if(host.dataset.dc===key)return;host.dataset.dc=key;host.dataset.r2='';host.innerHTML='';
-  const row=el('div','dc-row');
-  list.forEach(({c,i},n)=>{
-    const d=distTo('c'+i),eta=d/Math.max(.001,r2V(w)),cost=r2FoldCost(c,w),short=R.ship.lumite+1e-9<cost,hostile=c.id!==false&&(c.type==='contact'||c.type==='guardian');
-    const b=el('button','dc'+(hostile&&c.id?' hostile':'')+(c.type==='gate'?' gate':'')+(short?' short':'')+(c.old?' old':''));b.type='button';
-    const nm=c.p&&!c.id?spBlipName(c):hostile&&(RM.cardIntel(R,c)||{}).foe?r2U(RM.cardIntel(R,c).foe):r2NodeName(c,i,R.cards),tag=c.old?'BEHIND YOU: COSTS MORE':c.p&&!c.id?'UNKNOWN. SCAN IT, OR GO AND SEE':r2CardShort(c);
-    b.style.setProperty('--cc','var(--'+(c.p&&!c.id?'lav':spCol(c))+')');if(c.p&&c.id&&!hostile)b.classList.add('ico');
-    b.innerHTML='<i></i><b></b><span></span><small></small>';
-    b.dataset.ix=i;b.querySelector('i').textContent=n+1;b.querySelector('b').textContent=nm;
-    b.querySelector('span').textContent=fmt(d)+' LY · '+Math.max(1,Math.round(eta*R2_TRANSIT))+' MIN\n'+cost+' LUMITE';
-    b.querySelector('small').textContent=short?'NOT ENOUGH LUMITE AT FOLD '+fmt(w):tag;
-    b.addEventListener('mouseenter',()=>{SP.prev=i;});b.addEventListener('mouseleave',()=>{if(SP.prev===i)SP.prev=null;});
-    b.addEventListener('focus',()=>{SP.prev=i;});b.addEventListener('blur',()=>{if(SP.prev===i)SP.prev=null;});
-    b.addEventListener('click',()=>{SND.tap();SP.prev=null;S.homeSel='c'+i;r2Render();});
-    row.appendChild(b);
-  });
-  host.appendChild(row);
-  const ft=el('div','dc-foot');
-  const sa=el('button','btn sm');sa.style.setProperty('--bc','var(--blue)');sa.textContent=SP.anim?'SCANNING...':'SCAN AGAIN · '+pv.scanMin+' MIN';sa.disabled=!!SP.anim;sa.addEventListener('click',()=>r2DoScan());ft.appendChild(sa);
-  ['sweep','focus'].forEach(m=>{const x=el('button','btn sm'+(SP.mode===m?' on':''));x.style.setProperty('--bc','var(--peri)');x.textContent=r2U(m);x.addEventListener('click',()=>{SND.tap();SP.mode=m;host.dataset.dc='';r2HomeMap();});ft.appendChild(x);});
-  ft.appendChild(Object.assign(el('span','dc-hint'),{textContent:list.length>1?'PICK ONE, OR PRESS 1 TO '+Math.min(9,list.length):'PICK IT, OR PRESS 1'}));
-  host.appendChild(ft);
-}
-/* the course panel: fold factor right there, and a way back to the list */
-function r2PlanExtras(c,ix,w){
-  const plan=$('#mc-plan');if(!plan)return;let x=$('#mc-x',plan);
-  if(!x){x=el('div','mc-x');x.id='mc-x';x.innerHTML='<label>FOLD FACTOR <b></b></label><input type="range" min="1" max="9.9" step="0.1" aria-label="Fold factor"><button class="btn sm" type="button">BACK · ESC</button>';plan.appendChild(x);
-    const sl=x.querySelector('input');sl.addEventListener('input',()=>{const v=setWarp(+sl.value);sl.value=v;r2HomeMap();});
-    x.querySelector('button').style.setProperty('--bc','var(--lav)');x.querySelector('button').addEventListener('click',()=>{SND.tap();S.homeSel=null;r2Render();});}
-  const sl=x.querySelector('input'),mw=Math.floor(maxWarp()*10)/10;sl.max=Math.max(1,mw);if(document.activeElement!==sl)sl.value=w;sl.style.setProperty('--p',((w-1)/Math.max(.1,mw-1)*100)+'%');
-  x.querySelector('b').textContent=fmt(w)+' OF '+fmt(mw)+' · FASTER BURNS MORE LUMITE';
-  x.hidden=!!S.engaged;
-}
-/* the arrival card: the whole screen dims and a big word blinks twice, then the next screen is already there */
 function r2ArriveCard(word,sub,tone){
   if(!sayQuiet())return;   /* the dialogue box announces an arrival now, and waits to be read (ui-say.js) */
   /* playtest: not full screen; a green flash with the words inside the map and viewer square (Home, or Helm's map), else in the top strip */
@@ -611,15 +522,12 @@ function r2CatMeta(){
 function r2WarpPanel(){
   const n=$('#wf-n');if(!n)return;
   const R=R2.R,choose=R.phase==='choose'&&!R.over,sh=R.ship;
-  const sid=S.dest?S.dest.id:(S.homeSel&&/^c\d$/.test(S.homeSel)?S.homeSel:null);
-  const sel=choose?(sid?R.cards[+sid.slice(1)]:null):null,cost=sel?sel.fuel:(choose&&R.cards[0]?R.cards[0].fuel:0);
-  const v=r2V(S.warpEff),wp=S.warpEff>=1?S.warpEff:(S.warpSet>=1?S.warpSet:0);
-  const t1=fmt(S.warpEff>=.05?S.warpEff:wp||0),st=R.over?'ENDED':R.phase==='fight'?'IN COMBAT':(S.engaged&&S.warpEff>=1?'ENGAGED':(S.warpEff>=.05?'SPOOLING':(wp?'PLAN '+fmt(wp):'CRUISE')));
+  const T=S.engaged?R2.trip:null,ix=T?T.ix:chIx(),pl=choose&&ix!=null&&R.cards[ix]&&!T?chPlan(ix):null,wp=T?T.w:pl?pl.w:0;
+  const t1=wp?fmt(wp):'--',st=R.over?'ENDED':R.phase==='fight'?'IN COMBAT':T?'ENGAGED':pl?'PLANNED':'STANDING BY';
   if(n.textContent!==t1)n.textContent=t1;
   const s=$('#wf-s');if(s&&s.textContent!==st){s.textContent=st;s.className=S.engaged?'on':'';}
-  const eta=S.engaged&&S.dest&&S.warpEff>=1?fmtEta(S.distLeft/v):'--:--';
-  const folds=cost>0?Math.floor((sh.lumite+1e-9)/cost):0;
-  [['wf-eta',eta],['wf-burn',cost>0?(Math.round(cost*100)/100)+' LUM':'--'],['wf-rng',cost>0?folds+(folds===1?' FOLD':' FOLDS'):'--']].forEach(a=>{const e=$('#'+a[0]);if(e&&e.textContent!==a[1])e.textContent=a[1];});
+  const eta=T?chMin(T.min*(1-T.at)):pl?chMin(pl.min):'--',cost=pl?pl.lum:T?RM.fuelFor(R,T.ix,T.w,T.id):0;
+  [['wf-eta',eta],['wf-burn',cost?fmt(cost)+' LUMITE':'--'],['wf-rng',cost?fmt(Math.max(0,sh.lumite-cost))+' LEFT':fmt(sh.lumite)+' LUMITE']].forEach(a=>{const e=$('#'+a[0]);if(e&&e.textContent!==a[1])e.textContent=a[1];});
   const w=$('#wfl');if(w)w.textContent='FACTOR '+fmt(S.warpEff)+(S.engaged?'  ENGAGED':'  CRUISE')+'\n'+(S.engaged&&S.dest&&S.warpEff>=1?'ETA '+eta+'  LUMITE '+(Math.round(sh.lumite*10)/10):'LUMITE '+(Math.round(sh.lumite*10)/10)+(cost>0?'  COST '+(Math.round(cost*100)/100):''));
 }
 function r2HomeTick(){
@@ -650,7 +558,7 @@ function r2BeginFold(){
   if(R&&S.dest&&SYS[S.dest.id]){r2Say('FOLD '+fmt(S.warpSet)+' TO '+SYS[S.dest.id].name);if(!(rr&&r2Voice('rerouteDone')))r2Voice('foldStart',{dest:SYS[S.dest.id].name.toLowerCase().replace(/(^|\s)\w/g,m=>m.toUpperCase()),f:fmt(S.warpSet)});}
 }
 const r2V=w=>Math.pow(Math.max(w,0),10/3)/8766*8*R2K*(R2.R?RM.role(R2.R,'foldSpeed',1):1);   /* the engine core sets fold speed (step 6) */
-function r2FoldCost(c,w){return Math.round(c.fuel*RM.foldFuelMult(w)*100)/100;}
+function r2FoldCost(c,w){const ix=R2.R.cards.indexOf(c);return ix<0?Math.round(c.fuel*RM.foldFuelMult(w)*100)/100:RM.fuelFor(R2.R,ix,w,chWay(ix).id);}
 function r2CanEngage(){
   const R=R2.R;if(R.phase!=='choose'||R.over||!S.dest||!/^c\d$/.test(S.dest.id))return false;
   const c=R.cards[+S.dest.id.slice(1)];if(!c)return false;
@@ -667,46 +575,31 @@ function r2Travel(dt){
   if(R.phase!=='choose'||R.over){S.engaged=false;if(S.warpEff>0){S.warpEff=Math.max(0,S.warpEff-dt*4);refreshHome();}return;}   /* the drive spins down instead of cutting out */
   if(R2.pause||document.hidden||sayOn())return;
   if(R2.ff&&S.engaged)dt*=4;   /* hold F (or the button) to fast-forward a transit */
-  { const mw=Math.floor(maxWarp()*10)/10; if(S.warpSet>mw+.05){S.warpSet=mw;r2Say('FOLD LIMITED TO '+fmt(mw)+' BY PROPULSION POWER');} } /* fold follows propulsion power at once */
-  const act=true;
   const moving=S.engaged||S.warpEff>.05;if(!moving)return;
-  const tgt=act&&S.engaged?S.warpSet:0,diff=tgt-S.warpEff;
-  S.warpEff+=Math.sign(diff)*Math.min(Math.abs(diff),dt*(S.engaged?1.2:2.5));
-  if(act&&S.engaged&&S.dest&&S.warpEff>=1){
-    const sd=SYS[S.dest.id];
-    if(!sd){S.engaged=false;return;}
-    S.distLeft-=r2V(S.warpEff)*dt;
-    RM.passTime(R,dt*R2_TRANSIT,false);r2Watch();r2Passive(dt);
-    const tt=clamp(1-S.distLeft/Math.max(.01,S.distTotal),0,1);
-    S.pos={x:S.from.x+(sd.x-S.from.x)*tt,y:S.from.y+(sd.y-S.from.y)*tt};
-    if(S.icArm&&tt>=CUT_AT){S.icArm=false;if(R.intercept&&r2MeetIntercept({kind:'fold',ix:+S.dest.id.slice(1),factor:S.warpSet>=1?S.warpSet:Math.min(6,maxWarp()),done:Math.round(tt*100)/100}))return;}
-    if(S.distLeft<=0){const ix=+S.dest.id.slice(1);S.engaged=false;S.pos={x:sd.x,y:sd.y};S.dest=null;S.distLeft=0;S.distTotal=0;r2FoldCard(ix);return;}
+  const tgt=S.engaged?S.warpSet:0,diff=tgt-S.warpEff;S.warpEff+=Math.sign(diff)*Math.min(Math.abs(diff),dt*(S.engaged?6:2.5));
+  const T=R2.trip;
+  if(S.engaged&&(!T||!S.dest||S.dest.id!=='c'+T.ix)){S.engaged=false;R2.trip=null;return;}
+  if(S.engaged&&S.warpEff>=1){
+    const sd=SYS[S.dest.id];if(!sd){S.engaged=false;return;}
+    const was=T.at;T.at=Math.min(1,T.at+dt/T.secs);S.distLeft=S.distTotal*(1-T.at);
+    RM.passTime(R,T.min*(T.at-was),false,T.quiet);r2Watch();r2Passive(dt);   /* a trip takes a few seconds to watch and its own minutes on the ship's clock */
+    S.pos={x:S.from.x+(sd.x-S.from.x)*T.at,y:S.from.y+(sd.y-S.from.y)*T.at};
+    if(S.icArm&&T.at>=CUT_AT){S.icArm=false;if(R.intercept&&r2MeetIntercept({kind:'fold',ix:T.ix,factor:T.w,route:T.id,done:Math.round(T.at*100)/100}))return;}
+    if(T.at>=1){const ix=T.ix;S.engaged=false;S.pos={x:sd.x,y:sd.y};S.dest=null;S.distLeft=0;S.distTotal=0;r2FoldCard(ix);R2.trip=null;return;}
   }
   refreshHome();if(viewUpd&&curView!=='library')viewUpd();
-}
-function r2FuelPlan(sel,boxSel,compact){
-  const box=$(boxSel||'#mc-fuel');if(!box)return;
-  const R=R2.R,have=R.ship.lumite,lc=Math.max(1,r2Stat('lumiteCap',10));
-  const c=sel&&/^c\d$/.test(sel)&&R.phase==='choose'?R.cards[+sel.slice(1)]:null;
-  const key=[sel,Math.round(have*10),c&&c.fuel,compact,R.phase].join('|');if(box._k===key)return;box._k=key;
-  box.innerHTML='<div class="fp-row"><span>LUMITE</span><div class="fp-bar"><i class="fp-keep" style="width:'+clamp(have/lc*100,0,100)+'%"></i></div><b>'+(Math.round(have*10)/10)+' OF '+lc+'</b></div>'+(compact?'':'<p class="fp-v info"></p>');
-  const p=box.querySelector('.fp-v');
-  if(p){p.className='fp-v '+(c&&have+1e-9<c.fuel?'bad':'info');p.textContent=c?('THIS FOLD COSTS '+(Math.round(c.fuel*100)/100)+' LUMITE, TAKEN ON ARRIVAL. YOU WOULD KEEP '+(Math.round(Math.max(0,have-c.fuel)*10)/10)+'.'):'SET A COURSE TO SEE WHAT A FOLD COSTS. LUMITE IS SPENT ON ARRIVAL, NOT BY FOLD FACTOR.';}
-}
-function r2FuelLine(){
-  const R=R2.R;if(!S.dest||!/^c\d$/.test(S.dest.id)||!R.cards[+S.dest.id.slice(1)])return '';
-  const c=R.cards[+S.dest.id.slice(1)];return ' LUMITE ON ARRIVAL: '+(Math.round((R.ship.lumite-c.fuel)*10)/10)+' OF '+r2Stat('lumiteCap',10)+'.';
 }
 function r2FoldCard(ix){
   const R=R2.R;if(R.phase!=='choose')return false;
   const c=R.cards[ix];if(!c)return false;
   R2.msgs=[];const label=r2TypeName(c);
   const pass0=R.sector*10+R.passage;
-  const r=RM.fold(R,ix,{factor:S.warpSet||S.warpEff,noIntercept:true});
+  const r=RM.fold(R,ix,{factor:S.warpSet||S.warpEff,noIntercept:true,route:R2.trip&&R2.trip.ix===ix?R2.trip.id:chWay(ix).id});
   if(r&&r.ok!==false&&c.p)R2.at={pass:pass0,p:c.p.slice()};
   VW.at={pass:pass0,ix};
   if(!r||r.ok===false){r2Snd('err');r2Say(r&&r.why?r.why:'CANNOT FOLD',true);r2Render();return false;}
-  R2.last=label;R2.course=null;S.homeSel=null;R2.encHide=false;R2.holdOpen=null;SP.aim=null;SP.anim=null;
+  R2.last=label;R2.course=null;S.homeSel=null;R2.encHide=false;R2.holdOpen=null;SP.anim=null;
+  if(R.way&&R.way.hull>0)r2Say(r2U(RM.ZONES[R.way.kind].name)+': HULL -'+R.way.hull,true);else if(R.way&&R.way.kind==='dust'&&R.way.id==='direct')r2Say('THE DUST HID US. '+hunterU()+' GAINED NOTHING');
   {const t=360+(R.shipMin||0),x=Math.floor(t%1440);r2Vox({k:'div',t:'PASSAGE '+r2PassN(R)+' · '+r2U(r2Sec().name)+' · '+pad(Math.floor(x/60),2)+':'+pad(x%60,2)});}
   {const cu=R.cur||{},m=R.fight&&R.fight.meta,E=R.fight?RC.view(R.fight).enemy:null,rows=r2CardTags(c).filter(t=>!/^UNIDENTIFIED/.test(t));
    if(m&&m.hunt!=null&&m.hunt>=0){r2VoxCard('INTERCEPT '+['I','II','III'][m.hunt]+': '+(E?E.name:hunterU()),[hunterU()+' HAS CAUGHT UP. THREAT '+Math.round(R.threat)+'%.','THE FOLD TO '+label+' RESUMES AFTER THE FIGHT.'],'red');}
@@ -739,7 +632,7 @@ function r2LeaveGate(){
 function r2ResumeText(rs){
   const R=R2.R;if(!rs)return '';
   if(rs.kind==='fold'){const c=R.cards[rs.ix];return 'FOLD TO '+(c?r2NodeName(c,rs.ix,R.cards):'YOUR DESTINATION');}
-  return (rs.mode==='focus'?'FOCUS':'SWEEP')+' SCAN';
+  return 'SCAN';
 }
 /* watches the engine for things the feed must say: a Rearguard warning, a slip past it, a choice handed back */
 function r2Watch(quiet){
@@ -758,7 +651,7 @@ function r2Watch(quiet){
 function r2MeetIntercept(resume){
   const R=R2.R,r=RM.meetIntercept(R,resume);if(!r)return false;
   if(r.slipped){r2Watch();r2Save();r2Render();return false;}
-  S.engaged=false;S.dest=null;S.distLeft=0;S.distTotal=0;S.warpEff=0;SP.aim=null;SP.anim=null;S.homeSel=null;
+  S.engaged=false;S.dest=null;S.distLeft=0;S.distTotal=0;S.warpEff=0;SP.anim=null;S.homeSel=null;R2.trip=null;
   const E=RC.view(R.fight).enemy;
   r2VoxCard('INTERCEPT '+['I','II','III'][r.idx]+': '+E.name,[hunterU()+' HAS CAUGHT UP. THREAT '+Math.round(R.threat)+'%.','YOUR '+r2ResumeText(resume)+' WAITS UNTIL THE FIGHT IS OVER.'],'red');
   R2.sel=null;R2.feed=[];R2.busy=false;R2.pop=null;
@@ -768,8 +661,8 @@ function r2MeetIntercept(resume){
 }
 function r2Resume(){
   const R=R2.R,rs=R.resume;if(!rs||R.phase!=='choose')return;
-  if(rs.kind==='fold'){const c=R.cards[rs.ix];if(!c){R.resume=null;return r2Render();}if(rs.factor)S.warpSet=Math.min(rs.factor,Math.floor(maxWarp()*10)/10);S.homeSel='c'+rs.ix;const at=rs.done||0;if(goTo('c'+rs.ix,true)&&S.engaged&&at){S.distLeft=S.distTotal*(1-at);r2Say('CARRYING ON FROM WHERE THEY CUT US OFF');}r2Render();}   /* the first part of the way is behind us already */
-  else{SP.aim=rs.dir?rs.dir.slice():null;SP.mode=rs.mode||'sweep';r2DoScan();}
+  if(rs.kind==='fold'){const c=R.cards[rs.ix];if(!c){R.resume=null;return r2Render();}S.homeSel='c'+rs.ix;if(rs.route)R2.way={ix:rs.ix,id:rs.route,pass:chPass()};if(chPlan(rs.ix).short){r2Snd('err');r2Render();return;}if(rs.done)r2Say('CARRYING ON FROM WHERE THEY CUT US OFF');chGo(rs.ix);}   /* the first part of the way is behind us already */
+  else r2DoScan();
 }
 /* Home in a fight: the same stage as Tactical, smaller, in place of the map */
 function r2HomeStage(){
@@ -780,7 +673,7 @@ function r2HomeStage(){
   if(fight&&curView!=='home'){if(st&&st.childElementCount){st.innerHTML='';st.dataset.k='';}return true;}
   if(!fight){if(st&&!st.hidden){st.hidden=true;st.innerHTML='';st.dataset.k='';if(card)card.hidden=false;$$('#home .p-map [data-hv]').forEach(b=>b.hidden=false);setHomeView(S.homeView,true);}return false;}
   if(!st){st=el('div','r2-hst');st.id='r2-hst';hm.appendChild(st);}
-  st.hidden=false;$('#hmap').hidden=true;$('#hstars').hidden=true;$('#hvov').hidden=true;{const cam=$('#hm-cam');if(cam&&!cam.hidden){cam.hidden=true;cam.dataset.k='';}}if(card)card.hidden=true;$$('#home .p-map [data-hv]').forEach(b=>b.hidden=true);
+  st.hidden=false;$('#hmap').hidden=true;$('#hstars').hidden=true;$('#hvov').hidden=true;if(card)card.hidden=true;$$('#home .p-map [data-hv]').forEach(b=>b.hidden=true);
   const f=R.fight,v=RC.view(f);
   $('#hm-title').textContent=(f.meta&&f.meta.guardian?'GUARDIAN: ':f.meta&&f.meta.hunt!=null&&f.meta.hunt>=0?'INTERCEPT '+['I','II','III'][f.meta.hunt]+': ':'BATTLE STATIONS: ')+r2U(v.enemy.name);
   const k=[f.turn,R2.feedN,R2.busy,JSON.stringify(R2.sel||0),v.range,f.over,R2.feed.length,v.hull,v.enemy.hull].join('|');

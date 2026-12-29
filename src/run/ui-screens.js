@@ -84,43 +84,6 @@ function r2Enc(){
 
 /* ---- screens: Run versions of the original views ---- */
 const R2V={};
-function r2WireMap(cv){
-  cv.addEventListener('click',e=>{
-    const r=cv.getBoundingClientRect(),k=cv.width/r.width,px=(e.clientX-r.left)*k,py=(e.clientY-r.top)*k;
-    let best=null,bd=1e9;Object.keys(S.known).forEach(id=>{const s=SYS[id];if(!s)return;const p=mapXY(cv,s.x,s.y),dd=Math.hypot(p[0]-px,p[1]-py);if(dd<bd){bd=dd;best=id;}});
-    if(best&&bd<34*(cv.dpr||1)){S.homeSel=best;SND.tap();r2Render();}
-  });
-}
-R2V.helm=root=>{
-  const R=R2.R;initStars();
-  root.innerHTML='<section class="panel" style="--pc:var(--peri)"><div class="ph"><div class="rowbtn" style="gap:4px"><button class="mini" data-hm="map">MAP</button><button class="mini" data-hm="view">VIEWER</button></div><h3>HELM</h3></div><div class="pb"><canvas id="smap" class="fill"></canvas><canvas id="stars" class="fill" hidden></canvas><div class="vov" id="vov"></div></div></section>';
-  const mapv=()=>{const m=S.helmMode==='map';$('#smap',root).hidden=!m;$('#stars',root).hidden=m;$('#vov',root).hidden=m;$$('[data-hm]',root).forEach(b=>b.classList.toggle('on',b.dataset.hm===S.helmMode));if(!m)$('#vov',root).textContent=viewerLabel();};
-  $$('[data-hm]',root).forEach(b=>b.addEventListener('click',()=>{S.helmMode=b.dataset.hm;SND.tap();mapv();}));mapv();
-  r2WireMap($('#smap',root));
-  const p=r2P('HELM CONTROL','orange'),b=r2Body(p);
-  const choose=R.phase==='choose'&&!R.over;
-  if(!choose){b.appendChild(r2Note(r2PhaseText()));b.appendChild(r2KV([['LUMITE',(Math.round(R.ship.lumite*10)/10)+' OF '+r2Stat('lumiteCap',10)],['THREAT',Math.round(R.threat)+'%'],['PASSAGE',r2PassN(R)]]));}
-  else{
-    const sel=S.homeSel&&/^c\d$/.test(S.homeSel)?+S.homeSel.slice(1):0,c=R.cards[sel]||R.cards[0],ix=R.cards.indexOf(c);
-    const big=el('div','wbig');big.innerHTML='<span></span><small>LUMITE FOR THIS FOLD</small>';big.querySelector('span').textContent=(Math.round(c.fuel*100)/100).toFixed(1);b.appendChild(big);
-    b.appendChild(r2Qrow('LUMITE',R.ship.lumite/Math.max(1,r2Stat('lumiteCap',10))*100,(Math.round(R.ship.lumite*10)/10)+' / '+r2Stat('lumiteCap',10),'orange'));
-    b.appendChild(r2KV([['AFTER THE FOLD',(Math.round((R.ship.lumite-c.fuel)*10)/10)+' LUMITE'],['THREAT',c.type==='gate'?'NONE':Math.round(R.threat)+'% TO '+Math.round(Math.min(100,R.threat+c.threat))+'%'],['NEXT INTERCEPT',r2NextMark()!=null?'AT '+r2NextMark()+'%':'NONE LEFT'],['FOLDS LEFT',Math.floor((R.ship.lumite+1e-9)/Math.max(.01,c.fuel))]]));
-    const act=r2Row();
-    act.appendChild(r2Btn(R2.course===ix?'COURSE SET':'SET COURSE','peri',()=>{r2Course('c'+ix);r2Render();},R2.course===ix));
-    act.appendChild(r2Btn('FOLD','orange',()=>r2FoldCard(ix),R.ship.lumite+1e-9<c.fuel&&!(r2Stat('hullFold',0)>0&&!R.flags.hullFold)));
-    b.appendChild(act);
-    b.appendChild(Object.assign(el('h4'),{textContent:'PASSAGES'}));
-    const list=el('div','list');
-    R.cards.forEach((cc,i)=>{
-      const w=el('button','row'+(i===ix?' sel':''));w.style.setProperty('--rcol',cc.type==='contact'||cc.type==='guardian'?'var(--salmon)':'var(--blue)');w.innerHTML='<span></span><span></span><span></span>';
-      w.children[0].textContent=r2NodeName(cc,i,R.cards);w.children[1].textContent=(Math.round(cc.fuel*100)/100)+' LUMITE';w.children[2].textContent=cc.crossesMark?'INTERCEPT MARK':'';
-      w.addEventListener('click',()=>{S.homeSel='c'+i;SND.tap();r2Render();});list.appendChild(w);
-    });
-    b.appendChild(list);
-    r2CardTags(c).forEach(t=>b.appendChild(r2Note(t,/INTERCEPT MARK/.test(t)?'bad':'')));
-  }
-  root.appendChild(p);
-};
 /* UI pass: the Run's Helm Control is one fold card (course, distance, ETA, lumite, threat) under the fold factor and Engage */
 function r2HelmCard(root){
   const R=R2.R,kv=$('#w-kv',root);if(!R||!kv)return;

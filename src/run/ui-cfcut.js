@@ -9,7 +9,7 @@ const CUT_AT=.2;   /* how far along the fold they catch us */
 const cutSeen=k=>{let n=0;try{const j=JSON.parse(localStorage.getItem('pf-cut-seen')||'{}');if(typeof j==='number')return j;n=j[k]||0;j[k]=n+1;localStorage.setItem('pf-cut-seen',JSON.stringify(j));}catch(e){n=1;}return n;};
 
 /* where they were going, in words */
-function cutDest(rs){const R=R2.R;if(!rs)return null;if(rs.kind!=='fold')return {scan:1,n:rs.mode==='focus'?'FOCUS SCAN':'SWEEP'};const c=R.cards[rs.ix];if(!c)return {n:'YOUR DESTINATION'};
+function cutDest(rs){const R=R2.R;if(!rs)return null;if(rs.kind!=='fold')return {scan:1,n:'SCAN'};const c=R.cards[rs.ix];if(!c)return {n:'YOUR DESTINATION'};
   const I=(c.id!==false&&RM.cardIntel(R,c)||{}),n=I.foe&&(c.type==='contact'||c.type==='guardian')?r2U(I.foe):r2NodeName(c,rs.ix,R.cards);return {n,hostile:!!I.foe};}
 
 /* the route as a strip: where we were, how far we got, the cut, and the place still waiting */

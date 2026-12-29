@@ -16,7 +16,7 @@ FT.fresh = (sector) => {
 FT.spot = () => { const i = R().cards.findIndex(c => c.type !== 'contact' && c.type !== 'guardian'); return i < 0 ? 0 : i; };
 FT.place = () => { const r = R(); let i = r.cards.findIndex(c => c.type === 'contact'); if (i < 0) { i = 0; r.cards[0].type = 'contact'; r.cards[0].foe = 'raider'; } r.cards[i].foe = r.cards[i].foe || 'raider'; const S = __R2.t.S(); S.homeSel = 'c' + i; __R2.render(); FT.fly(i); };
 /* off: through the button a player presses where there is one (the Home button redraws the map after the fight has begun, which is what broke), else the engine's own way */
-FT.fly = i => { const S = __R2.t.S(); S.warpSet = 6; const on = (document.querySelector('.tab.on') || { dataset: {} }).dataset.go, b = on === 'home' ? '#mc-go' : on === 'helm' ? '#hl-go' : null;
+FT.fly = i => { const S = __R2.t.S(); S.warpSet = 6; const on = (document.querySelector('.tab.on') || { dataset: {} }).dataset.go, b = on === 'home' ? '#ch-go' : on === 'helm' ? '#hl-go' : null;
   if (b) { S.homeSel = 'c' + i; __R2.render(); const e = document.querySelector(b); if (!e || e.disabled) throw new Error('no button ' + b); e.click(); return; }
   if (!__R2.t.setCourse('c' + i)) throw new Error('no course'); if (!__R2.t.engage()) { if (R().phase !== 'fight') throw new Error('no fold'); return; } __R2.render(); };
 FT.icept = kind => { const r = R(); r.intercept = { idx: 0, foe: 'picket', p: [-6, 0, 1], warned: true, at: 0, grace: 0, graceMax: 0 };

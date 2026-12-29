@@ -349,7 +349,7 @@ function tlTag(box,ep,id){
 function tlReadout(host,f,v,D,opt){
   const E=v.enemy,def=RD.ENEMIES[f.enemyId]||{},home=!!(opt&&opt.home),sc=TL.sc,T=sc?sc.tell:null,n=el('div','tl-es'+(home?' home':''));
   const pip=(a,m)=>m?'◆'.repeat(clamp(a,0,m))+'◇'.repeat(Math.max(0,m-Math.max(0,a))):'NONE',max=E.screenPipsMax,es=D.es==null?E.screenPips:Math.ceil(D.es/RC.PIP),am=Math.max(def.armourPips||0,E.armourMax||0,E.armour||0);
-  const A=el('div','a');A.innerHTML='<h3></h3><small></small>';A.children[0].textContent=r2U(E.name||def.name);
+  const A=el('div','a');A.innerHTML='<h3></h3><small></small>';A.children[0].textContent=r2U(def.name||E.name);A.children[0].title=E.name||def.name;
   const ph=sc&&sc.phase,kael=bossFoe(f.enemyId);A.children[1].textContent=(kael?'':r2U(def.faction||'')+' · ')+'SPEED '+v.speed.enemy+(f.enemyId==='swarm'?' · '+sc.drones+' DRONE'+(sc.drones===1?'':'S'):'')+(sc&&sc.cloak?' · CLOAKED':'');
   if(kael)n.classList.add('kael');
   if(ph){const b=el('b','tl-ph');b.textContent='PHASE '+ph+' OF '+(E.phases||3);A.children[1].prepend(b,' · ');}n.appendChild(A);
@@ -368,12 +368,12 @@ function tlReadout(host,f,v,D,opt){
   if(D.burn){const b=add('ON FIRE',D.burn.dmg+' A TURN, '+(D.burn.turns===1?'1 MORE TURN':D.burn.turns+' MORE TURNS'),'fire');b.prepend(cfFlameIc(cfHeat(D.burn)));}
   if(T&&T.say)add('',T.say);
   if(E.held&&!v.over&&!R2.busy)E.held.forEach(h=>add('Holds your '+h.name,h.left+' more hull damage and it is ours again.','hz'));   /* our own part on its hook */
-  if(E.next&&E.next.name&&!v.over&&!R2.busy)add(E.next.name+' IN '+E.next.in+(E.next.in===1?' TURN':' TURNS'));
-  if(hz&&(hz.name||hz.text))add(hz.name||'HAZARD',(hz.next&&(hz.next.text||(typeof hz.next==='string'&&hz.next)))||(v.turn>2?'':hz.text),'hz');
+  if(E.next&&E.next.name&&!v.over&&!R2.busy)add('NEXT: '+E.next.name,E.next.in===1?'next turn':'in '+E.next.in+' turns');
+  if(hz&&hz.next)add(hz.name,(hz.next.text||(typeof hz.next==='string'&&hz.next))||'','hz');
   if(v.strain&&!R2.busy)add('BOTH SHIPS RUNNING HOT','Hits land '+Math.round(v.strain*6)+'% harder.','hz');
-  if(E.phaseName&&!R2.busy)add(E.phaseName);
-  if(E.signature)add(E.signature.name,home||(E.traits||[]).length>1||hz?'':E.signature.text);
-  (E.traits||[]).filter(Boolean).forEach(t=>add(t.name,home||E.signature||hz||(E.traits||[]).length>1?'':t.t));
+  /* what is always true of it goes in small tags beside its name, with the full sentence when you point at one */
+  {const tg=el('div','tl-tags'),tag=(t1,say,c)=>{const q=el('span',c||'');q.textContent=r2U(t1);q.title=say||'';tg.appendChild(q);};
+   (E.traits||[]).filter(Boolean).forEach(t=>tag(t.name,t.t));if(E.signature)tag(E.signature.name,E.signature.text);if(E.phaseName&&!R2.busy)tag(E.phaseName,'');if(hz&&hz.name)tag(hz.name,hz.text,'hz');if(tg.childElementCount)A.appendChild(tg);}
   n.appendChild(row);
   host.appendChild(n);
 }

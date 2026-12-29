@@ -156,7 +156,7 @@ const INTENTS = {
   fullside:{ name:'Full broadside', open:1, heavy:1, slow:1, atk:'broadside', mul:1.4, line:'Every gun fires at your {arc} side', tell:'Every gun is running out on your {arc} side. Brace {arc}.' },
   longshot:{ name:'Aimed shot', open:1, heavy:1, slow:1, atk:'lance', mul:1.5, line:'The aimed shot goes for your {arc} arc', tell:'He is lining up a careful shot at your {arc} arc. Brace {arc}.' },
   shutters:{ name:'Shutters', open:1, line:'It sits behind its shutters', tell:'Its shutters are closed: your hits do half damage this turn. A good turn to scan, repair or move.' },
-  relay:{ name:'Relay screens', open:1, slow:1, line:'The relay spins up', tell:'It is charging its relay to raise its screen again. Do 30 damage this turn and the relay fails.' },
+  relay:{ name:'Relay screens', beat:1, open:1, slow:1, line:'The relay spins up', tell:'It is charging its relay to raise its screen again. Do 30 damage this turn and the relay fails.' },
   charge:{ name:'Drive light', open:1, slow:1, line:'His drive light builds', tell:'His drive is overloading. Next turn it all comes out through one lance.' },
   lastlight:{ name:'Last light', open:1, heavy:1, slow:1, atk:'lance', mul:1.65, line:'The overload fires at your {arc} arc', tell:'The overload is aimed at your {arc} arc. Brace {arc}.' },
   reform:{ name:'Re-forming', open:1, line:'It spends the turn re-forming', tell:'It is changing its footing and will not fire this turn.' }

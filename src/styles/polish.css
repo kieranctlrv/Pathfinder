@@ -23,11 +23,8 @@ body.r2feed .dc span{font-size:calc(15px*var(--ts,1));line-height:1.05;white-spa
 body.r2feed .dc small{font-size:calc(15px*var(--ts,1));line-height:1.05;white-space:normal;letter-spacing:0;align-self:start}
 body.r2feed .dc.old small{color:var(--yellow)}
 body.r2feed .dc-hint{font-size:calc(15px*var(--ts,1))}
-@media (min-width:900px){#home .p-map .dc-row{grid-auto-columns:minmax(132px,1fr);min-height:102px}}
-/* the course panel: three facts on one line, then what the place is */
-.p-map #mc-kv,.p-map #ht-kv{display:flex;flex-wrap:wrap;gap:2px 20px}
-.p-map #mc-kv span,.p-map #ht-kv span{font-size:calc(14px*var(--ts,1));letter-spacing:.02em}
-.p-map #mc-kv b,.p-map #ht-kv b{font-size:calc(18px*var(--ts,1));line-height:1}
+
+
 body.r2feed .mc-x label{font-size:calc(15px*var(--ts,1))}
 /* the feed: secondary lines a shade brighter */
 body.skin-pixel .fd-sys time{color:#7f93ad}
