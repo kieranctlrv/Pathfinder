@@ -37,7 +37,7 @@ EV.EVENTS.forEach(e => {
       nums(cid, c.cost, COST, 'cost'); nums(cid, c.reward, REW, 'reward'); if (STANCE.indexOf(c.st) < 0) fail(cid, 'stance');
       if (c.next) { if (!e.stages || !e.stages[c.next]) fail(cid, 'broken next'); used[c.next] = 1; } else { text(cid, c.out, 6, 52); once(cid, c.out); }
       if (c.risk) { if (!(c.risk.chance > 0 && c.risk.chance < 100) || !c.risk.penalty) fail(cid, 'risk'); nums(cid, c.risk.penalty, PEN, 'penalty'); text(cid, c.bad, 5, 52); once(cid, c.bad); } else if (c.bad) fail(cid, 'bad text without a risk');
-      [c.fight, c.risk && c.risk.fight].filter(Boolean).forEach(f => { if (FIGHTS.indexOf(f) < 0) fail(cid, 'unknown fight ' + f); for (let s = 1; s <= 5; s++) if (!D.ENEMIES[EV.foe({ sector: s }, f, D.ENEMIES)]) fail(cid, 'no foe'); });
+      [c.fight, c.risk && c.risk.fight].filter(Boolean).forEach(f => { if (FIGHTS.indexOf(f) < 0 && !D.ENEMIES[f]) fail(cid, 'unknown fight ' + f); for (let s = 1; s <= 5; s++) if (!D.ENEMIES[EV.foe({ sector: s }, f, D.ENEMIES)]) fail(cid, 'no foe'); });
       if (c.need && c.need.dept && DEPT.indexOf(c.need.dept) < 0) fail(cid, 'need'); if (c.need && c.need.slot && !D.SLOTS.some(s => s.id === c.need.slot)) fail(cid, 'need slot');
       if (c.say) { if (DEPT.indexOf(c.say[0]) < 0) fail(cid, 'say'); text(cid, c.say[1], 3, 26); }
       if (e.kind === 'person' && !(c.rel >= -1 && c.rel <= 2)) fail(cid, 'rel'); if (e.kind === 'person' && e.beat && !c.later) fail(cid, 'no later line'); if (c.later) { text(cid, c.later, 5, 34); once(cid, c.later); }
@@ -57,7 +57,7 @@ Object.keys(EV.KAEL_HAIL.open).forEach(k => EV.KAEL_HAIL.open[k].forEach(t => te
 [2, 3].forEach(p => EV.KAEL_PHASE[p].forEach(t => text('kael_phase', t, 3, 24)));
 EV.EPILOGUE.win.forEach(t => text('epilogue', t, 15, 60)); Object.values(EV.EPILOGUE.byStance).forEach(t => text('epilogue', t, 8, 40));
 Object.keys(EV.EPILOGUE.loss).forEach(k => EV.EPILOGUE.loss[k].forEach(t => text('epilogue ' + k, t, 8, 50)));
-Object.keys(D.ENEMIES).forEach(k => { if (!EV.EPILOGUE.loss[k]) fail('epilogue', 'no loss lines for ' + k); });
+Object.keys(D.ENEMIES).filter(k => !require('../src/run/run-bosses.js').LIST.some(b => (b.enemies || {})[k])).forEach(k => { if (!EV.EPILOGUE.loss[k]) fail('epilogue', 'no loss lines for ' + k); });
 
 /* ---- no option strictly best: what a choice is worth, resource by resource ---- */
 const PRICE = { salvage: 1, lumite: 1.4, data: 0.25, hull: 0.12, part: 11, threat: -0.4, xp: 0.9, gate: 3.5, rel: 0 };

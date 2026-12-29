@@ -29,7 +29,7 @@ BOT = """(o)=>{ // travels until the Run ends. o.win: a very sturdy ship. o.stop
       R.ship.lumite=10;let i=R.cards.findIndex(c=>c.type==='gate'||c.type==='guardian');if(i<0)i=n%R.cards.length;R.cards[i].found=R.cards[i].id=true;const f=M.fold(R,i);if(f&&f.ok===false&&!f.intercept)return 'stuck '+f.why; }
     else if(R.phase==='fight'){
       const f=R.fight;if(o.win)f.ship.hull=f.ship.hullMax; let g=0;
-      __R2.render();while(!f.over&&g++<300){const v=C.view(f),w=v.weapons.filter(x=>x.ready);if(o.win)f.ship.hull=Math.max(f.ship.hull,120);C.act(f,w.length?{type:'fire',slot:w[g%w.length].slot}:{type:'brace',arc:'fore'});}
+      __R2.render();while(!f.over&&g++<300){const v=C.view(f),w=v.weapons.filter(x=>x.ready);if(o.win)f.ship.hull=Math.max(f.ship.hull,120);C.act(f,w.length?{type:'fire',slot:w[g%w.length].slot}:{type:'brace',arc:C.ARCS[g%4]});}
       __R2.busy=false;__R2.render();if(!click(/CLAIM THE FIELD|^CONTINUE$/))return 'no button';
     }
     else if(R.phase==='offers'){const F=(R.offers.free||[]).find(x=>!x.risk);if(F&&!R.offers.auto&&!R.offers.taken)M.claim(R,F.id);M.leave(R);}

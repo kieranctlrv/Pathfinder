@@ -25,6 +25,7 @@
       "src/run/run-bosses.js",
       "src/run/boss-kael.js",
       "src/run/boss-queen.js",
+      "src/run/boss-concord.js",
       "src/run/run-map.js"
     ],
     [

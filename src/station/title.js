@@ -77,7 +77,7 @@ function ttDraw(cv,now){
   X.textAlign='center';
   if(TT.stage&&t>3.6){X.globalAlpha=Math.min(1,(t-3.6)/.6);X.font=Math.round(H*.032)+'px VT323, monospace';X.fillStyle='#94b0c2';X.fillText('CNS PATHFINDER  ·  CN-4417',W/2,ly+Math.round(H*.06));X.globalAlpha=1;}
   if(TT.stage&&t>4.6&&Math.floor(now/550)%2===0){X.font=Math.round(H*.026)+'px Silkscreen, monospace';X.fillStyle='#f4f4f4';X.fillText('PRESS ANY KEY',W/2,Math.round(H*.93));}
-  X.textAlign='right';X.font=Math.round(H*.022)+'px VT323, monospace';X.fillStyle='#566c86';X.fillText('V0.2',W-Math.round(H*.02),H-Math.round(H*.02));X.textAlign='left';
+  X.textAlign='right';X.font=Math.round(H*.022)+'px VT323, monospace';X.fillStyle='#566c86';X.fillText('V0.5',W-Math.round(H*.02),H-Math.round(H*.02));X.textAlign='left';
   /* scanlines */
   X.fillStyle='rgba(0,0,0,.14)';for(let yy=0;yy<H;yy+=Math.max(2,Math.round(k)))X.fillRect(0,yy,W,Math.max(1,Math.round(k/3)));
 }

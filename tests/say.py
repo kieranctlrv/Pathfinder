@@ -63,7 +63,7 @@ with sync_playwright() as p:
     check(not pg.errs, "no script errors %s" % pg.errs[:2]); pg.context.close()
 
     pg = page(b, "SAY3"); arrive(pg, ["anomaly"]); s = say(pg); check(bool(s), "an encounter opens with a line"); pg.wait_for_timeout(700); pg.keyboard.press("Escape"); pg.wait_for_timeout(120)
-    pg.evaluate("()=>{const g=[...document.querySelectorAll('#home button')].find(b=>/ANSWER THE CALL/.test(b.textContent)&&b.offsetParent);g&&g.click()}"); pg.wait_for_timeout(700); check(pg.evaluate("()=>document.querySelectorAll('.rv-ch').length") > 0, "the encounter window opens")
+    pg.evaluate("()=>{const g=[...document.querySelectorAll('#home button')].find(b=>/ANSWER THE CALL|TAKE A CLOSER|GO AND MEET|INVESTIGATE|TAKE THE CALL/.test(b.textContent)&&b.offsetParent);g&&g.click()}"); pg.wait_for_timeout(700); check(pg.evaluate("()=>document.querySelectorAll('.rv-ch').length") > 0, "the encounter window opens")
     pg.evaluate("()=>{const c=document.querySelector('.rv-ch');c&&c.click()}"); pg.wait_for_timeout(100); check(not pg.evaluate("()=>!!(__R2.R.event&&__R2.R.event.done)"), "an answer can't be given before the words are read")
     pg.wait_for_timeout(12000); pg.screenshot(path=os.path.join(SHOTS, "say_event.png")); pg.evaluate("()=>{const c=document.querySelector('.rv-ch:not(.lock)');c&&c.click()}"); pg.wait_for_timeout(200); check(pg.evaluate("()=>!!(__R2.R.event&&(__R2.R.event.done||__R2.R.event.stage))"), "and can once they are")
     check(not pg.errs, "no script errors %s" % pg.errs[:2]); pg.context.close()

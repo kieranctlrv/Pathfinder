@@ -2468,7 +2468,7 @@ const INTENTS = {
   relay:{ name:'Relay screens', open:1, slow:1, line:'The relay spins up', tell:'It is charging its relay to raise its screen again. Do 30 damage this turn and the relay fails.' },
   charge:{ name:'Drive light', open:1, slow:1, line:'His drive light builds', tell:'His drive is overloading. Next turn it all comes out through one lance.' },
   lastlight:{ name:'Last light', open:1, heavy:1, slow:1, atk:'lance', mul:1.65, line:'The overload fires at your {arc} arc', tell:'The overload is aimed at your {arc} arc. Brace {arc}.' },
-  reform:{ name:'Re-forming', open:1, line:'He spends the turn re-forming', tell:'He is changing his footing and will not fire this turn.' }
+  reform:{ name:'Re-forming', open:1, line:'It spends the turn re-forming', tell:'It is changing its footing and will not fire this turn.' }
 };
 /* one signature per sector guardian (1 to 4): stated on arrival, and on a rhythm you can count */
 const SIGNATURES = {
@@ -2687,7 +2687,10 @@ function restorePart(f, sl, by) {
   const t = partById(f.ship.fitted[sl].part).team, was = t ? teamCount(f.ship, t) : 0; delete f.ship.offline[sl];
   const w = f.weapons[sl]; if (w && !w.tubes) { w.charge = 0; w.cd = 1; }
   log(f, 'recover', { slot: sl, by }); if (t && was < 3 && was + 1 >= 2) log(f, 'linkBack', { team: t, n: was + 1, text: RP.TEAMS[t].name + ' link is back' });
+  holding(f);
 }
+/* somebody has a part of ours on a hook (enemy.held): look again whenever it is hurt or a part comes back (boss-queen.js) */
+function holding(f) { const h = f.enemy.held; if (h && h.length && SPECIAL.qlet) SPECIAL.qlet(f, f.enemy); }
 function addXp(f, dept, n) { f.xp[dept] += n; }
 function rangeIdx(r) { return RANGES.indexOf(r); }
 const ARC_NAME = { fore: 'fore', aft: 'aft', port: 'port', stbd: 'starboard' };
@@ -2703,10 +2706,11 @@ function makeIntent(f, id, atkId, arc) {
   const out = { id, atk: atk ? atk.id : null, arc: arc || null };
   ['open', 'heavy', 'slow'].forEach(k => { if (I[k]) out[k] = 1; });
   if (I.tell) out.tell = I.tell.replace(/\{arc\}/g, ARC_NAME[arc] || '');
-  return out;
+  return I.make ? I.make(f, out) || out : out;   /* a boss's move may fill in its own details, such as which part it is after */
 }
 /* the enemy's next move: a queued step of a special first, then its rhythm, then its ordinary table */
-function rollIntent(f) {
+function rollIntent(f) { f.enemy.guard = null; nextIntent(f); const q = D.INTENTS[f.enemy.intent.id]; if (q && q.ready) q.ready(f, f.enemy, f.enemy.intent); }   /* ready: a boss's move sets its own aim or stance as it is chosen, so the tell is true */
+function nextIntent(f) {
   const def = D.ENEMIES[f.enemyId], E = f.enemy, R = rhythmOf(f); E.hardened = 0; E.took = 0; E.acted = 0;
   if (R && E.wait == null) E.wait = R.first;
   if (!(E.queue && E.queue.length) && R) { if (E.wait <= 0) { E.queue = R.seq.slice(); E.wait = R.every; } else E.wait--; }
@@ -2762,7 +2766,7 @@ function heldBack(f, what) {
   if (why === 'fire') link(f, 'ember', 3, 'Ember: too busy with the fire to ' + what); else log(f, 'heldDown', { why, text: 'It tries to ' + what + ', and nothing happens' }); return true;
 }
 function settleFoe(f) {
-  const E = f.enemy; if (f.over) return;
+  const E = f.enemy; if (f.over) return; holding(f);
   if (E.dronesMax) { const n = Math.ceil(E.hull / E.hullMax * E.dronesMax); if (n < E.drones) special(f, 'dronesLost', (E.drones - n) + ' drone' + (E.drones - n > 1 ? 's' : '') + ' down, ' + n + ' left', { n, lost: E.drones - n }); E.drones = n; }
   if (E.hull <= 0) { win(f); return; }
   if (E.shift) { E.shift = 0; enterPhase(f, (E.phase || 1) + 1); if (E.acted) E.queue = ['reform']; else E.intent = makeIntent(f, 'reform'); }   /* he loses his next move */
@@ -2778,6 +2782,7 @@ function foeMul(f, sl, kin) {
   const E = f.enemy, p = phaseDef(f); let m = strainMul(f) * (p ? p.take : 1);
   if (E.dronesMax) m *= wstat(f, sl, 'w.cloud', 0) ? 1.5 : kin ? 1.25 : 0.65;
   if (E.hardened) m *= 0.5;
+  if (E.guard && (E.guard === 'tubes') === !!kin) m *= 0.5;   /* braced against one kind of gun: 'lances' or 'tubes' */
   return m;
 }
 /* everything about one shot that does not depend on the dice */
@@ -3207,7 +3212,7 @@ function view(f) {
     turn: f.turn, over: f.over, range: f.range, hull: f.ship.hull, hullMax: f.ship.hullMax,
     arcs: ARCS.map(a => ({ arc: a, pct: Math.round(100 * f.arcs[a] / arcCap(f)) })),
     power: Object.assign({}, f.power), dodge: Math.round(dodgeChance(f)),
-    enemy: { name: E.name || def.name, traits: (E.traits || []).map(t => D.TRAITS[t]),  hull: Math.round(E.hull), hullMax: E.hullMax, screenPips: Math.ceil(E.screen / PIP), screenPipsMax: Math.ceil(E.screenMax / PIP), armour: E.armour, intent: E.scanned > 0 || (E.intent && E.intent.open) ? E.intent : null, scanned: E.scanned, burn: E.burn ? { turns: E.burn.turns, dmg: Math.round(E.burn.dmg), stacks: E.burn.stacks } : null, dazed: !!E.dazed, blunted: E.blunt || 0, screenHeld: screenHeld(f),
+    enemy: { name: E.name || def.name, traits: (E.traits || []).map(t => D.TRAITS[t]),  hull: Math.round(E.hull), hullMax: E.hullMax, screenPips: Math.ceil(E.screen / PIP), screenPipsMax: Math.ceil(E.screenMax / PIP), armour: E.armour, intent: E.scanned > 0 || (E.intent && E.intent.open) ? E.intent : null, scanned: E.scanned, burn: E.burn ? { turns: E.burn.turns, dmg: Math.round(E.burn.dmg), stacks: E.burn.stacks } : null, held: E.held || null, dazed: !!E.dazed, blunted: E.blunt || 0, screenHeld: screenHeld(f),
       tell: (E.intent && E.intent.tell) || null, next: nextSpecial(f), phase: E.phase || null, phaseName: phaseDef(f) ? phaseDef(f).name : null, phases: (def.phases || []).length || null, cloaked: !!E.cloaked, hardened: !!E.hardened, drones: E.dronesMax ? E.drones : null, dronesMax: E.dronesMax || null, armourMax: E.armourMax || null,
       signature: sigDef(f) ? { id: sigDef(f).id, name: sigDef(f).name, text: sigDef(f).text } : null },
     hazard: f.hz ? (h => h && { id: h.id, name: h.name, text: h.text, next: hazardNext(f) })(hazardById(f.hz)) : null, arcLock: f.arcLock ? { arc: f.arcLock.arc, turns: f.arcLock.turns } : null, strain: strain(f),
@@ -3219,7 +3224,7 @@ function view(f) {
 }
 
 /* for the boss files: their special moves are written with these */
-const kit = { special, pick, rnd, stat, log, enemyAttack: (f, atk, arc, mul) => enemyAttack(f, D.ENEMIES[f.enemyId].attacks.find(a => a.id === atk), arc, mul), hurtFoe, settleFoe, backAt, knockPart, bracedAt, anchored, heldBack, makeIntent, enterPhase, mendHull, canLose, ARCS, ARC_NAME, RANGES, rangeIdx, PIP };
+const kit = { special, pick, rnd, stat, log, enemyAttack: (f, atk, arc, mul) => enemyAttack(f, D.ENEMIES[f.enemyId].attacks.find(a => a.id === atk), arc, mul), hurtFoe, settleFoe, backAt, knockPart, bracedAt, anchored, heldBack, makeIntent, enterPhase, mendHull, takeHit, restorePart, teamCount, isGun, partById, canLose, ARCS, ARC_NAME, RANGES, rangeIdx, PIP };
 const api = { SPECIAL, kit, BLOW_MAX, KNOCK, FIRE, XP, expectedShot, expectedFire, shotPower, nextSpecial, hazardNext, hazardById, strain, STRAIN_AT, partReady, partGain, teamCount, links, linked, burning, screenHeld, canLose, outParts, isGun, isTubes, weaponWait, reloadTurns, arcCap, refreshHull, slotOpen, bracedAt, rating, luck, weaponPowerMul, ARC_CAP, PIP_SIZE: PIP, hitChance, weaponReady, repairCost, once, rnd, ARCS, RANGES, XP_LEVELS, ORDERS, PIP, newShip, newOfficers, fitPart, slotsAvailable, start, act, order, legal, setPower, finish, view, stat, wstat, ceiling, timeline, channelPower, dodgeChance, partById, slotById, arcRegen, lanceRecharge, playerSpeed };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RunCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -3853,7 +3858,7 @@ function pickEvent(R, rnd) {
   const s = R.sector, seen = R.evSeen = R.evSeen || [], recent = R.evRecent || [], off = R.evOffered = R.evOffered || [], met = R.evMet = R.evMet || [], tones = R.evTones || [];
   const here = (R.cards || []).map(c => c.ev).filter(Boolean);
   const wk = (list, w) => { let r = rnd() * list.reduce((a, x) => a + w(x), 0); for (const x of list) if ((r -= w(x)) < 0) return x; return list[list.length - 1]; };
-  const boss = R.boss || 'kael', all = k => EVENTS.filter(e => (!e.boss || e.boss === boss) && e.kind === k && inSector(e, s) && here.indexOf(e.id) < 0), pool = {}, plain = ['anomaly', 'distress', 'colony', 'signal'];
+  const boss = R.boss || 'kael', keys = R.keys || R.kael || [], all = k => EVENTS.filter(e => (!e.boss || e.boss === boss) && (!e.ifKey || keys.indexOf(e.ifKey) >= 0) && (!e.notKey || keys.indexOf(e.notKey) < 0) && e.kind === k && inSector(e, s) && here.indexOf(e.id) < 0), pool = {}, plain = ['anomaly', 'distress', 'colony', 'signal'];
   plain.forEach(k => { pool[k] = all(k).filter(e => seen.indexOf(e.id) < 0); });
   pool.person = met.length >= PERSON_MAX ? [] : Object.keys(PEOPLE).filter(w => met.indexOf(w) < 0 && inSector(PEOPLE[w], s)).map(w => personEvent(R, w)).filter(e => e && here.indexOf(e.id) < 0);
   /* about half of what you meet belongs to this hunt, as long as it has something new to say here */
@@ -3939,7 +3944,7 @@ function leaning(R) { const c = {}, O = of(R).hail.open; (R.keys || R.kael || []
 const has = (R, k) => (R.keys || R.kael || []).indexOf(k) >= 0;
 /* the last hail, from b.hail {open:{key:[...],none:[...]}, cas:[...], close:[...]}. n: any whole number, stable for a Run */
 function lastHail(R, n) {
-  const b = of(R), H = b.hail, at = (L, k) => L[Math.abs(Math.floor(n / k)) % L.length], o = H.open[leaning(R)] || H.open.none;
+  const b = of(R), H = b.hail.when && b.hail.when(R) || b.hail, at = (L, k) => L[Math.abs(Math.floor(n / k)) % L.length], o = H.open[leaning(R)] || H.open.none;
   return [at(o, 1), at(H.cas, 3), at(H.close, 13)];
 }
 const api = { LIST, add, get, of, byFoe, draw, ok, fill, leaning, has, lastHail };
@@ -4001,6 +4006,719 @@ return B.add({
   lines: {}
 });
 });
+/* Augusta Brack, the Wrecker queen, and her ship the Finders Keepers. She hooks a named part off our ship and uses it: enemy.held is the list
+   of what she has, [{slot, name, need, left, at, undo}]. Hurt her hull by `need` (or mend the part) and it is ours again. Her Skiffs and Barges do it smaller. */
+(function (root, make) { if (typeof module === 'object' && module.exports) module.exports = B => make(B, require('./run-core.js').kit, require('./run-data.js'), require('./run-parts.js')); else make(root.RunBosses, root.RunCore.kit, root.RunData, root.RunParts); })(typeof self !== 'undefined' ? self : this, function (B, K, D, RP) {
+const LEAVES = ['bay', 'sickbay'];                   /* she has a bay, and she has rules about sickbays */
+const def = f => D.ENEMIES[f.enemyId], grabOf = f => { const d = def(f), p = d.phases && d.phases[(f.enemy.phase || 1) - 1]; return p && p.grab || d.grab || { need: 25, max: 1, cut: 40 }; };
+const nameOf = (f, sl) => K.partById(f.ship.fitted[sl].part).name, heldOf = f => f.enemy.held || (f.enemy.held = []), gunHeld = f => heldOf(f).find(h => K.isGun(h.slot));
+const HAS = { shields: 'Her screen is stronger for it', plating: 'She has bolted it on', reactor: 'She hits harder with it', sensors: 'She aims better with it', drive: 'She is faster with it', thrusters: 'She is harder to hit with it' };
+/* what one stolen part does for her: numbers added to her ship, and taken off again */
+function field(f, h) {
+  const E = f.enemy, s = h.slot, cap = K.stat(f, 'enemyScreenCap', 1), u = s === 'shields' ? { screenMax: K.PIP * 2 * cap } : s === 'plating' ? { armour: 2 } : s === 'sensors' ? { acc: 10 } : s === 'drive' ? { speed: 4 } : s === 'thrusters' ? { dodge: 10 } : {};
+  Object.keys(u).forEach(k => { E[k] += u[k]; }); if (u.screenMax) E.screen += u.screenMax; if (s === 'plating') E.armourMax = Math.max(E.armourMax || 0, E.armour);
+  if (s === 'reactor') f.dmgScale *= 1.15; h.undo = u;
+}
+function unfield(f, h) {
+  const E = f.enemy; Object.keys(h.undo || {}).forEach(k => { E[k] = Math.max(0, E[k] - h.undo[k]); }); E.screen = Math.min(E.screen, E.screenMax); if (h.slot === 'reactor' && h.undo) f.dmgScale /= 1.15;
+}
+function letGo(f, h, text) {
+  const E = f.enemy; E.held = heldOf(f).filter(x => x !== h); unfield(f, h);
+  if (E.intent && E.intent.held === h.slot && !E.acted) E.intent = K.makeIntent(f, E.intent.id === 'qthrow' ? 'qthrow' : 'strike', 'lance');   /* she was about to use it */
+  K.special(f, 'relayFailed', text); if (f.ship.offline[h.slot]) K.restorePart(f, h.slot, 'hook');
+}
+function take(f, sl) {
+  const E = f.enemy, G = grabOf(f), t = K.partById(f.ship.fitted[sl].part).team, was = t ? K.teamCount(f.ship, t) : 0, h = { slot: sl, name: nameOf(f, sl), need: G.need, left: G.need, at: E.hull };
+  f.ship.offline[sl] = { t: 0 }; if (f.weapons[sl]) { f.weapons[sl].charge = 0; f.weapons[sl].again = null; }
+  K.special(f, 'board', 'The hook bites. She has our ' + h.name + (G.field && HAS[sl] ? '. ' + HAS[sl] : G.field ? ', and she is loading it' : '')); K.log(f, 'offline', { slot: sl, by: 'hook' });
+  if (was === 2 || was === 3) K.log(f, 'linkLost', { team: t, n: was, left: was - 1, text: RP.TEAMS[t].name + ' link broken' });
+  if (G.field) field(f, h); heldOf(f).push(h);
+}
+const arcOf = (f, o) => o.arc || K.pick(f, K.ARCS);
+const specials = {
+  qgrab(f, E, it) {
+    const say = (id, t) => K.special(f, id, t, { arc: it.arc }), nm = it.part && f.ship.fitted[it.part] ? nameOf(f, it.part) : '';
+    if (!it.part) return say('boardHeld', 'The hook comes back empty');
+    if (K.anchored(f)) return say('boardHeld', 'We are dug in, and the hook cannot shift a thing');
+    if (K.rangeIdx(f.range) < it.at) return say('boardSnapped', 'We open the range and the line snaps');
+    if (K.bracedAt(f, it.arc)) return say('boardHeld', 'Braced. The hook skids off the ' + K.ARC_NAME[it.arc] + ' side');
+    if (f.flags.dodgeOrder) { f.flags.dodgeOrder = false; return say('boardSnapped', 'We roll, and the hook goes by'); }
+    if ((E.took || 0) >= grabOf(f).cut) return say('boardSnapped', 'That hit parts the line. The hook drifts off');
+    if (E.slips) { E.slips = 0; return say('boardHeld', 'The clamp closes, and falls open again. We know that clamp'); }
+    if (K.canLose(f.ship).indexOf(it.part) < 0) return say('boardHeld', 'The hook finds nothing worth having');
+    if (E.bait) { E.bait = 0; say('boardSnapped', 'The line pulls tight on our ' + nm + ', and the casing we sold her goes off on her deck'); K.hurtFoe(f, 60); return K.settleFoe(f); }
+    const b = grabOf(f).bite; if (b) { K.takeHit(f, b * f.dmgScale, true, it.arc, 'hook'); if (f.over) return; }   /* the hook does harm going in, though never the last of the hull */
+    if (K.canLose(f.ship).indexOf(it.part) < 0) return say('boardHeld', 'The hook tears loose with nothing on it');   /* the blow may just have knocked out our other gun: never both */
+    take(f, it.part);
+  },
+  /* she throws the last thing she took back at us. It hurts, and we get to keep it */
+  qthrow(f, E, it) {
+    const h = heldOf(f).find(x => x.slot === it.held);
+    if (h) { E.held = E.held.filter(x => x !== h); unfield(f, h); K.special(f, 'charge', 'Here comes our ' + h.name); }
+    K.enemyAttack(f, h ? 'thrown part' : 'swung hook', it.arc);
+    if (h && !f.over && f.ship.offline[h.slot]) { K.restorePart(f, h.slot, 'hook'); K.special(f, 'relayFailed', 'It is stuck in our side, and it still works'); }
+  },
+  /* called by the core whenever she is hurt or a part of ours starts working again */
+  qlet(f, E) {
+    heldOf(f).slice().forEach(h => {
+      if (heldOf(f).indexOf(h) < 0) return; h.left = Math.max(0, Math.ceil(h.need - (h.at - E.hull)));
+      if (!f.ship.offline[h.slot]) letGo(f, h, 'We winch our ' + h.name + ' back across');
+      else if (h.left <= 0 || E.hull <= 0 || E.shift) letGo(f, h, 'The line goes slack. Our ' + h.name + ' is ours again');
+    });
+  }
+};
+const intents = {
+  qgrab: { name: 'Grapple', open: 1, heavy: 1, slow: 1, line: 'The hook goes for your {arc} side',
+    make(f, o) {
+      const G = grabOf(f); if (heldOf(f).length >= G.max) return K.makeIntent(f, 'qshot', 'lance');
+      const L = K.canLose(f.ship).filter(s => LEAVES.indexOf(s) < 0), G1 = L.filter(K.isGun), sl = L.length ? (G1.length && K.rnd(f) < (G.gun || 0.35) ? K.pick(f, G1) : K.pick(f, L)) : null; if (!sl) return K.makeIntent(f, 'qshot', 'lance');
+      o.arc = arcOf(f, o); o.part = sl; o.at = K.rangeIdx(f.range); const side = K.ARC_NAME[o.arc];
+      o.tell = 'A hook is lined up on your ' + nameOf(f, sl) + ', ' + side + ' side. Brace ' + side + ', give the dodge order' + (o.at > 0 ? ', open the range' : '') + ', or do ' + G.cut + ' damage this turn to part the line.';
+    } },
+  /* her ordinary shot: with a gun of ours on the hook, it is our gun */
+  qshot: { name: 'Strike', make(f, o) {
+    const h = gunHeld(f); if (!h || !grabOf(f).field) return K.makeIntent(f, 'strike', 'lance');
+    const q = K.makeIntent(f, 'qyours', 'stolen gun', o.arc), side = K.ARC_NAME[q.arc]; q.held = h.slot; q.tell = 'Your own ' + h.name + ' will fire at your ' + side + ' side. Brace ' + side + ', or do ' + h.left + ' hull damage this turn to get your gun back first.'; return q; } },
+  qyours: { name: 'Your own gun', open: 1, heavy: 1, slow: 1, line: 'Your own gun fires at your {arc} side' },
+  qbroad: { name: 'Broadside', make(f, o) { return f.enemy.bare ? K.makeIntent(f, 'strike', 'lance') : K.makeIntent(f, 'broadside', 'broadside'); } },
+  qthrow: { name: 'Throw it back', open: 1, heavy: 1, slow: 1, line: 'It comes across at your {arc} side',
+    make(f, o) { const L = heldOf(f), h = L[L.length - 1], side = K.ARC_NAME[o.arc = arcOf(f, o)]; o.held = h ? h.slot : null; o.atk = h ? 'thrown part' : 'swung hook';
+      o.tell = h ? 'She is swinging your ' + h.name + ' round to throw it at your ' + side + ' side. Brace ' + side + '. You do get it back.' : 'Nothing left on the hook, so she is swinging the hook. Brace ' + side + '.'; } }
+};
+const enemies = {
+  repo: { id: 'repo', name: 'Repo Skiff', faction: 'Wreckers', role: 'boarder', sectors: [1, 3], hull: 88, screenPips: 0, armourPips: 1, speed: 13, accuracy: 78, dodge: 12, weakSide: 'aft', grab: { need: 20, max: 1, cut: 35 }, about: 'Hooks one part off your ship and hangs on to it.', answer: 'Brace the side the hook is on, or hurt it and it lets go. Beat it and you get everything back.',
+    attacks: [{ id: 'lance', dmg: 27, kind: 'energy', arcs: 'any' }], intents: [{ id: 'strike', w: 6, atk: 'lance' }, { id: 'close', w: 2 }], rhythm: { first: 1, every: 3, seq: ['qgrab'] }, parts: [{ id: 'belt', name: 'Armour belt' }, { id: 'engine', name: 'Engine core' }] },
+  breaker: { id: 'breaker', name: 'Breaker Barge', faction: 'Wreckers', role: 'line', sectors: [2, 5], hull: 122, screenPips: 2, armourPips: 3, speed: 9, accuracy: 80, dodge: 0, weakSide: 'port', grab: { need: 30, max: 1, field: 1, cut: 40, bite: 16 }, about: 'Takes a part and puts it to work before your eyes.', answer: 'Brace against the hook. If it lands, 30 damage to the hull gets the part back.',
+    attacks: [{ id: 'broadside', dmg: 44, kind: 'kinetic', arcs: 'side' }, { id: 'lance', dmg: 33, kind: 'energy', arcs: 'any' }, { id: 'stolen gun', dmg: 38, kind: 'energy', arcs: 'any' }], intents: [{ id: 'broadside', w: 3, atk: 'broadside' }, { id: 'qshot', w: 5, atk: 'lance' }, { id: 'hold', w: 1 }], rhythm: { first: 1, every: 3, seq: ['qgrab'] }, parts: [{ id: 'screen', name: 'Screen array' }, { id: 'belt', name: 'Armour belt' }, { id: 'engine', name: 'Engine core' }] },
+  queen: { id: 'queen', name: 'Augusta Brack', faction: 'Wreckers', role: 'queen', sectors: [5, 5], hull: 275, screenPips: 3, armourPips: 2, speed: 10, accuracy: 85, dodge: 0, weakSide: 'port', about: 'She takes your ship apart and hits you with it.', answer: 'Brace the side her hook is on. If it lands, hurt her hull until she lets go.',
+    attacks: [{ id: 'broadside', dmg: 48, kind: 'kinetic', arcs: 'side' }, { id: 'lance', dmg: 34, kind: 'energy', arcs: 'any' }, { id: 'stolen gun', dmg: 46, kind: 'energy', arcs: 'any' }, { id: 'thrown part', dmg: 62, kind: 'kinetic', arcs: 'any' }, { id: 'swung hook', dmg: 44, kind: 'kinetic', arcs: 'any' }], intents: [{ id: 'strike', w: 5, atk: 'lance' }, { id: 'hold', w: 1 }],
+    phases: [
+      { at: 1, name: 'Open for business', text: 'She hooks one part at a time and uses it against you. Brace the side she is after, or hurt her until she lets go.', screen: 3, armour: 2, speed: 10, dodge: 0, take: 1, grab: { need: 45, max: 1, field: 1, gun: 0.5, cut: 60, bite: 40 }, intents: [{ id: 'qshot', w: 6, atk: 'lance' }, { id: 'close', w: 1 }, { id: 'hold', w: 1 }], rhythm: { first: 1, every: 2, seq: ['qgrab'] } },
+      { at: 0.66, name: 'Both hands full', text: 'She can hold two of your parts now, and the guns on her racks are out. Do not let her keep what she takes.', screen: 1, armour: 4, speed: 9, dodge: 0, take: 1, grab: { need: 40, max: 2, field: 1, cut: 60, bite: 40 }, intents: [{ id: 'qbroad', w: 4, atk: 'broadside' }, { id: 'qshot', w: 4, atk: 'lance' }], rhythm: { first: 1, every: 2, seq: ['qgrab'] } },
+      { at: 0.33, name: 'Closing down sale', text: 'Everything must go. Whatever she takes, she throws straight back at you. Every hit on her lands harder.', screen: 0, armour: 1, speed: 12, dodge: 5, take: 1.25, grab: { need: 40, max: 1, field: 1, cut: 60, bite: 40 }, intents: [{ id: 'qshot', w: 5, atk: 'lance' }, { id: 'qbroad', w: 2, atk: 'broadside' }], rhythm: { first: 1, every: 3, seq: ['qgrab', 'qthrow'] } }],
+    parts: [{ id: 'screen', name: 'Screen array' }, { id: 'belt', name: 'Armour belt' }, { id: 'engine', name: 'Engine core' }] }
+};
+
+/* ==================== WHAT SHE LEFT, AND WHO SHE LEFT IT WITH ==================== */
+const events = [];
+const C = (label, fx, out, bad) => Object.assign({ label, cost: {}, reward: {}, out }, fx || {}, bad ? { bad } : {});
+const T = (part, v, name, text, choices) => events.push({ id: 'queen_t' + part + v, kind: 'kael', who: 'queen', part, name, sectors: [part, part], tone: 'mystery', text, choices });
+const E = (kind, id, name, sectors, tone, text, choices, stages, more) => events.push(Object.assign({ id: 'queen_' + id, kind, name, sectors, tone, text, choices }, stages ? { stages } : {}, more || {}));
+
+T(1, 'a', 'Paid in full', 'A Navy tug, taken apart so neatly that the screws are in jars. An invoice is taped to the wheel. "To removal of one drive, one screen array and a very bad smell from the galley. No charge for the smell. A. Brack." The crew went home in the boats, with sandwiches.', [
+  C('Log it as she wrote it', { st: 'honest', key: 'fair', cost: { hours: 0.5 }, reward: { data: 15 } }, 'Every item on the invoice is really missing, down to the smell. {science} says it is the most accurate document we have been sent all year.'),
+  C('Take the jars', { st: 'practical', key: 'take', reward: { salvage: 6 } }, 'Four hundred screws, sorted by thread. There is a slip at the bottom of the last jar. "I counted these. I expect you have too."')]);
+T(1, 'b', 'The missing key', 'Our orders come with a picture of what she stole: a keystone, the fist of black glass that keeps a frontier gate lit. She has four of them. Four gates have gone dark since spring. At this buoy there is only the crate the first one travelled in, lined with somebody\'s good quilt.', [
+  C('Send the quilt back', { st: 'kind', key: 'mend', cost: { hours: 0.5 }, reward: { xp: { medical: 5 } } }, 'There is a laundry mark in the corner, and the laundry remembers it. The owner writes to say that she lent it. She would like it known that nobody made her.'),
+  C('Measure the hollow', { st: 'practical', key: 'fair', reward: { data: 8 } }, 'The keystone sat in it off centre, on its good side. It was cracked before she touched it. {engineering} finds that the Hall was told so, twice.')]);
+T(2, 'a', 'Grade three', 'A Concord assessor\'s office, shut for years, with one desk still dusted. The nameplate says A. BRACK, ASSESSOR, GRADE THREE. For eleven years she was the one who went round the frontier and wrote down what was too old to be worth mending.', [
+  C('Read her reports', { st: 'honest', key: 'fair', cost: { hours: 0.5 }, reward: { data: 16 } }, 'They are short and exact and get angrier every year. The last one is about an air plant. It says "Worth mending", underlined, and somebody has stamped it NO.'),
+  C('Borrow her good spanner', { st: 'practical', key: 'take', reward: { xp: { engineering: 5 } } }, 'It fits everything. Scratched on the handle is PROPERTY OF THE HALL, and then a line through that, and then PROPERTY OF ME.')]);
+T(2, 'b', 'Her first prize', 'An old air plant stands on a rock by itself with lamps round it like a statue. The plaque reads "WRITTEN OFF BY THE CONCORD. Stolen by me the same evening. It took a week to mend and ran for six years. A. B." It has stopped since. The filters want changing.', [
+  C('Change the filters', { st: 'kind', key: 'mend', cost: { salvage: 3 }, reward: { xp: { engineering: 7 } } }, 'It coughs, and then it hums. There is nobody here to breathe it. An hour later one line comes in on the open band. "Was that you? That was nice."'),
+  C('Take the lamps', { st: 'practical', key: 'take', reward: { lumite: 3 } }, 'Good lamps, with cells in them. The plaque is harder to read in the dark, which {security} says is rather the idea.')]);
+T(3, 'a', 'Insufficient traffic', 'A tin box in the fog with nineteen letters in it. Every year a town called Tuppence asked the Hall for a gate of its own. Every year the Hall said "Insufficient traffic". The first refusal has a neat signature at the bottom. A. Brack, for the Assessor General.', [
+  C('Put them back in order', { st: 'honest', key: 'fair', cost: { hours: 0.5 }, reward: { gate: 1, data: 8 } }, 'Nineteen years, eleven thousand people, two words. On the back of the first one she has done the sum again, in pencil. It comes out differently. She has initialled it.'),
+  C('Send the Hall a copy', { st: 'bold', key: 'mend', cost: { data: 6 }, reward: { xp: { operations: 7 } } }, 'You add a covering note, and then take the adjectives out of it. {operations} sends it to nine desks at once, so that each one knows about the others.')]);
+T(3, 'b', 'Family meeting', 'We have her on a stray channel, talking to her family about us. "You may take the paint. You may take the doors. Nobody touches the sickbay, because we are not animals, and nobody eats on their bridge. Dorrie, I am looking at you." Somebody else says sorry, Auntie.', [
+  C('Listen to the rest', { st: 'practical', key: 'fair', cost: { hours: 0.5 }, reward: { threat: -9 } }, 'There is a rota. We now know which of them has the early shift, and that he has never once been on time for it. We go through while he is still in bed.'),
+  C('Say good evening to them all', { st: 'bold', key: 'take', cost: { threat: 3 }, reward: { data: 17 } }, 'A terrible silence, and then thirty people blaming each other. She lets it run for a bit. "Good evening, Captain," she says. "You have a very noisy pump. I look forward to it."')]);
+T(4, 'a', 'Gate, out of order', 'The first dark gate. The socket at its heart is empty, and she has swept it. She has left lamps on the approach, and a notice. "GATE CLOSED. If you are stuck, honk, and somebody will tow you round. It takes nine days. I know. A. Brack."', [
+  C('Take the next tow yourself', { st: 'kind', key: 'mend', cost: { hours: 1 }, reward: { salvage: 7, xp: { operations: 4 } } }, 'An ore boat, two days into the queue. Her tug captain, who is about nineteen, is pathetically grateful for the afternoon off. The ore boat pays in ore.'),
+  C('Read the queue log', { st: 'honest', key: 'fair', cost: { hours: 0.5 }, reward: { data: 18 } }, 'Two hundred and six ships in seven months. She has put down every one, and what they carried, and how late it was. Next to a cargo of medicine it says "Too late" and nothing else.')]);
+T(4, 'b', 'The fifth one', 'Now we know why the Hall is in a hurry. It takes five cracked keystones to light one new gate. She has four. The fifth is in the last gate on the Sill road, and past it there are sixty thousand people and one hospital. Her note is on the turret. "I have done the sum. I don\'t like it either."', [
+  C('Do the sum with her', { st: 'honest', key: 'fair', cost: { hours: 0.5 }, reward: { xp: { science: 7 } } }, 'Eleven thousand people with a gate for the first time, against sixty thousand without one. {science} tries it four ways. In one of them the Hall just sends five new keystones.'),
+  C('Ask the Hall for a spare', { st: 'bold', key: 'mend', cost: { data: 8 }, reward: { gate: 1, threat: -5 } }, 'The Hall has thirty in a cupboard. The Hall cannot say who has the key to the cupboard. You read the reply out on the open band, slowly, in case anyone was listening.')]);
+T(5, 'a', 'A gate made of gates', 'It is on the long scope at last: a ring of welded scrap over a small brown world, with four lights in it and one gap. Nothing in it matches. It is the ugliest gate anybody ever built, and {engineering} has been looking at it for ten minutes and has not found anything wrong.', [
+  C('Tell her that it would work', { st: 'honest', key: 'fair', cost: { threat: 3 }, reward: { data: 18 } }, 'A long pause. "I know it would work," says Augusta Brack. And then, in quite another voice, "You\'re the first engineer from the Hall who has ever looked."'),
+  C('Mark where it would break', { st: 'practical', key: 'take', reward: { xp: { security: 6 } } }, '{security} finds the place in a minute, puts a cross on the chart and folds it away. It is a perfectly good cross. Nobody asks to see it again.')]);
+T(5, 'b', 'Terms', 'A buoy with a tablecloth on it. There is a bottle, two glasses and a card. "I\'ll have your lance, your plating and that lovely reactor. You may have the next hour to think of something better. Nobody has yet. The glass on the left is chipped, so that one is mine."', [
+  C('Drink, and leave an offer', { st: 'kind', key: 'mend', cost: { hours: 0.5 }, reward: { xp: { medical: 7 } } }, 'You write: "One new keystone. I shall have to shout at some people." When we look back the card has gone. So has the bottle.'),
+  C('Take the bottle and go', { st: 'bold', key: 'take', reward: { lumite: 2, salvage: 3 } }, 'It turns out to be coolant. The label on the back says "Honestly, Captain." The cork is worth something.')]);
+
+/* ---- twelve places she has been ---- */
+E('colony', 'fence', 'Both sides of the fence', [1, 2], 'humor',
+  'Two farms, one fence. Augusta Brack robbed the left one in March. In April the right one got a water pump for nothing. It is the same pump. Both families are at the fence, both of them have hold of our boarding officer, and lunch is going cold on both sides.', [
+  C('Move the fence round the pump', { st: 'practical', cost: { hours: 0.5 }, reward: { salvage: 7 } }, '{engineering} puts the pump in the middle, with a tap on each side. Both families are appalled. They begin at once to complain about the Navy, together, and there is lunch.'),
+  C('Give the left farm our spare', { st: 'kind', cost: { salvage: 4 }, reward: { gate: 1, xp: { engineering: 3 } } }, 'Two pumps, two farms. The old man on the left walks us back to the ship. He watched her people leave in March, he says, and he can show us on the chart which way.'),
+  C('Ask what she took in exchange', { st: 'honest', reward: { data: 8 } }, 'From the right, nothing. From the left, the pump and an apology. "She stood there with her hat off," says the old man. "I\'d have hit her if she\'d been rude."')]);
+E('distress', 'chairs', 'Everything but the kettle', [1, 3], 'humor',
+  'A family of five in folding chairs, on the bridge of a ship with no engine, no guns and no doors. The Court left them air, heat, a kettle and a ticket. "Number sixty-one," says the father. "They come back and tow you. It is really quite well run." It has been three days. The numbers are at fifty-four.', [
+  C('Tow them home ourselves', { st: 'kind', cost: { hours: 1 }, reward: { salvage: 5, xp: { operations: 5 } } }, 'They bring the chairs. At the dock the youngest gives you ticket sixty-one, for next time. You are fairly sure that it was meant kindly.'),
+  C('Leave them food and go', { st: 'practical', cost: { salvage: 2 }, reward: { threat: -8 } }, 'We are hardly out of sight when the tow does arrive. It has to stop and load five people and their chairs, and it is the only ship that was following us.'),
+  C('Wait for the tow, lights off', { st: 'bold', reward: { salvage: 12 }, risk: { chance: 45, penalty: {}, fight: 'repo' } }, 'One tug and one astonished young man. He gives up his toolbox without being asked, and then still tows the family home, because he has their number.', 'It is a tow, and it is also a Repo Skiff, and the crew of it can see a cruiser with its lights off as well as anybody can.')]);
+E('signal', 'trader', 'One careful owner', [1, 3], 'humor',
+  'A trader\'s advert, all lights and trumpets. PARTS! NEARLY NEW! In the window there is a casing that {engineering} would know anywhere, because {engineering} dropped it. It went missing from our own dock last winter. Our number is still on it, under paint that has not dried.', [
+  C('Buy it back', { st: 'practical', cost: { salvage: 8 }, reward: { part: 1 } }, 'You pay for something that you own. The trader wraps it beautifully. "One careful owner," he says, and {engineering} makes a small sound.'),
+  C('Lean on the wet paint', { st: 'bold', next: 'paint' }, ''),
+  C('Ask who sold it to him', { st: 'honest', reward: { data: 9 } }, '"A lady," he says. "She said that it was a present from the Navy, and that the Navy hadn\'t noticed yet." He has a delivery note. It has her next two stops on it.')], {
+  paint: { text: 'Your glove comes away blue, and there is the number. The trader looks at it. He looks at you. "That," he says, "is a very common number." Behind him, one by one, his other customers are leaning on things.', choices: [
+    C('Take what is ours and go', { st: 'bold', reward: { part: 1 }, risk: { chance: 30, penalty: { threat: 12 } } }, 'Nobody stops us. On the way out we pass a baker who has found his own oven, and a woman with a whole wing.', 'We get as far as the door before he sets off every alarm he has stolen, which is eleven of them. We leave without it, and {hunter} has heard the noise.'),
+    C('Make him open the back room', { st: 'honest', cost: { hours: 0.5 }, reward: { salvage: 10 } }, 'It takes the whole street to carry it all out. By evening everything has gone home, and what nobody claims is ours. He asks if he can keep the trumpets.')] } });
+E('colony', 'wedding', 'Gifts from the groom\'s side', [1, 2], 'humor',
+  'A wedding, and we have been waved down to it. The bride\'s people are farmers. The groom\'s people are in salvage. The table of presents holds a ship\'s bell, a ship\'s wheel and a door marked CNS. An aunt sees you reading the door. "It was open," she says.', [
+  C('Dance', { st: 'kind', cost: { hours: 1 }, reward: { lumite: 3, xp: { medical: 4 } } }, '{medical} dances with everybody, and hears about most of their knees. We leave with cake and a full tank. The groom\'s cousin filled it. We decide not to ask from what.'),
+  C('Ask for the door back', { st: 'honest', reward: { hull: 40 } }, 'There is some muttering, and then four uncles not only bring the door but hang it. They do two other jobs while they are there. They are extremely good at this.'),
+  C('Check the other presents', { st: 'practical', reward: { salvage: 9 }, risk: { chance: 35, penalty: { hull: 16 } } }, 'Two of the presents are ours, one is the harbourmaster\'s and one is alive. The bride says to take ours, and also, if we would, the live one.', 'The big one with the ribbon is a mooring winch, and it is still under tension. It leaves through the side of the tent and then the side of our launch. The bride keeps the ribbon.')]);
+E('signal', 'auction', 'Lot forty', [2, 4], 'tension',
+  'A hollow moon full of raised paddles. The Court holds its auction here on the first of the month, and anyone may bid who can behave. Lot forty is a sealed crate off a Cordon cruiser. Its seller has marked it "Heavy. Possibly good." The auctioneer has seen you scratch your ear, and has taken it as a bid.', [
+  C('Bid properly', { st: 'practical', cost: { salvage: 9 }, reward: { part: 1, xp: { operations: 3 } } }, 'It goes to you, after a fierce contest with a man who turns out to have been waving to his wife. It is heavy. It is, in fact, good.'),
+  C('Enter a lot of our own', { st: 'bold', next: 'lot' }, ''),
+  C('Watch who buys what', { st: 'honest', cost: { hours: 0.5 }, reward: { data: 17 } }, 'Nearly every pump and filter goes to the same empty chair at the front, and nobody bids against it. "That\'s Tuppence," somebody whispers. "You don\'t bid against Tuppence."')], {
+  lot: { text: 'Lot forty-one: "Reactor casing, Navy, one owner, slightly scorched." {engineering} is holding it as if it might wake up. There is room inside it for a mooring charge. In the front row, somebody has just put down a paddle marked A.B. and picked it up again.', choices: [
+    C('Pack the charge and sell it', { st: 'bold', key: 'bait', reward: { salvage: 2, xp: { security: 4 } } }, 'She pays without haggling and has it carried straight to her hook deck. {engineering} has set it to go off the first time a line pulls tight beside it, and is now unable to eat lunch.'),
+    C('Sell it honestly', { st: 'honest', key: 'fair', reward: { salvage: 7 } }, 'She turns it over and finds the scorch. She finds the second scorch, which we had not mentioned because we had not found it. She pays the full price. "Keep the change, Navy. Buy a mirror."')] } });
+E('distress', 'wick', 'The man in lot nine', [2, 3], 'tension',
+  'A shipping crate is calling for help, in a whisper. Inside it is Pardoe Wick, who has laid the broadside guns on the Finders Keepers for sixteen years. He would like to stop. "She\'d let me go if I asked," he says. "She\'d be so nice about it. I can\'t face it." There is a tug coming back for the crate.', [
+  C('Take him aboard', { st: 'kind', next: 'aboard' }, ''),
+  C('Tell him to go and ask her', { st: 'honest', key: 'fair', reward: { data: 9 } }, 'He goes a dreadful colour, and he goes. That evening there is a line on the open band. "I hear you sent my gunner back to give notice like a gentleman. He starts his pension when I have found another. I haven\'t."'),
+  C('Buy the crate, as marked', { st: 'practical', cost: { salvage: 4 }, reward: { lumite: 3, threat: -6 } }, 'You sign for one crate of "assorted". The tug crew help us load it. We let him out at the next lane station and he gives us his emergency lumite and a hug.')], {
+  aboard: { text: 'He has brought a toothbrush, and a canvas roll that clanks. "Firing pins," says Wick. "Off the port battery. I took them out to clean, and then I thought, well." He holds the roll as if it were asleep. "She won\'t find out until she wants them."', choices: [
+    C('Keep the pins, see him home', { st: 'bold', key: 'wick', cost: { hours: 0.5 }, reward: { xp: { security: 5 } } }, 'He has a sister on a lane station, with a spare room. The pins go into your desk drawer. {security} opens it every so often to look at them.'),
+    C('Send her the pins, keep him', { st: 'honest', key: 'mend', reward: { salvage: 5, threat: -7 } }, 'You post them with a note saying who has him and that he is well. A box comes back by return: his winter coat, his wages, and something towards our trouble. For a day or so {hunter} is oddly slow.')] } });
+E('anomaly', 'field', 'A place for everything', [2, 4], 'wonder',
+  'Nine thousand ship\'s parts are circling a dead moon in perfect rows. Drives with drives. Pumps by size. Every one has a paper label on a string, and all the strings are pointing the same way. {engineering} has taken off a hat that nobody knew {engineering} was wearing.', [
+  C('Take one, and leave a note', { st: 'honest', key: 'fair', cost: { salvage: 5 }, reward: { part: 1 } }, 'You leave the money where the part was, tied to the string. The whole row drifts along by one to close the gap. Somebody has thought about this a great deal.'),
+  C('Fill the hold', { st: 'bold', key: 'sold', cost: { threat: 8 }, reward: { salvage: 9 } }, 'It takes ten minutes to spoil twenty years\' work. Behind us the rows are bumping into each other. On the open band somebody says, very quietly, "Right," and starts buying armour plate.'),
+  C('Read the labels', { st: 'kind', cost: { hours: 1 }, reward: { data: 18, xp: { engineering: 4 } } }, 'Each one has the name of the ship it came off, the date, and who was aboard. On most of them there is a second line in another ink. "Seen since. Doing well."')]);
+E('colony', 'town', 'Tuppence', [3, 4], 'wonder',
+  'Tuppence: eleven thousand people under a patched dome, with a pump from one ship and streetlights from another. The Hall took it off the chart years ago. Nobody has raided it since she put her flag up. The mayor has a chain of office made of hose clips. "You\'ll be here to arrest our Augusta," he says.', [
+  C('Look round first', { st: 'honest', next: 'round' }, ''),
+  C('Say yes, and pay for dinner', { st: 'practical', cost: { salvage: 3 }, reward: { data: 18 } }, 'Nobody is rude about it. They have been expecting somebody for nineteen years, and had thought that it might be about the gate. Dinner is very good, and it is eaten mostly in silence.')], {
+  round: { text: 'There is a school with ship\'s portholes for windows, and a clinic with one bed and no screen on its reactor. The array went to her ship last winter. "She offered to leave it," says the doctor. "We made her take it. We said, you\'re the one who gets shot at." She looks at the bare reactor for a moment.', choices: [
+    C('Fit the clinic with one of ours', { st: 'kind', key: 'town', cost: { salvage: 7 }, reward: { gate: 1, xp: { medical: 6 } } }, '{engineering} has it humming by dark. The doctor says that she will write to Augusta, and tell her that the town has its own now, and she can stop wearing two.'),
+    C('Put the town back on the chart', { st: 'honest', key: 'fair', cost: { hours: 0.5 }, reward: { data: 20 } }, '{science} draws it in by hand and signs it. The mayor asks how big the dot is. You show him. He goes and fetches his wife to look at it.')] } });
+E('signal', 'school', 'Hook practice', [3, 5], 'humor',
+  'We pick up a repeating signal: clang, groan, "Again, dear." An old woman in a deck chair is teaching nine young Wreckers to throw a grapple at a dead hulk. They are dreadful. One of them has hooked the deck chair. She has seen us, and she waves. She thinks we are the new class.', [
+  C('Join the back row', { st: 'bold', key: 'latch', cost: { hours: 1 }, reward: { xp: { engineering: 4 } } }, 'You learn to throw it. {engineering} learns the other thing, which is that every clamp in the family has the same release, and it is on the left. "So they can\'t hurt themselves, dear," says the old woman.'),
+  C('Hook the hulk for them', { st: 'kind', reward: { salvage: 6 } }, 'One clean throw from the tractor crew, first time. Applause. The old woman gives us a prize. It is a very small cup, and inside it, folded up, is a generous amount of money.'),
+  C('Send them home', { st: 'practical', cost: { threat: 3 }, reward: { lumite: 4 } }, 'You use the voice. Nine young Wreckers pack up at once and say sorry, and leave all the fuel behind. The old woman looks at you as though you had cancelled a birthday.')]);
+E('distress', 'queue', 'Forty beds', [4, 5], 'tension',
+  'The hospital ship Good Morning has been sitting in front of a dark gate for six days. She has forty patients. The way round takes nine. Tied up beside her is one of the Court\'s tugs, whose captain has not slept either. "Auntie said to get them round first," he says. "I\'ve only got the one engine."', [
+  C('Give them our lumite', { st: 'kind', cost: { lumite: 3 }, reward: { xp: { medical: 8 }, data: 8 } }, 'With two tanks the tug can do it in four. {medical} goes across to help settle the worst of them, and comes back without a coat, and will not say who has it.'),
+  C('Add our engines to his', { st: 'bold', cost: { hours: 1.5 }, reward: { gate: 1, salvage: 6 } }, 'A warship and a pirate, pushing the same way. We take them past the worst of it. He says that he will probably be shooting at us on Thursday, and he hopes that we will both miss.'),
+  C('Move six of them to our sickbay', { st: 'practical', cost: { salvage: 3 }, reward: { xp: { medical: 6 }, lumite: 2 } }, 'The six who cannot wait. {medical} has them stable by the end of the watch, and hands them over at the next lane station with a page of notes for each one.')]);
+E('anomaly', 'halfgate', 'The gate that was nearly on', [4, 5], 'mystery',
+  'A gate with no keystone ought to be dark. This one is flickering. Something the size of a fist hangs in the empty socket, and {science} says it is only the shape of the keystone, left in the light, like a warm patch on a chair. For as long as it lasts the gate half works.', [
+  C('Go through the half', { st: 'bold', reward: { threat: -16 }, risk: { chance: 40, penalty: { hull: 22 } } }, 'We come out a day further on, all together, and only slightly out of order. {hunter} will not be trying that. Several people\'s tea has gone cold and one person\'s has gone hot.', 'It works for the front of the ship. The back arrives a second later, and has to be fitted on again. Everybody aboard now has an opinion about it.'),
+  C('Record the shape', { st: 'honest', cost: { hours: 0.5 }, reward: { data: 19 } }, 'It lasts eleven minutes more. {science} gets every facet. With this, and a decent glassworks, someone could make another. It goes to the Hall marked URGENT, and to Tuppence marked FYI.'),
+  C('Drain it before it blows', { st: 'practical', cost: { hull: 8 }, reward: { lumite: 4 } }, 'It gives up what it has with a sort of sigh. The gate goes properly dark, and the tanks go up. It was the sensible thing to do, and nobody enjoys it.')]);
+E('signal', 'solicitor', 'Without prejudice', [4, 5], 'humor',
+  '"Am I addressing the vessel Pathfinder? Splendid. I act for Mrs. Brack." He has a small voice and a large file. Under the Salvage Act a ship that is about to be a wreck may be claimed in advance. She has claimed us. He would be grateful if somebody would sign to say that we have been told.', [
+  C('Sign', { st: 'honest', key: 'fair', reward: { lumite: 3 } }, 'You sign. He is so surprised that he sends over a courtesy basket. It is meant for clients. There are cells of lumite in it, under the pears.'),
+  C('Contest the claim', { st: 'bold', next: 'court' }, ''),
+  C('Claim his ship first', { st: 'practical', need: { dept: 'operations', level: 1 }, reward: { salvage: 5 } }, '{operations} has the form filled in before he has finished the sentence. There is a long rustling of paper. "Oh, that is good," he says faintly, and asks what we would take to withdraw it.')], {
+  court: { text: 'He is delighted. Nobody contests. A hearing is held there and then, with the solicitor as both sides and a retired judge joining us from her bath. The question is whether the Pathfinder is "a wreck, or likely to become one". The judge would like to hear from someone who has seen the engine room.', choices: [
+    C('Call {engineering}', { st: 'honest', cost: { hours: 0.5 }, reward: { hull: 45 } }, '{engineering} speaks for forty minutes. At the end the judge finds for the ship, and also orders that the port coolant line be seen to by a professional. The solicitor sends one. He pays for it himself.'),
+    C('Argue it yourself', { st: 'bold', reward: { data: 22 }, risk: { chance: 40, penalty: { salvage: 6 } } }, '"Not a wreck," says the judge, "though I do see what she means." We are awarded costs, in the form of a copy of the file. The file has everything that Mrs. Brack knows about us in it. It is a lot.', 'You are doing well until the lights on the bridge go out, all by themselves. The judge finds against us for a small sum. We may pay it by post.')] } });
+
+/* ---- people who remember what we did ---- */
+E('signal', 'wick2', 'A card from the spare room', [4, 5], 'wonder',
+  'A picture postcard of a lane station, forwarded four times. "Dear Captain, my sister says I am to stop apologising. I sleep right through now. I thought you should know that the starboard battery is only held on with my patience, and I have brought that with me. Yours, P. Wick."', [
+  C('Write back', { st: 'kind', cost: { hours: 0.5 }, reward: { xp: { security: 8 } } }, 'You tell him to stop apologising. {security} adds two technical questions, and has a reply within the hour, with diagrams. He has drawn a small sun in the corner.'),
+  C('Pin it up on the bridge', { st: 'honest', reward: { data: 10 } }, 'It goes above the chart table, picture side out. In the wrong light you can see the pencil marks where he has drawn the Finders Keepers from memory, with her soft spots shaded in.')], null, { ifKey: 'wick' });
+E('distress', 'town2', 'The Tuppence ferry', [5, 5], 'tension',
+  'A ferry comes up on us with every light on, breaking eleven regulations. It is the mayor of Tuppence, in his hose clips. He has been told that there is going to be a fight. The clinic\'s screen has been running for days without a fault. "We\'d rather like you both to live," he says. "We had a vote."', [
+  C('Promise to try', { st: 'kind', reward: { hull: 45 } }, 'He nods for a while. Then he opens the ferry\'s hold, and it is full of people with welding masks. "In that case," says the mayor, "we may as well see to that plating."'),
+  C('Ask him to talk to her', { st: 'honest', cost: { hours: 0.5 }, reward: { gate: 1, data: 14 } }, 'He has tried. She told him to mind his own dome. But she did ask him what we were like, he says, and she did not interrupt. He shows us where she is waiting.')], null, { ifKey: 'town' });
+
+const has = (R, k) => (R.keys || R.kael || []).indexOf(k) >= 0;
+return B.add({
+  id: 'queen', foe: 'queen', name: 'Augusta Brack', short: 'Brack', title: 'THE WRECKER QUEEN', he: 'she', him: 'her', his: 'her',
+  mine: /Brack|Augusta|Finders Keepers|Tuppence|\bWick\b/,
+  about: 'She runs the biggest family of Wreckers on the frontier, and she has never thrown anything away. Four gates have gone dark so that she can build one.',
+  hunter: 'the Court', hunterTag: 'THE COURT', hunterKind: 'wrecker', traceName: 'BRACK TRACE', traceLook: 'SEE WHAT SHE LEFT', traceMore: 'SEE WHAT ELSE SHE LEFT', traceWait: 'SHE LEFT THIS WHERE WE WOULD FIND IT.',
+  face: { kind: 'wrecker', species: 'human', seed: 41, who: 'AUGUSTA BRACK, FINDERS KEEPERS', boss: 1 },
+  brief: ['Augusta Brack is the Wrecker queen. She has cut the keystones out of four frontier gates, and all four have gone dark. She needs five. When she takes the last one, sixty thousand people on the Sill road lose their only way to a hospital.', 'She used to work for the Hall. Her hunters are her family, and they call themselves the Court. They will try to take your ship home with them in pieces.'],
+  entrance: 'She will hook a part off your ship and use it on you. Brace the side she is after, or hurt her until she lets go.',
+  won: 'BRACK IS BEATEN. THE GATES CAN BE LIT AGAIN.',
+  hunters: { 1: ['repo', 'repo', 'raider'], 2: ['repo', 'hook', 'breaker'], 3: ['hook', 'breaker', 'breaker'], 4: ['breaker', 'breaker', 'corsair'], 5: ['breaker', 'corsair', 'breaker'] },
+  guardians: { 1: 'raider', 2: 'breaker', 3: 'breaker', 4: 'screenship' },
+  contacts: { 1: ['cutter', 'repo', 'raider', 'picket'], 2: ['raider', 'hook', 'repo', 'corsair'], 3: ['breaker', 'hook', 'veil', 'corsair'], 4: ['breaker', 'ironclad', 'snare', 'corsair'], 5: ['breaker', 'swarm', 'snare', 'ironclad'] },
+  enemies, intents, specials, events,
+  tells: { qgrab: { k: 'grapple', t: 'AFTER ONE OF YOUR PARTS', s: 'HOOK' }, qyours: { k: 'lance', t: 'AIMING YOUR OWN GUN', s: 'YOUR GUN', big: 1 }, qthrow: { k: 'guns', t: 'WINDING UP A THROW', s: 'THROW' } },
+  art: {
+    repo: { kit: 'hull', params: { arch: 'dart' }, skin: 'rust', size: .84, ship: { nose: [2.15, 0, 0], eng: [[-1.75, 0, 0]], mv: 'swing', lunge: 12 } },
+    breaker: { kit: 'hull', params: { arch: 'slab' }, skin: 'rust', size: 1.08, ship: { nose: [2.3, .1, 0], eng: [[-2.3, 0, -.3], [-2.3, 0, .3]], guns: [-1.5, 1.5, 0, -.68, 5], mv: 'heavy', lunge: 5 } },
+    queen: { kit: 'hull', params: { arch: 'magpie' }, skin: 'magpie', size: 1.28, ship: { nose: [2.1, 0, 0], eng: [[-2.25, 0, -.36], [-2.25, 0, .38]], guns: [-1.2, 1.3, .1, -.7, 5], mv: 'swing', lunge: 7, fires: [[1.1, .3, -.6], [-.6, .4, .6], [-1.8, .25, -.3], [.3, .5, .1]] } }
+  },
+  tx: {
+    2: [['Pathfinder! Augusta Brack. I\'ve just had your engine noise described to me by three separate nephews.', 'You want to get that looked at. Or I could take it off your hands.'],
+      ['Captain. Through one gate already. I do like a ship that looks after itself.', 'It saves me so much work at the other end.']],
+    3: [['The Hall will have told you that I\'m a thief. I\'m a second opinion.', 'They said that those things were worth nothing. I disagreed with a crowbar.'],
+      ['Mind the fog, Captain. I have four ships lost in there and I know where all of them are.', 'I leave them. They keep the prices up.']],
+    4: [['You\'ll have seen the dark gates by now. I shan\'t tell you that they\'re pretty.', 'I counted who it would hurt. I\'d like you to know I counted. Then I did it.'],
+      ['Eleven years I wrote "not worth mending" for the Hall, Captain. On towns.', 'I gave it up. I\'ve been mending ever since. I do have to get the bits from somewhere.']],
+    5: [['There you are. I can see you from here. Oh, she is lovely. Who did your welding?', 'Don\'t tell me. I\'ll look at it myself when it\'s on the bench.'],
+      ['Last chance to go home with all your doors on.', 'No? No. I\'d have been quite disappointed.']]
+  },
+  phaseLines: {
+    2: ['Well, that was my good side. Boys, use both hooks. We\'re not leaving anything on the shelf.', 'You hit like somebody who has paid for things. Racks out, please.', 'I felt that one in the piano. Yes, I have a piano. It was somebody else\'s.'],
+    3: ['Right! Closing down sale! Everything must go, and most of it is going at YOU.', 'Get the little ones into the boats. No, leave me the big hook. I\'m fond of the big hook.', 'Thirty years I\'ve been picking things up, Captain. Let me show you how I put them down.']
+  },
+  hail: {
+    open: {
+      fair: ['You\'ve been very straight with me the whole way here. It\'s extremely annoying.', 'I hear that you read my letters. All nineteen? Then you know what I\'m going to say.', 'You could have cheated me and you never did. I\'ve told the family to use the good hooks.'],
+      mend: ['You keep putting things back, Captain. I go round after you to see. It\'s like having a very polite ghost.', 'You mended what I broke. Nobody does that. I\'ve half a mind to offer you a job.', 'You left things better than you found them. I used to put that on my forms.'],
+      take: ['You\'ve got sticky fingers for a Navy captain. I noticed. I notice everything that\'s mine.', 'I keep going back for things and finding you\'ve had them. I\'d adopt you if you weren\'t so well armed.', 'You help yourself, don\'t you? Good. So do I. Let\'s see who does it better.'],
+      wick: ['How is Pardoe? Is he eating? You might have told me. I\'d have packed him a bag.', 'I went to my port battery this morning and there wasn\'t a pin in it. Give him my love. I\'m livid.'],
+      latch: ['My aunt says that you came to her class. She says you were the only one who wrote anything down.', 'You\'ve been on my own course, Captain. I ought to charge you for it.'],
+      bait: ['I bought a casing at the sale last week. I haven\'t opened it. It ticks. We\'ll talk about that afterwards.', 'I bought a casing off a Navy ship at the sale. Lovely thing. The dog won\'t go near it.'],
+      town: ['The doctor wrote to me. You gave them a screen. So now I have to fight you, and I shall feel awful the entire time.', 'You\'ve been to Tuppence. You fixed the clinic. I wish you hadn\'t. It was so much simpler on Tuesday.'],
+      sold: ['Nine thousand parts, Captain. I had them all facing the same way.', 'You\'ve been in my field. You didn\'t even look at the labels. I bought some extra plate, thinking about it.'],
+      none: ['Captain! At last. You came straight here. I\'d have shown you round.', 'So you\'re the Pathfinder. I had pictured more chimneys.', 'We\'ve not talked much, you and I. I\'ve been busy. I\'ve been measuring you.'] },
+    cas: ['Eleven thousand people asked nicely for nineteen years. I got tired of nicely.', 'There are thirty keystones in a cupboard at the Hall. I asked for one. They sent you.', 'I know what the last gate costs. Sixty thousand people. I\'ve met some of them. I just can\'t find anyone else who\'ll even do the sum.', 'I wrote the first letter that turned them down. Me. I\'ve a very good memory for my own handwriting.'],
+    close: ['Now, hold still. This goes so much better if you hold still.', 'I\'ll leave your sickbay on. I always do. As for the rest of it, hooks away!', 'Nothing personal, Captain. It\'s your reactor I\'m after.', 'You shoot, I\'ll shop. Shall we?']
+  },
+  epilogue: {
+    win: [
+      'She comes aboard with her hat on and a list. It is an inventory of the Finders Keepers, forty pages, with everybody\'s name against what was theirs. "You\'ll want to give it back," she says. "I always meant to get round to it." Then she asks who did our welding.',
+      'Four keystones go home in four quilts. The gates come on one after another, down the length of the road, and at the last of them a hospital ship called the Good Morning goes through without having to slow down.',
+      'The Hall sends an admiral to take charge of the prisoner. By the time he arrives she has mended his shuttle. He did not know that anything was wrong with it. He sits down with her file, and nineteen letters, and does not come out until supper.',
+      'There were thirty keystones in the cupboard. There are twenty-nine. You signed for it yourself, in full, and the clerk said that he hoped you knew what you were doing. Over a small brown world the ugliest gate ever built comes on, first time.',
+      '"What will you do with her?" says Brack, looking back at her ship. Tow her in, you say, and strip her. She thinks about it. "Do the drives first," she says. "And label everything." She holds your sleeve all the way down the ramp.',
+      'Her family are waiting on the dock, all of them, in their good coats. Nobody has run. An old lady in a deck chair asks whether there will be visiting hours. You say yes. It is not strictly in your power, and you write it down so that it will be.'],
+    byStance: {
+      kind: 'At Tuppence they name a street after the ship. It is a short street, with a pump at each end.',
+      honest: 'Your report has her sums in it, and yours beside them. The Hall asks for a version without the sums. You send them the same one again.',
+      practical: '{engineering} goes over the ship with a checklist and finds that we have come home with two more doors than we left with.',
+      bold: 'In the salvage yards they tell it that you threw her own hook back at her. You have never said so. You have never quite said that you didn\'t.' },
+    loss: [
+      'She does it properly. The boats go first, with blankets and sandwiches. Then she walks through the Pathfinder on her own with a pot of labels. On the bridge she stops. She writes "One careful owner", and she sits down for a while.',
+      'We go home by tug, holding ticket number eighty. It takes nine days, by way of a gate with nothing in it. Somewhere behind us the fifth light comes on over Tuppence, and all along the Sill road the lamps go out.',
+      'The Hall gets an invoice. One cruiser, in parts. Labour, no charge. At the foot of it there is a line in ink. "They were very good. Send something to their mothers. I have."',
+      'Somewhere in a field of nine thousand parts there is now a row of ours, all facing the same way. Every label has a name on it. She comes by in the spring and adds the second line. "Seen since. Doing well."']
+  },
+  /* the last fight, changed by what we did on the way */
+  prep(f, R) {
+    const E = f.enemy, out = [], say = t => out.push({ t });
+    if (has(R, 'wick')) { E.bare = 1; say('Wick has her firing pins, so she has no broadside.'); }
+    if (has(R, 'latch')) { E.slips = 1; say('The clamp on her first hook will not hold.'); }
+    if (has(R, 'bait')) { E.bait = 1; say('The first hook that lands will set off the casing we sold her.'); }
+    if (has(R, 'town')) { E.screenMax = Math.max(0, E.screenMax - K.PIP); E.screen = Math.min(E.screen, E.screenMax); say('Tuppence has its own screen now, and she has one less.'); }
+    if (has(R, 'sold')) { E.armour += 1; E.armourMax = Math.max(E.armourMax || 0, E.armour); say('She has bought extra plate since you emptied her field.'); }
+    return out;
+  },
+  before(R) {
+    if (!has(R, 'town') && !has(R, 'mend')) return null;
+    return { name: 'Tea first', text: 'She comes over alone in a rowing boat of a tender, with a flask. "I don\'t usually," says Augusta Brack. "But you\'ve been decent, and I like to see a thing before I take it apart." She walks round the bridge. She does not touch anything. It is plainly costing her a great deal.', choices: [
+      C('Offer her a keystone', { st: 'kind', reward: { hull: 40 } }, '"From the cupboard," she says. "And they\'d let you?" You tell her the truth, which is that you don\'t know. "No," she says. "But you\'d ask." She tightens something under your chair on her way out. The whole ship runs quieter.'),
+      C('Show her the engine room', { st: 'honest', reward: { xp: { engineering: 10 } } }, 'She and {engineering} are down there for an hour. There is shouting, and then laughing. She leaves by the cargo lock, wiping her eyes. "I\'ll try not to hurt it," she says.'),
+      C('Count the spoons', { st: 'practical', reward: { salvage: 6 } }, 'All there. There is one more than there was before, in fact, and it is silver. {security} finds the note under the flask. "For your trouble. See you in ten minutes."')] };
+  },
+  lines: {
+    log: {
+      trace: ['We found where Brack had been. She had tidied up after herself.', 'Another of her stops. Every bolt was sorted by size, and I am afraid that Engineering was impressed.', 'Picked up her trail again. She leaves receipts.', 'Brack passed this way. Somebody had swept the floor and taken the door.'],
+      kael: ['Brack was waiting, in a ship made of other people\'s ships. She said ours was lovely. I believe she meant it.', 'We found her. She asked who did our welding, and then she threw a hook at us.', 'The Finders Keepers came round to meet us with every crane out, like a woman opening her arms.'],
+      late: ['She is close. I have had everything loose on the bridge tied down.', 'Not far now. I have read all nineteen of those letters twice.'],
+      endWon: ['Brack is beaten. She gave me a list of what to give back, and to whom. It will take a year. I find I am looking forward to it.', 'It is over, and the gates are coming on again. I counted our doors this evening. They are all here.']
+    },
+    voice: {
+      arrive_trace: ['Brack\'s been here. You can tell. It\'s cleaner than it was.', 'She has left something for us. She has also taken the bin.', 'This was hers. There\'s a label on it.', 'One of her stops, Captain. I\'d count the lifeboats before we go.'],
+      ev_kael: ['engineering|I don\'t approve of her. I\'d like to see her workshop, that\'s all. For an hour. Or two.', 'security|I\'ve counted the spoons. I\'ll be counting them again tomorrow.', 'science|Her sums are right. I had hoped to find that they weren\'t.', 'medical|She leaves the sickbays alone. I can\'t decide if that makes it better.', 'operations|She knows how late every ship was. The Hall doesn\'t. I\'ve just checked.', 'engineering|She was told to write that off, and she went back and mended it. I\'ve wanted to do that.']
+    },
+    offers: { trace: ['The Court have packed up and gone, and left the leftovers in rows. We can take one thing. It already has a label on it.', 'A crate with a slip that says FREE TO A GOOD HOME. {security} has been round it twice. There is time to lift one thing.', 'Her people stacked this for collection and nobody has collected it. One thing, and we ought to be quick.'] },
+    arr: { trace: ['A patch of space, very tidy. Everything worth having has been unscrewed.', 'Lamps in a neat row, and a notice in good handwriting.', 'Somebody has been here with a broom and a crowbar.', 'Empty mountings, all of them labelled. This is Brack\'s work.'] },
+    sec: { 2: ['Half the frontier\'s scrap is out here, and the Court has first pick of it. They will have seen us already. They will have priced us.'], 3: ['Fog like wet wool. {boss} grew rich in here, on ships that other people had stopped looking for.'], 4: ['The gates on this road went dark in the spring. She left lamps out, and a notice to say sorry.'], 5: ['One lit gate left on the road, and {boss} between us and it. Behind her is something round, and home made.'] },
+    hail: {
+      rear0: ['Pathfinder? The Court would like a word. It\'s "hands up". That\'s two words. Sorry.', 'Hello, Navy. Auntie sent us to collect. We\'ve brought our own bags.', 'We\'ve been behind you since breakfast. You dropped a panel. We picked it up. It\'s ours now.', 'Good day! We are here about your engine. No, there\'s nothing wrong with it. That\'s the point.'],
+      rear1: ['Us again. Auntie says we came home with nothing last time, and that it was embarrassing for everyone.', 'Second visit, Pathfinder. We\'ve got a bigger hook. Look at it. LOOK at it.', 'You hurt our Dorrie\'s feelings last time. And his ship.', 'I\'ve got a list from Auntie. You\'re on it twice.'],
+      rear2: ['Third time. She\'s promised the reactor to somebody now, so you see how we\'re placed.', 'We can\'t go home without something, Pathfinder. A door. One door.', 'I\'ll be honest, we\'ve got quite fond of you. Mum\'s knitted something. Hooks out, everyone.', 'After this one Auntie does it herself. You won\'t like that. We never do.'],
+      rearx: ['Hold still and it\'ll be over by lunch.', 'Mind the paint, everybody. Paint is money.', 'You can keep the sickbay. Auntie\'s very firm about the sickbay.', 'Labels ready? Right. In we go.', 'Hook on the left, hook on the right, and nobody hook me.'],
+      shop: ['Brack buys from me and Brack sells to me. Quite often it is the same thing.', 'No, I can\'t tell you where I got it. Yes, it does have a Navy number on it. Isn\'t that funny.', 'If that lady\'s nephews come in while you\'re here, you are a coat stand.', { t: 'You have got parts missing, captain. Give it a week. They will turn up on my shelf.', if: x => x.off > 0 }],
+      post: ['She robbed us two years ago. Came back in the spring and fixed the roof. We do not know what to put on the card.', 'You are after Augusta? Wipe your feet. That mat was hers.', 'The gate has been dark since April. We get our post by tug now, and it has been read.', 'We had a doctor every month, when there was a gate. Come in. Is yours any good?'],
+      wrk: ['Finders keepers, Pathfinder. It is more or less the whole of the law.', 'Auntie gets first pick, and I get second. I am having your chairs.', 'I am new. Could you point to the expensive parts?', 'We are not with the Court. We are trying to get in. You would look so good on the application.'],
+      wrkx: ['Hooks out. The good hooks.', 'Try to break it along the dotted lines.'],
+      wreck: [
+        { n: 'Prompt Payment', k: 'trader', sp: 'human', who: 'PROMPT PAYMENT · THE PURSER', l: ['The Court had the engine, the cargo and my good chair.', 'They gave me a receipt. I have framed it. I do not know why I framed it.', 'There is one crate they said was beneath them. I was quite hurt.'], a: ['hull', { arch: 'freight', engines: 1, boxes: [7, 9], tear: .4 }, 'guild'] },
+        { n: 'Lot Twelve', k: 'wrecker', sp: 'human', who: 'LOT TWELVE · A LABEL, READ ALOUD', l: ['"Hauler, medium. Drive removed. Pumps removed. Cat removed, by request."', '"Remainder left for whoever is next. Be sensible. A. Brack."', 'The remainder is really quite good.'], a: ['hull', { arch: 'patch', len: 2.1, seed: 23 }, 'wrecker'] },
+        { n: 'Nine Days', k: 'beacon', sp: 'human', who: 'NINE DAYS · AUTOMATIC MESSAGE', l: ['Gate dark. Going the long way round. Fuel for eight days.', 'Day eight. A tug has come. They say they are pirates. They have soup.', 'Leaving the ship. Help yourselves, there is no more room in the tug.'], a: ['hull', { arch: 'freight', engines: 2, boxes: [8, 7], tear: .2 }, 'civil'] }],
+      chatter: [['THE COURT', 'wrecker', 'Whoever has Auntie\'s good crowbar, she knows. That is all. She knows.'], ['THE COURT', 'wrecker', 'Pathfinder\'s got a lovely set of plates on her. I saw them first. I did.'], ['GATE QUEUE', 'trader', 'Number seventy-two? Seventy-two for the tow? He\'s asleep. Seventy-three, then.'], ['LANE POST', 'outpost', 'Still no light on the spring gates. If you have medicine for Long Acre, start now.'], ['TUPPENCE RADIO', 'outpost', 'And the pump is on again, so that is baths for the east side. Good evening to Augusta, if she is listening.']]
+    }
+  }
+});
+});
+/* Captain Thea Ambry of CNS Evensong: a sister ship of ours, posted missing fourteen years ago and still on her last order.
+   Why: one winter somebody was sending forged orders. The Hall's Countersign Office told her to gather the outlying towns and trust nobody
+   who could not give the word for the day. She let it slide once, for a clerk who sounded tired, and lost a town by it. Then the office was
+   closed, so there has been no word since, and she has been asking for one every morning and stopping everybody who hasn't got it.
+   The fight: she flies the way we do. She scans us and fires at our thinnest shield, braces against the gun we used last, and fires two tubes
+   that then have to be loaded. Each Run she carries two of our four teams (from the seed): one from the start, the other from phase 2.
+   Keys: answer, study, close (traces); stores, tubes, voice, office, sorrel, clerk, letter, applegarth, waited, helped (encounters); stood, listened (before). */
+(function (root, make) { if (typeof module === 'object' && module.exports) module.exports = B => make(B, require('./run-events.js'), require('./run-core.js'), require('./run-data.js')); else make(root.RunBosses, root.RunEvents, root.RunCore, root.RunData); })(typeof self !== 'undefined' ? self : this, function (B, EV, RC, D) {
+const kit = RC.kit, NAME = kit.ARC_NAME;
+const C = (label, fx, out, bad) => Object.assign({ label, cost: {}, reward: {}, out }, fx || {}, bad ? { bad } : {});
+
+/* ==================== THE FIGHT ==================== */
+/* our four teams, turned round. t: the rule in one line; tell: said when it starts; turn: what it makes the ship do more of */
+const FITS = {
+  storm:   { name: 'Storm',   turn: 'constrike', t: 'A lance hit on a side you have not braced feeds its screen.', tell: 'Storm parts: a lance hit on an unbraced side feeds its screen. Brace, and it gets nothing' },
+  ember:   { name: 'Ember',   turn: 'contubes',  t: 'A torpedo hit on a side you have not braced sets us burning. Bracing any side puts it out.', tell: 'Ember parts: its torpedoes start fires. Brace any side to put one out' },
+  ghost:   { name: 'Ghost',   turn: 'constrike', t: 'Until you scan it, your shots are 20 less likely to hit.', tell: 'Ghost parts: it is hard to pin down until you scan it' },
+  bulwark: { name: 'Bulwark', turn: 'conbrace',  t: 'Hit it with the gun it braced against and some of the blow comes back.', tell: 'Bulwark parts: hit it where it has braced and it throws some of the blow back' }
+};
+const IDS = Object.keys(FITS), SLIDE = 20, BURN = 6, BURN_TURNS = 3, THROW = 0.6;
+Object.keys(FITS).forEach(k => { D.TRAITS['con_' + k] = { id: 'con_' + k, name: FITS[k].name + ' fit', t: FITS[k].t, mod: {} }; });
+/* two different teams from the Run's seed, in order */
+function fitsOf(seed) { let h = 2166136261 >>> 0; const s = String(seed) + ':evensong'; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } h = (h ^ (h >>> 13)) >>> 0; const i = h % 4, j = (i + 1 + Math.floor(h / 4) % 3) % 4; return [IDS[i], IDS[j]]; }
+const isShip = f => f.enemyId === 'evensong';
+const on = (E, k) => !!E.teams && (E.teams[0] === k || (E.phase > 1 && E.teams[1] === k));
+/* before every move: what she is carrying, said once, and how hard she is to hit */
+function dress(f, E) {
+  if (!isShip(f)) return;
+  if (!E.teams) { E.teams = fitsOf(f.rng); E.traits = ['con_' + E.teams[0]]; }
+  if (E.phase > 1 && E.teams[1] && !E.second) { E.second = 1; E.traits = E.teams.map(k => 'con_' + k); kit.special(f, 'conteam', FITS[E.teams[1]].tell); }
+  E.dodge = D.ENEMIES.evensong.phases[(E.phase || 1) - 1].dodge + (on(E, 'ghost') && !(E.scanned > 1) ? SLIDE : 0);
+}
+const say = (it, t) => { it.tell = t.replace(/\{arc\}/g, NAME[it.arc] || ''); };
+/* our thinnest shield, which is what a scan is for */
+function thin(f) { const L = kit.ARCS.slice().sort((a, b) => f.arcs[a] - f.arcs[b]), low = L.filter(a => f.arcs[a] <= f.arcs[L[0]] + 0.5); return low.length > 1 ? kit.pick(f, low) : low[0]; }
+/* the kind of gun we fired last */
+function lastGun(f) { for (let i = f.log.length - 1; i >= 0; i--) { const e = f.log[i]; if ((e.t === 'hit' || e.t === 'miss') && e.slot) return e.kin ? 'tubes' : 'lances'; } return 'lances'; }
+/* damage with no roll: shield first, and never the last of the hull */
+function sting(f, n, arc, id, text) {
+  const a = arc ? Math.min(f.arcs[arc], n) : 0, h = Math.min(n - a, Math.max(0, f.ship.hull - 1)); if (arc) f.arcs[arc] -= a; f.ship.hull -= h;
+  kit.special(f, id, text(Math.round(a), Math.round(h)), { arc: arc || undefined, d: { ph: Math.round(h), arc: arc || undefined, ap: arc ? a / RC.arcCap(f) * 100 : 0 } });
+}
+/* our own fire, at the start of each of her moves */
+function smoulder(f, E) {
+  if (!(E.lit > 0)) return;
+  if (f.brace) { E.lit = 0; kit.special(f, 'conout', 'Braced, and damage control gets to the fire. It is out'); return; }
+  E.lit--; sting(f, BURN * f.dmgScale, null, 'conburn', (a, h) => 'We are burning: ' + h + ' hull. ' + (E.lit ? 'Brace any side to put it out' : 'It burns itself out'));
+}
+/* one shot of hers, and what her fit makes of it */
+function shoot(f, E, atk, arc, mul) {
+  if (f.over) return; const n = f.log.length, ph = E.phase; kit.enemyAttack(f, atk, arc, mul); if (f.over || E.phase !== ph) return;
+  const L = f.log.slice(n); if (!L.some(e => e.t === 'hitTaken') || L.some(e => e.t === 'braced')) return;
+  if (atk === 'lance' && on(E, 'storm') && E.screen < E.screenMax && !kit.heldBack(f, 'feed its screen')) { E.screen = Math.min(E.screenMax, E.screen + kit.PIP); kit.special(f, 'confeed', 'Storm: the hit feeds its screen. Bracing would have stopped it'); }
+  if (atk === 'torp' && on(E, 'ember') && !(E.lit > 0)) { E.lit = BURN_TURNS; kit.special(f, 'conlight', 'Ember: we are on fire. Brace any side to put it out'); }
+}
+/* what she does when no drill is running, weighted by what she is carrying */
+function choose(f, E) {
+  const W = isShip(f) ? { constrike: 6, contubes: E.shut && !(E.phase > 1) ? 0 : 3, conbrace: E.phase > 2 && !on(E, 'bulwark') ? 0 : 2 } : { constrike: 3, contubes: 3, conbrace: 3 };
+  if (E.teams) E.teams.forEach(k => { if (on(E, k) && W[FITS[k].turn]) W[FITS[k].turn] += 2; });
+  if (E.lastMove === 'conbrace' || E.lastMove === 'contubes') W[E.lastMove] = 0;
+  const K = Object.keys(W), T = K.reduce((a, k) => a + W[k], 0); let r = kit.rnd(f) * T; for (const k of K) if ((r -= W[k]) < 0) return k; return 'constrike';
+}
+const ready = {
+  conturn(f, E) { const k = choose(f, E); E.lastMove = k; E.intent = kit.makeIntent(f, k, k === 'constrike' ? 'lance' : null); if (ready[k]) ready[k](f, E, E.intent); else dress(f, E); },
+  conscan(f, E) { dress(f, E); },
+  constrike(f, E, it) { dress(f, E); if (on(E, 'ghost') && !(E.scanned > 1)) say(it, 'It keeps slipping sideways. Scan it and your shots will find it again.'); else if (on(E, 'storm')) say(it, 'A hit on a side you have not braced will feed its screen.'); },
+  conshot(f, E, it) { dress(f, E); it.arc = thin(f); say(it, 'It has read us. This shot goes for our thinnest shield, {arc}. Brace {arc}' + (on(E, 'storm') ? ', or the hit feeds its screen.' : '.')); },
+  conbrace(f, E, it) { dress(f, E); E.guard = lastGun(f); it.guard = E.guard; const back = on(E, 'bulwark') ? ', and some of the blow comes back at you.' : '.'; say(it, E.guard === 'tubes' ? 'You fired torpedoes last, so it has braced against them. They do half this turn' + back + ' Lances do not.' : 'You fired lances last, so it has braced against them. They do half this turn' + back + ' Torpedoes do not.'); },
+  contubes(f, E, it) { dress(f, E); say(it, (E.jam ? 'One of its tubes is open on your {arc} side. The other is jammed. ' : 'Both its tubes are open on your {arc} side. ') + (on(E, 'ember') ? 'Brace {arc}, or the hit starts a fire.' : 'Brace {arc}. After this it has to load.')); },
+  conload(f, E) { dress(f, E); },
+  concharge(f, E) { dress(f, E); },
+  conalpha(f, E) { dress(f, E); }
+};
+const loadNext = E => { if (!(E.queue && E.queue.length)) E.queue = ['conload']; else if (E.queue[0] !== 'conload' && E.queue[0] !== 'reform') E.queue.unshift('conload'); };
+const specials = {
+  conturn() { },
+  conscan(f, E) { smoulder(f, E); if (E.blind) { E.blind = 0; E.queue = null; kit.special(f, 'conblind', 'It scans us and learns nothing. Somebody aboard has pulled the plug'); return; } kit.special(f, 'conscan', 'It has scanned us. It knows which of our shields is thinnest'); },
+  constrike(f, E, it) { smoulder(f, E); shoot(f, E, 'lance', it.arc, 1); },
+  conshot(f, E, it) { smoulder(f, E); shoot(f, E, 'lance', it.arc, D.INTENTS.conshot.mul); },
+  contubes(f, E, it) { smoulder(f, E); const ph = E.phase; for (let i = 0; i < (E.jam ? 1 : 2); i++) if (E.phase === ph) shoot(f, E, 'torp', it.arc, 1); if (!f.over && E.phase === ph) loadNext(E); },
+  conload(f, E) { smoulder(f, E); kit.special(f, 'conload', 'It loads its tubes'); },
+  conbrace(f, E, it) {
+    smoulder(f, E); if (!on(E, 'bulwark')) return;
+    const n = f.log.reduce((a, e) => a + (e.t === 'hit' && e.turn === f.turn && (it.guard === 'tubes') === !!e.kin ? e.screen + e.hull : 0), 0); if (!(n > 0)) return;
+    sting(f, n * THROW, 'fore', 'conback', (a, h) => 'Bulwark: it was braced for that. ' + (a ? a + ' off our fore shield' : '') + (a && h ? ' and ' : '') + (h ? h + ' hull' : ''));
+  },
+  concharge(f, E) { smoulder(f, E); kit.special(f, 'concharge', 'Its reactor winds up. Next turn everything it has goes off at once'); },
+  conalpha(f, E, it) { smoulder(f, E); const ph = E.phase; shoot(f, E, 'lance', it.arc, 0.58); for (let i = 0; i < 2; i++) if (E.phase === ph) shoot(f, E, 'torp', it.arc, 0.47); }
+};
+const intents = {
+  conturn:  { name: 'Next move', ready: ready.conturn },
+  constrike:{ name: 'Lance', line: 'Its lance goes for your {arc} side', ready: ready.constrike },
+  conscan:  { name: 'Scan', open: 1, slow: 1, line: 'It scans us', tell: 'It is scanning us, just as we would. Next turn it fires at whichever of our shields is thinnest.', ready: ready.conscan },
+  conshot:  { name: 'Read shot', open: 1, heavy: 1, slow: 1, atk: 'lance', mul: 1.05, line: 'The read shot goes for your {arc} side', ready: ready.conshot },
+  conbrace: { name: 'Brace', open: 1, slow: 1, line: 'It holds its brace', ready: ready.conbrace },
+  contubes: { name: 'Both tubes', open: 1, heavy: 1, slow: 1, atk: 'torp', mul: 2, line: 'Its tubes fire at your {arc} side', tell: 'Both its tubes are open on your {arc} side. Brace {arc}. After this it has to load them.', ready: ready.contubes },
+  conload:  { name: 'Loading', open: 1, slow: 1, line: 'It loads its tubes', tell: 'Its tubes are empty and every hand is loading. It can\'t fire or brace this turn.', ready: ready.conload },
+  concharge:{ name: 'Overcharge', open: 1, slow: 1, line: 'It overcharges', tell: 'It is overcharging its reactor. Next turn it fires everything at once, the way we would.', ready: ready.concharge },
+  conalpha: { name: 'Everything at once', open: 1, heavy: 1, slow: 1, atk: 'lance', mul: 1.17, line: 'Lance and tubes together, at your {arc} side', tell: 'Lance and tubes together, all aimed at your {arc} side. Brace {arc}.', ready: ready.conalpha }
+};
+const enemies = {
+  evensong: { id: 'evensong', name: 'CNS Evensong', faction: 'Lost Concord', role: 'sister ship', sectors: [5, 5], hull: 278, screenPips: 4, armourPips: 2, speed: 10, accuracy: 85, dodge: 0, weakSide: 'aft',
+    about: 'A ship like ours, flown the way we fly.', answer: 'Brace the side it has read. Switch guns when it braces. Hit it hardest while it loads.',
+    attacks: [{ id: 'lance', dmg: 57, kind: 'energy', arcs: 'any' }, { id: 'torp', dmg: 34, kind: 'kinetic', arcs: 'any' }], intents: [{ id: 'conturn', w: 1, atk: 'lance' }],
+    phases: [
+      { at: 1, name: 'By the book', text: 'It scans you, then fires at your thinnest shield. It braces against whichever gun you fired last.', screen: 4, armour: 2, speed: 10, dodge: 0, take: 1, intents: [{ id: 'conturn', w: 1, atk: 'lance' }], rhythm: { first: 0, every: 3, seq: ['conscan', 'conshot'] } },
+      { at: 0.66, name: 'Covers off', text: 'Its screen thins. Anything it was keeping under covers, it uses now.', screen: 3, armour: 3, speed: 10, dodge: 0, take: 1, intents: [{ id: 'conturn', w: 1, atk: 'lance' }], rhythm: { first: 1, every: 3, seq: ['conscan', 'conshot'] } },
+      { at: 0.33, name: 'Everything at once', text: 'It overcharges, then fires all it has at one side. Your hits land harder now.', screen: 2, armour: 0, speed: 12, dodge: 5, take: 1.25, intents: [{ id: 'conturn', w: 1, atk: 'lance' }], rhythm: { first: 1, every: 2, seq: ['concharge', 'conalpha'] } }],
+    parts: [{ id: 'screen', name: 'Screen array' }, { id: 'belt', name: 'Armour belt' }, { id: 'engine', name: 'Engine core' }] },
+  pinnace: { id: 'pinnace', name: 'Evensong Pinnace', faction: 'Lost Concord', role: 'scout', sectors: [1, 3], hull: 74, screenPips: 1, armourPips: 0, speed: 13, accuracy: 78, dodge: 12, weakSide: 'aft', traitPool: ['fast', 'marksman', 'ghost'],
+    about: 'Scans you, then shoots where you are thin.', answer: 'After it scans, brace your thinnest shield. It always goes there.',
+    attacks: [{ id: 'lance', dmg: 26, kind: 'energy', arcs: 'any' }], intents: [{ id: 'constrike', w: 5, atk: 'lance' }, { id: 'close', w: 1 }], rhythm: { first: 0, every: 2, seq: ['conscan', 'conshot'] }, parts: [{ id: 'screen', name: 'Screen array' }, { id: 'engine', name: 'Engine core' }] },
+  consort: { id: 'consort', name: 'Evensong Consort', faction: 'Lost Concord', role: 'escort', sectors: [1, 5], hull: 108, screenPips: 2, armourPips: 1, speed: 10, accuracy: 80, dodge: 4, weakSide: 'port', traitPool: ['armoured', 'heavy', 'marksman'],
+    about: 'Braces against the gun you used last, and fires two tubes that need loading.', answer: 'Take turns with your guns. Hit it while it loads.',
+    attacks: [{ id: 'lance', dmg: 30, kind: 'energy', arcs: 'any' }, { id: 'torp', dmg: 21, kind: 'kinetic', arcs: 'any' }], intents: [{ id: 'conturn', w: 1, atk: 'lance' }], parts: [{ id: 'screen', name: 'Screen array' }, { id: 'engine', name: 'Engine core' }] }
+};
+
+/* ==================== WHAT YOU BRING TO THE LAST FIGHT ==================== */
+const has = B.has, count = (R, k) => (R.keys || []).filter(x => x === k).length;
+/* everything that might make her listen, the strongest first */
+const PROOF = [
+  ['sorrel', 'Read her the names from Tansy Rise', 'kind', 'You read sixty-two names. Around the fortieth somebody on her bridge starts saying them with you.'],
+  ['office', 'Send her the closing notice', 'honest', 'She reads it aloud. The Countersign Office, closed, eleven weeks after her last order. "Then who have I been writing to?" she says.'],
+  ['clerk', 'Play her the forger\'s statement', 'honest', 'She listens to an old man say that he was paid forty in cash and did the voice himself. "He sounded so tired," says Ambry. "I was being kind."'],
+  ['log', 'Read her own log back to her', 'honest', 'You read her the page about Sorrel Down, in her words. She lets you get to the end of it. Nobody has ever read it to her before.'],
+  ['letter', 'Send over ticket nine\'s letter', 'kind', 'It says they were frightened, and she was polite, and they are home now, thank you, and she may stop. It is signed by twenty-six people.'],
+  ['applegarth', 'Tell her about Applegarth', 'kind', 'You tell her that there are eight hundred people there now and a school play about her. There is a silence. "Who plays me?" she says.']
+];
+const proof = R => PROOF.filter(p => p[0] === 'log' ? count(R, 'study') >= 2 : has(R, p[0]));
+function before(R) {
+  const P = proof(R); if (!P.length) return null; const sure = P.length > 1;
+  return { name: 'The word for today', tone: 'tension', text: sure
+      ? '"Unknown ship, this is CNS Evensong. What is the word for today?" There isn\'t one, and there hasn\'t been for fourteen years. But we have more than one thing here that she ought to see, and she hasn\'t fired yet.'
+      : '"Unknown ship, this is CNS Evensong. What is the word for today?" We don\'t have it. Nobody does. We have one thing that might make her stop and think, and she hasn\'t fired yet.',
+    choices: P.slice(0, 3).map(p => C(p[1], { st: p[2], key: sure ? 'stood' : 'listened' }, p[3] + (sure ? ' Then: "All hands, stand down." The crew do. The old guns are on automatic, and nobody aboard remembers how to stop them.' : ' It isn\'t the word. But she tells her crew to keep the tubes shut while she thinks.')))
+      .concat([C('Say nothing, and arm', { st: 'practical' }, '"That is what the last one said," says Ambry, and closes the channel. She sounds as if she had been hoping.')]) };
+}
+function prep(f, R) {
+  const E = f.enemy, T = fitsOf(R.seed), n = k => FITS[k].name, out = [], auto = has(R, 'stood'); E.teams = auto ? [T[0]] : T; E.traits = ['con_' + T[0]];
+  if (auto) {   /* the crew have stood down: a smaller fight with whatever is still switched on */
+    E.auto = 1; E.hullMax = E.hull = Math.round(E.hullMax * 0.8); f.dmgScale *= 0.95; R.flags.kaelPh2 = R.flags.kaelPh3 = 1;
+    out.push({ t: 'Her crew have stood down. Only the automatic guns fight on, with ' + n(T[0]) + ' parts. ' + FITS[T[0]].t });
+  } else out.push({ t: has(R, 'stores') ? 'It is wearing ' + n(T[0]) + ' parts. ' + FITS[T[0]].t + ' Under covers, by its stores list: ' + n(T[1]) + '.' : 'It is wearing ' + n(T[0]) + ' parts. ' + FITS[T[0]].t + ' Something else is still under covers.' });
+  if (has(R, 'listened')) { E.shut = 1; out.push({ t: 'She has kept her tubes shut for now.' }); }
+  if (has(R, 'tubes')) { E.jam = 1; out.push({ t: 'One of its tubes is jammed, as we were told.' }); }
+  if (has(R, 'voice')) { E.blind = 1; out.push({ t: 'Somebody aboard has unplugged its first scan.' }); }
+  kit.special(f, 'conteam', FITS[T[0]].tell); dress(f, E); return out;
+}
+
+/* ==================== WHAT SHE LEFT: two in each sector, in order ==================== */
+const T = (part, v, name, text, choices) => ({ id: 'con_t' + part + v, kind: 'kael', part, name, sectors: [part, part], tone: 'mystery', text, choices });
+const traces = [
+  T(1, 'a', 'Paid for', 'A Concord supply store, emptied, swept and locked again. There is a receipt pinned inside the door for everything that was taken, down to the string. It is signed for CNS Evensong. {operations} looks her up. She was posted missing fourteen years ago. The ink is still damp.', [
+    C('Copy the receipt', { st: 'honest', key: 'study', cost: { hours: 0.5 }, reward: { data: 14 } }, 'Forty blankets, nine drums of soup, one ball of string. {science} checks the hand against the Navy\'s records. It is Captain Thea Ambry\'s, and she has always crossed her sevens.'),
+    C('Leave a receipt of our own', { st: 'bold', key: 'answer', cost: { salvage: 2 }, reward: { xp: { operations: 5 } } }, 'One tin of biscuits, left with thanks, CNS Pathfinder. When we look back from the edge of scanner range there is a small ship at the door, reading it.')]),
+  T(1, 'b', 'Please wait here', 'A Concord distress code, a proper one, in a pattern nobody has used in fourteen years. It isn\'t asking for help. "This is CNS Evensong. A ship is coming for you. Please wait where you are. Do not go with anybody who can\'t give the word."', [
+    C('Trace where it was sent from', { st: 'practical', key: 'study', cost: { hours: 0.5 }, reward: { xp: { science: 5 } } }, 'From everywhere, says {science}. She has left one of these at every stop, and winds them up again when she passes. This one was wound on Tuesday.'),
+    C('Send back our name', { st: 'honest', key: 'answer', cost: { threat: 3 }, reward: { data: 14 } }, '"Pathfinder," you say, "Concord Navy." There is a long crackle. "Our Pathfinder is still on the slip," a woman\'s voice says, quite kindly. "It was a good try."')]),
+  T(2, 'a', 'Log, the first page', 'A page of ship\'s log, in a sealed tube, as regulations ask. "Somebody is sending false orders in the Hall\'s voice. Towns are packing up and walking into traps. We are to gather them in, and trust nobody who can\'t give the day\'s word. Quite right too. T. Ambry."', [
+    C('Look up that winter', { st: 'honest', key: 'study', cost: { hours: 0.5 }, reward: { data: 16 } }, 'It is all in the archive, under Fraud. Eleven towns were tricked in one winter. The forgers were never caught, and the Evensong was sent because she was nearest.'),
+    C('Put it back for her', { st: 'kind', key: 'answer', reward: { xp: { medical: 4 } } }, 'She leaves the pages behind so that somebody will know what happened, {medical} thinks. You add the date underneath, today\'s, and sign it.')]),
+  T(2, 'b', 'Three hundred and forty', 'A landing field with chalk lines on it, one square to a family. Three hundred and forty names, and a tick beside each. On the last square somebody has written, in the same neat hand, "And one goat. All aboard. We got here in time."', [
+    C('Count the ticks', { st: 'honest', key: 'study', cost: { hours: 0.5 }, reward: { xp: { science: 6 } } }, 'All there, and the goat. The raiders came the next morning, by the burn marks, and found chalk. It was very good work. {security} says so out loud.'),
+    C('Take the field lamps', { st: 'practical', key: 'close', reward: { salvage: 6 } }, 'They come up easily. There is a stock number on each one, and under it a note asking for them to be returned to the Evensong when convenient.')]),
+  T(3, 'a', 'Log, the page she kept', '"Recalled today. Leave Sorrel Down, come north at once. I asked for the word and the clerk said, oh, please, Captain, it has been such a long shift. He sounded so tired. I let it go. I have written this down because I want to remember what kindness cost."', [
+    C('Read it to the bridge', { st: 'honest', key: 'study', cost: { hours: 0.5 }, reward: { xp: { security: 6 } } }, 'Nobody says anything until {operations} does. "I\'d have let it go as well." A few people nod. It is the sort of thing that anybody would do on an ordinary day.'),
+    C('Tell her we would have too', { st: 'kind', key: 'answer', cost: { threat: 3 }, reward: { data: 16 } }, 'You say it on the open channel, not expecting much. After a time the small voice comes back. "Yes. That\'s how it works, you see. It has to be something that a decent person would do."')]),
+  T(3, 'b', 'The other field', 'Another landing field, more chalk. Squares for two hundred and six people at Sorrel Down, and not one tick. She came back. You can tell, because somebody has gone round and drawn over every line again, so that the rain wouldn\'t have them.', [
+    C('Look for what happened after', { st: 'practical', key: 'study', cost: { hours: 0.5 }, reward: { data: 17 } }, 'There is an old ore road behind the ridge, and it has been walked on by a good many people with bags. {science} photographs it twice. She was looking at the field. She may never have looked behind the hill.'),
+    C('Don\'t stay long here', { st: 'practical', key: 'close', reward: { threat: -8 } }, 'We go quietly. Two of her pinnaces are sitting high above the field with their lights off, and don\'t turn a head as we pass. They aren\'t there for us.')]),
+  T(4, 'a', 'Good morning', 'She has left her outgoing calls in order. "Good morning. Evensong, asking for the word for today." There is one for every day, for fourteen years. Around the second year she starts to add a little about the weather.', [
+    C('Listen to a year of them', { st: 'kind', key: 'study', cost: { hours: 1 }, reward: { data: 20, xp: { medical: 3 } } }, 'Some are cheerful. There is one with a cake in it. She never once sounds angry that nobody answers. In the autumn she apologises for bothering them.'),
+    C('Say good morning back', { st: 'bold', key: 'answer', cost: { threat: 4 }, reward: { xp: { operations: 7 } } }, 'You do it at the proper hour, on the proper channel. It is quiet for so long that {operations} checks the set. "And the word?" she says at last. You have to tell her that you don\'t have it.')]),
+  T(4, 'b', 'Why she went quiet', 'A page folded very small. "The Hall called today, or someone did. They knew my name and my ship and my mother\'s street. Everybody who calls us by name wants us to leave somebody behind. I have told Signals to stop answering."', [
+    C('Find out who was calling', { st: 'honest', key: 'study', cost: { hours: 0.5 }, reward: { data: 18 } }, 'It was the Hall. It was really them, in the third week, with a rescue ship and a warm berth ready. They called for a month, wrote MISSING in the book, and went on to the next thing.'),
+    C('Use the quiet', { st: 'practical', key: 'close', cost: { lumite: 1 }, reward: { threat: -11 } }, 'If they don\'t answer calls, then they don\'t check who is making them. {operations} sends her Escort a dull message about soup, and they leave us alone for a while.')]),
+  T(5, 'a', 'The watch bill', 'This week\'s watch bill, in her hand: seventy-one names, fourteen years on, and not one relieved. Somebody has a birthday on Thursday. Beside the forenoon watch she has written, "Unknown ship may arrive. Be polite. Ask for the word. Load both tubes."', [
+    C('Learn the names', { st: 'kind', key: 'study', cost: { hours: 0.5 }, reward: { xp: { medical: 7 } } }, '{medical} copies them onto a card and props it up by the bed count. If this goes badly we will want to know who we are looking for. If it goes well we will want seventy-one cups.'),
+    C('Wish them a happy Thursday', { st: 'bold', key: 'answer', cost: { threat: 3 }, reward: { data: 18 } }, 'It goes out in clear. Nothing comes back from the Evensong, officially. One of her pinnaces blinks its cabin light on and off, and on, as if somebody had leaned on the switch.')]),
+  T(5, 'b', 'Log, the last page', '"To whoever finds these. If you are false, you will use them against me, and well done. If you are real, then I am sorry, because I am going to ask you for something that you can\'t have, and I won\'t be able to stop asking. T. Ambry."', [
+    C('Put the pages in order', { st: 'honest', key: 'study', cost: { hours: 0.5 }, reward: { xp: { science: 7 } } }, 'Laid out on the chart table they make about an evening\'s reading. {science} squares the edges. It is the record of a good officer doing exactly what she was told.'),
+    C('Write "we are real" under it', { st: 'kind', key: 'answer', cost: { threat: 3 }, reward: { data: 18 } }, 'You leave it where her Escort will find it. Anybody could have written that, of course. You think about it for some time, and there isn\'t one thing you could add.')])
+];
+
+/* ==================== ENCOUNTERS OF HER OWN ==================== */
+const E = (kind, id, name, sectors, tone, text, choices, stages, after) => Object.assign({ id: 'con_' + id, kind, name, sectors, tone, text, choices }, stages ? { stages } : {}, after ? { ifKey: after } : {});
+const meets = [
+  E('colony', 'waiting_room', 'The waiting room', [1, 2], 'warmth',
+    'Twenty-six people are living in a ferry terminal, because six years ago a very polite captain told them to wait there. They have taken numbers. They have a choir and two factions. A woman holding ticket nine asks if we are the ship.', [
+    C('Tell them yes, and take them home', { st: 'kind', key: 'waited', cost: { hours: 1.5 }, reward: { gate: 1, xp: { operations: 5 } } }, 'They board in the order of their tickets, and nobody pushes. Ticket nine folds hers into her purse. Their town is still there. The neighbours have been watering things.'),
+    C('Tell them nobody is coming', { st: 'honest', cost: { hours: 0.5 }, reward: { data: 15 } }, 'There is a silence, and then a sort of general breath out. By evening they have found the ferry\'s keys, which had been hanging on a hook marked KEYS.'),
+    C('Leave soup and wish them luck', { st: 'practical', cost: { salvage: 3 }, reward: { lumite: 3 } }, 'They write it down under Deliveries. The terminal\'s fuel is no use to anybody waiting, they say, and roll three cells out to us.')]),
+  E('signal', 'auditor', '212 receipts', [1, 3], 'humor',
+    'A Guild auditor has parked across our bow with a box. The Evensong has been taking goods in the Concord\'s name for fourteen years and leaving receipts, and here is the Concord. There are two hundred and twelve of them. She has brought a pen.', [
+    C('Sign for the lot', { st: 'bold', cost: { salvage: 5 }, reward: { lumite: 3, xp: { operations: 4 } } }, 'You sign two hundred and twelve times. She stamps each one, thanks the Navy for its custom, and pays out a loyalty discount in lumite, which she says is only fair.'),
+    C('Go through them with her', { st: 'honest', key: 'stores', cost: { hours: 1 }, reward: { data: 14 } }, 'It takes both of you an hour. Blankets, soup, seed. And near the bottom, a full set of ship\'s parts, listed by type. {security} asks whether we might keep a copy of that one.'),
+    C('Refer her to Meridian Hall', { st: 'practical', reward: { xp: { medical: 4 } } }, 'She has written to Meridian Hall. She shows you the replies, which are both the same reply. {medical} gives her a sandwich.')]),
+  E('distress', 'lifeboat_club', 'The volunteers', [1, 3], 'warmth',
+    'Lifeboat Second Wind is out again, eight volunteers in home-made jackets. The Evensong\'s old code goes off every month, and every month they launch, because the rule is that you go. They have been forty-one times. They ask if we would like to come.', [
+    C('Go along with them', { st: 'kind', next: 'buoy' }, ''),
+    C('Go for them, and let them rest', { st: 'practical', cost: { hours: 1 }, reward: { salvage: 9 } }, 'There is nobody there, as they said. There is a very good buoy, though, and forty-one little flags planted round it, and some tidy scrap. We plant a forty-second.'),
+    C('Give their engine an hour', { st: 'kind', cost: { salvage: 3 }, reward: { gate: 1, xp: { engineering: 4 } } }, '{engineering} finds a tea towel in the intake. It has been there for some time and was, they admit, looked for. They pay us in local knowledge.')], {
+    buoy: { text: 'The buoy has a door in it, and the coxswain has never opened it, out of respect. Inside are a clockwork timer, a flask and a card. "Wound by hand. If you came because you heard this, thank you. T. Ambry." Nobody in the boat says anything for a bit.', choices: [
+      C('Stop the clock', { st: 'practical', cost: { hours: 0.5 }, reward: { data: 16 } }, 'It ticks twice more and gives up. The coxswain looks at her watch. They will go out next month as well, she says, just to be certain that it isn\'t calling.'),
+      C('Give them the card', { st: 'honest', reward: { xp: { medical: 6 } } }, 'It is going up in the boathouse, over the kettle. In forty-one launches it is the first time that anybody has said it.')] } }),
+  E('distress', 'cold_pinnace', 'Anybody except you', [1, 2], 'humor',
+    'One of the Evensong\'s own pinnaces, dead in space with a frozen fuel line. Three very young officers would be grateful for help from any passing ship. They have a list of ships that they may not accept help from, and at the top of it is us.', [
+    C('Thaw it, and say we never came', { st: 'kind', key: 'helped', cost: { hours: 0.5 }, reward: { threat: -10 } }, 'They face the wall while {engineering} works, so as to be able to swear to it. On the way out somebody says, to the wall, "Thank you very much, nobody."'),
+    C('Ask them to read the list again', { st: 'honest', reward: { data: 12, xp: { security: 3 } } }, 'They read it. It says "a false Pathfinder". There is a whispered argument about whether that makes a real one all right. They give us their weather log while they think.'),
+    C('Tow them off and keep the fuel', { st: 'bold', cost: { threat: 6 }, reward: { lumite: 4 } }, 'It was frozen anyway. We leave them outside a trading post with bus money. They ask for a receipt, and {security}, to their great surprise, writes one.')]),
+  E('colony', 'applegarth', 'Evensong Day', [2, 3], 'warmth',
+    'Applegarth is having its festival. The town was three hundred and forty people and a goat when the Evensong got them out ahead of the raiders, and there is a play about it every year. The mayor knows whom we are after. She asks us to stay for the play anyway.', [
+    C('Stay, and watch it', { st: 'kind', key: 'applegarth', cost: { hours: 1 }, reward: { data: 18 } }, 'The captain is played by a girl of ten in a paper hat. She says, "Has everybody got their coats?" and the whole hall answers. It is, the mayor says, the one line that they know is accurate.'),
+    C('Tell them what she does now', { st: 'honest', cost: { hours: 0.5 }, reward: { gate: 1, xp: { security: 4 } } }, 'They hear about the ships she has stopped and the people still waiting. An old man at the back stands up. "Then somebody had better go and fetch her," he says, and tells us the short way.'),
+    C('Buy fuel, and slip away', { st: 'practical', cost: { salvage: 3 }, reward: { lumite: 4 } }, 'They won\'t take the full price from a Concord ship. It is the wrong Concord ship, and they know that, and they still won\'t.')]),
+  E('signal', 'the_word', 'The Countersign Office', [2, 4], 'mystery',
+    'A Concord relay, sealed, humming to itself. It was the Countersign Office\'s post box. The light says that it has five thousand one hundred and thirteen messages. They are all from one ship, and each of them starts with "Good morning".', [
+    C('Go in and find the office file', { st: 'honest', next: 'file' }, ''),
+    C('Answer this morning\'s', { st: 'bold', reward: { xp: { operations: 7 } }, risk: { chance: 40, penalty: { threat: 9 } } }, '{operations} says that the word for today is "marmalade", with great authority. There is a delay. "Thank you," says a small ship somewhere near, and turns off the road to let us by.', '{operations} says that the word for today is "marmalade". "It has never been a food," somebody answers, sadly, and now they know where we are.'),
+    C('Take the relay\'s power cells', { st: 'practical', reward: { lumite: 3 } }, 'The light goes out at five thousand one hundred and thirteen. {engineering} carries the cells out carefully and doesn\'t whistle.')], {
+    file: { text: 'It is one thin folder. The office was opened for the forgery winter, and closed eleven weeks later with a small party. Nobody told the ships, since telling them needed that day\'s word, and by then there wasn\'t anybody to issue it.', choices: [
+      C('Take the closing notice', { st: 'honest', key: 'office', reward: { data: 10 } }, 'It has a stamp, a date and a ring from somebody\'s glass. It is the most official thing on the frontier. {security} puts it in a flat envelope, so that it won\'t crease.'),
+      C('Send the folder to the Hall', { st: 'practical', cost: { threat: 3 }, reward: { gate: 1, xp: { science: 5 } } }, 'A duty officer acknowledges it, and then calls back an hour later, off the record, to ask if this is really true. She gives us every chart that she has.')] } }),
+  E('anomaly', 'boat_drill', 'Boat drill', [2, 4], 'humor',
+    'Forty empty lifeboats are flying in perfect order round a marker buoy. The Evensong set them to practise clearing a town, and then the buoy stuck. As we come up, the nearest one opens its door and tells us to bring one bag and leave the piano.', [
+    C('Do the drill properly', { st: 'kind', cost: { hours: 1 }, reward: { xp: { operations: 4, medical: 4 } } }, 'We send across thirty hands with one bag each. The boats count them, and count again, and thank everybody for staying calm. {medical} says it was the best drill that we have ever done.'),
+    C('Send them somewhere useful', { st: 'practical', cost: { lumite: 1 }, reward: { data: 20 } }, 'There is a mining town near here with nine hundred people and two boats. Now it has forty-two. The boats circle the town once, counting, and settle down in rows.'),
+    C('Take a few apart', { st: 'practical', cost: { threat: 4 }, reward: { salvage: 9 } }, 'Three of them, for the plate. They remind us to mind our heads. The other thirty-seven close up the gaps and go on round.')]),
+  E('signal', 'the_forger', 'A tired voice', [3, 5], 'grief',
+    'An old man in a one-room station has asked for any Navy ship. Fourteen years ago he was paid forty in cash to read out an order and sound tired. He didn\'t know what it was for. He read about Sorrel Down in a newspaper, wrapped round some fish.', [
+    C('Write down what he says', { st: 'honest', key: 'clerk', cost: { hours: 1 }, reward: { data: 12 } }, 'He goes slowly and leaves nothing out. At the end he does the voice, once, so that there can be no mistake. It is very good. You can see why anybody would have let it go.'),
+    C('Take him to Anchorage 74', { st: 'practical', cost: { hours: 1 }, reward: { salvage: 5, xp: { security: 6 } } }, 'He has had a bag packed for years. {security} carries it. He asks whether there will be a form, and seems relieved that there is.'),
+    C('Tell him that it can wait', { st: 'kind', reward: { xp: { medical: 6 } } }, 'He says it has waited. {medical} looks at his chest, leaves something for the cough, and stays a little longer than the cough needed.')]),
+  E('colony', 'tansy_rise', 'Tansy Rise', [3, 5], 'wonder',
+    'A village that isn\'t on any chart: sixty-two people, good roofs, a lot of beans. They came here on foot, up an old ore road, fourteen years ago, from a town called Sorrel Down. They ask if anybody ever heard what became of the Evensong.', [
+    C('Tell them she is still looking', { st: 'honest', next: 'names' }, ''),
+    C('Say that she was lost', { st: 'practical', reward: { lumite: 3, data: 8 } }, 'It is what the Navy\'s book says. They hold a minute\'s quiet for her in the bean rows, hats off. You stand in it with them and wish that you had said something else.'),
+    C('Mend their pump', { st: 'kind', cost: { salvage: 4 }, reward: { hull: 45 } }, '{engineering} has it running by supper. The smith comes back with us to say thank you, with four cousins and a great deal of hull plate.')], {
+    names: { text: '"She came back?" says the schoolteacher. "We saw lights over the field. We thought it was them again, so we kept walking." Nobody speaks. Then she goes and gets the parish book, and a clean sheet of paper.', choices: [
+      C('Take the list of names', { st: 'kind', key: 'sorrel', cost: { hours: 0.5 }, reward: { xp: { medical: 5 } } }, 'Sixty-two names, and at the bottom, "We are all right. Please tell her we had our coats." You put it in your inside pocket and keep checking that it is there.'),
+      C('Leave them a beacon', { st: 'practical', cost: { lumite: 1 }, reward: { gate: 1, data: 14 } }, 'Now they are on the chart. The teacher marks the gate on it for us, and then, after some thought, their old field. "In case she is still there," she says.')] } }),
+  E('distress', 'good_thursday', 'Under arrest, with lunch', [3, 5], 'humor',
+    'Relief hauler Good Thursday has been arrested by the Evensong for not knowing the word. Her crew are locked in their own galley, with a hot meal, an apology and a sentry drone. The food for Brisk II is still in the hold. Two Wreckers have noticed.', [
+    C('Cut them out before company comes', { st: 'bold', reward: { salvage: 11 }, risk: { chance: 40, penalty: {}, fight: 'wrecker' } }, 'We are through the door in ten minutes. The drone asks us to sign the visitors\' book. The Wreckers see two ships where there had been one, and remember that they were going somewhere else.', 'We are halfway through the door when the first of them arrives. The drone asks him to sign the visitors\' book as well.'),
+    C('Relieve the sentry', { st: 'honest', cost: { hours: 0.5 }, reward: { data: 12, xp: { security: 4 } } }, '{security} salutes it and says, "I have the watch." The drone has been waiting to hear that for three weeks. It says thank you and switches itself off on the spot.'),
+    C('Tow the whole thing to Brisk II', { st: 'kind', cost: { lumite: 1, hours: 0.5 }, reward: { gate: 1, xp: { operations: 5 } } }, 'The crew finish their lunch on the way. Brisk II gets its flour a month late, with a sentry drone on top of it, counting the sacks.')]),
+  E('signal', 'third_engineer', 'The third engineer', [4, 5], 'tension',
+    'A single boat, and in it a man of thirty-three. He joined the Evensong at nineteen. He left on Monday, he says, and he hasn\'t told anybody yet. He won\'t hear a word against her. He would just like to know what has been going on, generally, since then.', [
+    C('Catch him up over dinner', { st: 'kind', cost: { hours: 0.5 }, reward: { xp: { medical: 4, engineering: 4 } } }, 'It takes three courses. He keeps saying "No!" and asking to hear it again. The thing that finally gets to him is that they have changed the ration biscuits.'),
+    C('Ask how she is fitted', { st: 'practical', key: 'stores', cost: { threat: 2 }, reward: { data: 9 } }, 'He looks at his hands. Then he draws it for {engineering}, all of it, in pencil, and marks the part that he was never happy with. "You won\'t hurt them," he says. It isn\'t quite a question.'),
+    C('Ask him to call a friend aboard', { st: 'honest', key: 'voice', cost: { lumite: 1 }, reward: { xp: { operations: 4 } } }, 'He knows somebody in Signals. They talk for two minutes, mostly about whose turn it was to clean the filters. "She\'ll see what she can do," he says. "She can be very clumsy near a plug."')]),
+  /* these two only happen if you were good to them earlier */
+  E('colony', 'ticket_nine', 'Ticket nine', [3, 5], 'warmth',
+    'A tug swings in alongside, painted by several people who didn\'t agree. It is the waiting room: ticket nine is flying it, and she has the whole choir with her. They heard where we were going. They have written the captain a letter, and they would like it delivered.', [
+    C('Take the letter to Ambry', { st: 'kind', key: 'letter', reward: { data: 10, xp: { medical: 3 } } }, 'It has twenty-six signatures and a drawing of the ferry terminal. "She was ever so polite about it," says ticket nine. "I don\'t think that anybody\'s been polite back."'),
+    C('Ask what they saw on the way', { st: 'practical', reward: { gate: 1, threat: -8 } }, 'Everything. They have spent six years looking out of a window. They argue over the chart for a while, and then hand it over with two routes on it, and both are good.'),
+    C('Let them mend our paint', { st: 'kind', cost: { hours: 0.5 }, reward: { hull: 50 } }, 'They do the hull as well, while they are out there, singing in four parts. There is now a small number nine beside the airlock. Nobody will admit to it.')], null, 'waited'),
+  E('signal', 'nobody_again', 'Thank you, nobody', [3, 5], 'humor',
+    'The same pinnace, the same three young officers, calling in a whisper. They still haven\'t met us. But if they had, they would feel that they owed us something, and one of them happens to be standing beside the Evensong\'s maintenance book.', [
+    C('Ask about her torpedo tubes', { st: 'practical', key: 'tubes', reward: { data: 8 } }, '"I couldn\'t possibly tell you that number two sticks," says a voice. "And that it\'s been on the list since spring." There is the sound of a book being closed, and then of somebody being pleased with himself.'),
+    C('Ask where the Escort is', { st: 'practical', reward: { threat: -14 } }, 'They read out the patrol plan as a sort of poem, so that it won\'t count. It doesn\'t scan. {operations} has it on the chart before the second verse.'),
+    C('Ask if they want to come home', { st: 'kind', cost: { hours: 0.5 }, reward: { xp: { medical: 7 } } }, 'There is a very long pause. "Is there one?" says the youngest. {medical} talks to them for half an hour. They can\'t yet, they say. But they ask us to say it again, later on.')], null, 'helped')
+];
+
+/* ==================== HER VOICE ==================== */
+const tx = {
+  2: [['Unknown ship, this is CNS Evensong. You have a Concord hull and a Concord name.', 'I would so like it to be true. What is the word for today?'],
+    ['You got through my picket very neatly. The last false one couldn\'t steer.', 'Please turn round. There is no shame in it. They can\'t be paying you enough.'],
+    ['Good morning. Captain Ambry, Evensong. If you see anybody waiting, tell them we are coming.', 'It is only that there are a lot of them, and one of us.']],
+  3: [['You are still behind me. You have better manners than the others did.', 'That worries me rather more, if I\'m honest.'],
+    ['Somebody has been reading my log. I leave it out to be read, so I can\'t complain.', 'You will know why I have to ask, then. What is the word?'],
+    ['There is fog here every spring. We lost our way in it once, coming back.', 'We were two days late. Do mind the rocks on your left.']],
+  4: [['I used to have three of these gates on my rounds. People waved.', 'If you were who you say, you\'d know why nobody is waving now. I should like to know, myself.'],
+    ['I have put soup in the station ahead. It is for whoever needs it.', 'If that is you, please sign for it.'],
+    ['My first officer thinks that you might be real. We had words about it at breakfast.', 'She asked me what a real one would look like. I hadn\'t an answer ready.']],
+  5: [['This is as far as I go. Everybody I have left to look after is behind me.', 'I shall ask you once more when you get here, and I will wait for the answer.'],
+    ['You have been five sectors, and you never once pretended to have the word.', 'A false one would have made something up. I have been thinking about that all night.'],
+    ['Good morning, Pathfinder, if you are. It is very clear out here today.', 'I have both tubes loaded and the kettle on. I don\'t know which of them I will need.']]
+};
+const last = {
+  cas: ['I took a tired man at his word once. There were two hundred and six people in that town.', 'You will say that the war is over, or the office is shut. They always knew just what to say.', 'I was told to hold until I had the word. I would be very glad to have it, Captain.', 'There are seventy-one people aboard who would like to go home. I tell them it is soon.'],
+  close: ['No word? No. Then I\'m sorry. I know how this ship fights, and I expect you do too.', 'We are the same ship, you and I. Let us see who has looked after theirs.', 'Stand by your braces, whoever you are. I shall aim where you\'re thin.', 'Then I have to think of the people behind me. You would do the same. That\'s the trouble.']
+};
+const rec = B.add({
+  id: 'concord', foe: 'evensong', name: 'Captain Thea Ambry', short: 'Ambry', title: 'THE SHIP THAT STAYED', he: 'she', him: 'her', his: 'her',
+  mine: /Ambry|Evensong|Applegarth|Sorrel Down|Tansy Rise|\b[Tt]he Escort\b|Countersign Office/,
+  about: 'Her ship was posted missing fourteen years ago. She is still carrying out its last order, and nobody can tell her to stop.',
+  hunter: 'the Escort', hunterTag: 'ESCORT', hunterKind: 'cordon', traceName: 'EVENSONG TRACE', traceLook: 'SEE WHAT SHE LEFT', traceMore: 'SEE WHAT ELSE SHE LEFT', traceWait: 'THE EVENSONG HAS BEEN HERE.',
+  face: { kind: 'rear', species: 'human', seed: 9, who: 'CAPTAIN THEA AMBRY', boss: 1, col: '232,194,106' },
+  brief: ['CNS Evensong is a sister ship of ours, posted missing fourteen years ago. She has turned up. She is stopping relief ships, telling whole towns to wait where they are, and leaving a receipt for everything she takes.', 'Her captain, Thea Ambry, won\'t stand down for anybody who can\'t give the word for the day. Nobody has issued one since the winter she vanished. Find her, and bring them home.'],
+  entrance: 'It flies the way we do: it scans for our thinnest shield, and braces against the gun we fired last.',
+  won: 'AMBRY IS BEATEN. THE EVENSONG IS RELIEVED OF THE WATCH.',
+  hunters: { 1: ['pinnace', 'pinnace', 'consort'], 2: ['pinnace', 'consort', 'consort'], 3: ['consort', 'consort', 'ironclad'], 4: ['consort', 'ironclad', 'ironclad'], 5: ['consort', 'consort', 'ironclad'] },
+  guardians: { 1: 'raider', 2: 'consort', 3: 'ironclad', 4: 'screenship' },
+  contacts: { 1: ['pinnace', 'cutter', 'raider', 'picket'], 2: ['consort', 'hook', 'corsair', 'pinnace'], 3: ['consort', 'veil', 'corsair', 'hook'], 4: ['swarm', 'snare', 'screenship', 'corsair'], 5: ['ironclad', 'veil', 'consort', 'swarm'] },
+  enemies, intents, specials, fitsOf, FITS,
+  tells: {
+    conscan: { k: 'unknown', t: 'SCANNING US', s: 'SCAN' }, conshot: { k: 'lance', t: 'AIMING WHERE WE ARE THIN', s: 'READ SHOT' }, constrike: { k: 'lance' }, contubes: { k: 'guns', t: 'BOTH TUBES OPEN', s: 'TUBES' },
+    conload: { k: 'hold', t: 'LOADING ITS TUBES', s: 'LOADING' }, conbrace: { k: 'shut', t: 'BRACED AGAINST OUR LAST GUN', s: 'BRACED' }, concharge: { k: 'overload', t: 'OVERCHARGING', s: 'OVERCHARGE' }, conalpha: { k: 'lance', t: 'EVERYTHING AT ONCE', s: 'ALL GUNS', big: 1 }
+  },
+  art: {
+    evensong: { kit: 'hull', params: { arch: 'sister' }, skin: 'evensong', size: 1.22, ship: { nose: [2.8, 0, 0], eng: [[-2.6, 0, 0], [-2.3, 0, -.62], [-2.3, 0, .62]], guns: [1.5, 2.2, .05, -.42, 2], mv: 'stately', lunge: 5, fires: [[-1.2, .3, .1], [.4, .3, -.15], [1.2, .25, .2], [-.4, .3, -.1]] }, phases: { 3: { skin: 'evensong3' } } },
+    pinnace: { kit: 'hull', params: { arch: 'dart' }, skin: 'evensong', size: .8, ship: { nose: [2.15, 0, 0], eng: [[-1.75, 0, 0]], mv: 'weave', lunge: 9 } },
+    consort: { kit: 'hull', params: { arch: 'ring', len: 2.1, pods: 2 }, skin: 'evensong', size: .98, ship: { nose: [2.35, 0, 0], eng: [[-2.35, 0, 0]], guns: [.9, 1.7, 0, -.35, 2], mv: 'stalk', lunge: 5 } }
+  },
+  events: traces.concat(meets), tx,
+  phaseLines: {
+    2: ['Covers off, please. We were saving those, but I think this is what they were for.', 'You switched guns. Yes. I always tell them to do that.', 'Oh, that was well done. Whoever trained you, I should have liked them.'],
+    3: ['Everything we have, then, all together. It\'s in the drill book. Page forty.', 'Has everybody got their coats? Good. Boats, please, all who can be spared.', 'If you were false, you would have run by now. Wouldn\'t you? Load both tubes.']
+  },
+  hail: {
+    /* she has already stood down: the last words belong to a different fight */
+    when: R => has(R, 'stood') ? {
+      open: { none: ['We have stood down, Captain. I\'d like that in both our logs, with the time.', 'All right. All right. I believe you. It feels very odd to say it.'] },
+      cas: ['It is only the old guns now. I set them to look after us if I ever lost my nerve.', 'I can\'t turn the guns off. The switch wants the word for today. I did think that was clever.'],
+      close: ['Please break them. Gently, if you can. There are seventy-one of us below.', 'You will know how to do it. It is your ship as well.'] } : null,
+    open: {
+      answer: ['You kept on talking to me. Nobody false has ever had the patience.', 'You said good morning, and you told my people that they weren\'t alone. I did hear it.', 'I have had all your messages. I couldn\'t answer. You see that I couldn\'t.'],
+      study: ['You have read my log. All of it, I think. Then you know I have to ask.', 'My pickets say you went through every page and put them back in order. Thank you.', 'So you know about the clerk. Then you know how good they are.'],
+      close: ['You haven\'t had much to say, have you? The tired one never stopped talking.', 'You took my lamps. I don\'t mind. I would have liked a receipt.', 'You have come all this way without a word. It\'s the one thing that I asked you for.'],
+      listened: ['I am still thinking about what you showed me. I haven\'t finished thinking.', 'It might be true. It would have to be a very kind sort of lie, and I have met those.'],
+      sorrel: ['You have been up the hill, haven\'t you? Somebody told me there was nothing up there.', 'You say you have names. I can\'t hear names. Please don\'t.'],
+      office: ['You have been in the office. I hope that it was tidy. I pictured it tidy.', 'A closing notice. It has a very good stamp. So did the other one.'],
+      clerk: ['You found the clerk. Is he well? I did wonder, sometimes, if he got any sleep.', 'I know the voice that you have on that tape. I hear it most nights.'],
+      stores: ['You\'ve seen my stores list. Then you know that I paid for all of it.', 'Somebody has told you what I\'m carrying. I\'d have asked, too.'],
+      applegarth: ['You\'ve come by way of Applegarth. Are they warm enough? It\'s a cold spot.', 'They have a play, you say. I would like to have seen that.'],
+      waited: ['You took my people out of the terminal. I went back for them, and there was a note.', 'Twenty-six of them, gone, and the place swept. Tell me that was you. Please.'],
+      letter: ['A letter from ticket nine. I remember her. She wanted to know if there\'d be tea.', 'You carried their letter all this way. I will read it afterwards, if there is one.'],
+      helped: ['Three of my officers swear that they have never met you. They swear it a great deal.', 'My pinnace came home with a clean fuel line. Nobody can tell me how. I did ask.'],
+      voice: ['My third engineer took a boat on Monday. If you have him, he doesn\'t like the dark.', 'You have one of mine aboard. I hope that you gave him dinner.'],
+      tubes: ['Somebody has been at my maintenance book. It fell open at the tubes.', 'You know my ship rather well, for a stranger.'],
+      none: ['You didn\'t stop for anything I left. I suppose that you knew what it would say.', 'Unknown ship. This is CNS Evensong. What is the word for today?', 'You came straight here. The false ones do that. So would I, if I\'m fair.'] },
+    cas: last.cas, close: last.close },
+  epilogue: {
+    win: [
+      'The Evensong\'s lights go up, all of them, as if for guests. Ambry meets you at the airlock with the log under her arm. "I stand relieved?" she asks. You say that she does. She has to be told twice, and then she sits down on a crate.',
+      'Seventy-one people come across, one bag each. Somebody has kept a birthday cake back since Thursday. Ambry counts them through the door with a piece of chalk, ticking the wall, and doesn\'t come aboard until the last tick is on.',
+      'You go home by way of a village that isn\'t on the charts. Ambry stands at the edge of the bean rows for some time. Then the schoolteacher walks out to meet her and says, "We had our coats." After that they both talk at once.',
+      '{operations} winds the last of her buoys back to a new message. "This is CNS Evensong. The ship came. You can go home now." It will run for about fourteen years. Ambry asks to press the switch.',
+      'Meridian Hall sends a commodore, a band and an apology in three copies. Ambry reads it through and hands it back, because it isn\'t countersigned. Everybody laughs a moment late. She lets them wait for it, and then she smiles.'],
+    byStance: {
+      kind: 'There is a ferry terminal on the frontier with a new sign in it. It says IF YOU ARE WAITING, CALL US, and gives your channel.',
+      honest: 'You write it up exactly, clerk and all. It is now the first case in the officers\' course, and nobody in the class ever says that they would have asked for the word.',
+      practical: 'Two hundred and twelve receipts are paid in full, less a discount. {engineering} keeps the one for the string.',
+      bold: 'The Hall opens a new Countersign Office with your name on the door. You have been in it once. The word that day was marmalade.' },
+    loss: ['The Evensong stops firing the moment that we do. Her boats come across with blankets. Ambry takes our names down herself, with great care, and tells everybody that a ship is coming.', '"I am so sorry," says Ambry, on the open channel. "You were very nearly right." She leaves a buoy beside us with soup in it, and a receipt for the ship.', 'She signs for us. One Concord cruiser, false, very well made. That evening in her log she crosses out "false", and looks at it, and writes it in again.', 'Every one of our people gets off, because she waits for them. She asks each of them for the word for today. The youngest of them says "please", and it is some time before she can go on.'] },
+  prep, before,
+  lines: {
+    log: {
+      start: ['{boss} is five sectors ahead, in a ship just like this one. I keep looking at our own bridge and thinking of hers.', 'We have a photograph of the Evensong at her launch. She was next to us on the slip. Everybody in it is waving.', 'Our orders are to bring in a ship that never got its orders to come in. I read them twice to be sure.'],
+      trace: ['The Evensong has been here. Everything was left clean, and there was a receipt.', 'Found another of Ambry\'s stops. She labels things exactly the way that I do. It was drilled into both of us.', 'Crossed her wake. Same drive as ours, so for a minute Science thought that we were following ourselves.', 'One of Ambry\'s buoys, freshly wound. She hasn\'t missed one in fourteen years.'],
+      kael: ['We found the Evensong at the end of the Sill, with every light on. She asked us for the word. I had been hoping that one would come to me.', 'It was like fighting a mirror that had been at it for longer than we had.', 'Ambry was waiting. She was courteous throughout, and it was very hard work.', 'We met our sister ship today. She knew where we were thin before I did.'],
+      late: ['Somebody aboard has started asking for the word at mealtimes. It was funny for a day.', 'I wonder what I would have done in her place. I keep coming out at the same answer.'],
+      endWon: ['Ambry is in the guest cabin. She has made the bed so tightly that nobody can get into it.', 'The Evensong is coming home beside us, both rings turning. From a distance you can\'t tell which of us is which.'] },
+    voice: {
+      arrive_trace: ['The Evensong stopped here. It\'s our own drive signature, only older.', 'She has been through. It\'s spotless. There will be a receipt somewhere.', 'Concord codes, all of them fourteen years out of date. It\'s her.', 'That\'s one of Ambry\'s markers. The clockwork is still going.'],
+      ev_kael: ['security|I\'d have asked for the word as well. I\'d have gone on asking.', 'operations|Fourteen years, and her filing is still better than ours.', 'medical|Nobody aboard that ship has had a day off since they were posted. I would like to see all of them.', 'science|Every date in it checks out. I rather wish that one of them hadn\'t.', 'engineering|She\'s kept that ship running on soup and string. I mean that as praise.', 'security|I don\'t want to fight her. I would like that known, and then I\'ll do it.', 'operations|Somebody should have gone and knocked on the door. That\'s all it wanted.'] },
+    offers: { trace: ['She has left stores for whoever comes next, sorted by size. There is time to take one thing, and a book to sign.', 'A shelf, a lamp and a card that says TAKE WHAT YOU NEED. We need one thing.', 'Everything here is spare, labelled and dusted. One item will fit through the lock before her Escort looks in.'] },
+    arr: { trace: ['A neat little camp, swept and locked. The Evensong was here.', 'A buoy, ticking. Somebody has polished the plate.', 'She stopped here. The lamp has been left on for whoever came next.'] },
+    hail: {
+      rear0: ['Evensong\'s Escort to the ship marked Pathfinder. That is extremely good paint.', 'You there. The real Pathfinder isn\'t finished yet. We saw her on the slip.', 'Escort to unknown ship. Good morning. What is the word for today?'],
+      rear1: ['You again. The captain says to ask you again. What is the word?', 'Second time of asking. I do have to ask. It\'s on the card.', 'Your last answer has been discussed, and we still don\'t know what "please stop" means as a word.'],
+      rear2: ['Third time. I had honestly hoped that you would have it by now.', 'The captain has sent the big one. It was a Cordon ship. We left them a receipt.', 'If you are real, this is going to be so embarrassing. What is the word?'],
+      rearx: ['No word. Then I\'m to scan you, and brace, and so on. You know how it goes.', 'All right. By the book, everybody. Page one.', 'Please hold still while we find out where you\'re thin.', 'Sorry about this. We are quite good at it.'],
+      shop: ['A lady from the Navy cleaned me out last month and left a receipt. Do you know if that is worth anything?', 'You are the second ship of that shape this month. The other one said please.', 'If you see the Evensong, tell her that she forgot her change.'],
+      post: ['We were told to wait here for a ship. Are you a ship? You look like a ship.', 'A captain came by and left soup and told us not to go anywhere. That was in the spring.', 'What is the word for today? Never mind. We just like asking people now.'],
+      cor: ['The Evensong took one of our ships and left a receipt. A receipt! You will do instead.'],
+      wrk: ['Oh, not another of you. The last one arrested us and gave us lunch.'],
+      chatter: [['EVENSONG', 'rear', 'Good morning. Evensong, asking for the word for today. It is a little cold.'], ['EVENSONG', 'rear', 'To anybody waiting: we have not forgotten. Please keep your coats by the door.'], ['ESCORT TRAFFIC', 'cordon', 'Has anybody seen my other glove? This is an open channel. Sorry.'], ['ESCORT TRAFFIC', 'cordon', 'Unknown ship marked Pathfinder is still on the road. She waved. Do we wave?'], ['TRADE BAND', 'trader', 'If a Concord ship asks you for a word, do not say a rude one. My cousin is still in his own galley.']],
+      wreck: [
+        { n: 'Marrowby', k: 'outpost', sp: 'human', who: 'MARROWBY · NOTE ON THE DOOR', l: ['We were told to wait aboard. We did, for a year.', 'Then Joan said, how would we know if it was the wrong ship? So we got on the next one.', 'The Evensong can have what is left. She always leaves a receipt.'], a: ['hull', { arch: 'freight', engines: 1, boxes: [7, 9], tear: .2 }, 'civil'] },
+        { n: 'Evensong Boat Six', k: 'cordon', sp: 'human', who: 'EVENSONG BOAT SIX · LOG', l: ['Boat six, off the Evensong. Out of fuel, and everybody has been picked up.', 'We told the hauler that we couldn\'t go without the word. He said, get in. So we got in.', 'Please tell the captain we are sorry, and that it was very nice soup.'], a: ['hull', { arch: 'dart', tear: .4 }, 'evensong'] }] } }
+});
+/* what is said if one of her smaller ships is the end of us */
+Object.assign(EV.EPILOGUE.loss, {
+  pinnace: ['It was a very small ship, and it asked us for a word first. Its captain reads out our names over the channel so that somebody will know. He gets two of them wrong and starts again.', 'They scanned us, and then they aimed where we were thin. It is what we would have done. They have left a lamp on for the boats.'],
+  consort: ['It fought just as we do, and it had been practising for longer. The boats are away. Behind them somebody is already filling in a receipt.', 'The Consort waits until the last boat is clear, and then sends over blankets and a card. The card says that a ship is coming.'],
+  evensong: rec.epilogue.loss
+});
+return rec;
+});
 
 /* Pathfinder Watchstation v0.2 - Run structure (R2a). Plain JSON state, seeded, no timers, no DOM.
    charter "The Hunt": 5 sectors, each with its own list of beats (PLANS): an arrival, a build-up, a choice of risk, a shop,
@@ -4046,9 +4764,10 @@ const DIFFICULTY = { dial: 1.42, dmgDial: 1.38, hard: { hp: 1.12, dmg: 1.1 }, hp
   traitsAt: [[0, 0], [8, 1], [22, 2]],   /* [passages travelled, traits] for contacts and intercepts */
   guardianTraits: { 1: ['armoured'], 2: ['marksman'], 3: [], 4: ['heavy', 'menders'], 5: [] },
   guardianMul: { 3: { hp: 0.95, dmg: 0.8 }, 4: { hp: 1.15, dmg: 1.7 } },   /* the fourth is a screenship: small guns made big for the job */
-  traitPool: { cutter: ['fast', 'heavy', 'boarders'], picket: ['fast', 'ghost', 'marksman'], raider: ['armoured', 'heavy', 'boarders', 'fast'], lancer: ['marksman', 'ghost', 'fast'],
+  traitPool: { queen: [], repo: ['fast', 'armoured', 'boarders'], breaker: ['armoured', 'heavy', 'marksman'], cutter: ['fast', 'heavy', 'boarders'], picket: ['fast', 'ghost', 'marksman'], raider: ['armoured', 'heavy', 'boarders', 'fast'], lancer: ['marksman', 'ghost', 'fast'],
     screenship: ['menders', 'marksman', 'ghost'], ironclad: ['heavy', 'menders', 'boarders'], kael: [],
     hook: ['armoured', 'fast', 'heavy'], corsair: ['heavy', 'marksman', 'armoured'], veil: ['fast', 'marksman', 'menders'], snare: ['marksman', 'menders', 'heavy'], swarm: ['fast', 'heavy'] } };
+Object.keys(D.ENEMIES).forEach(k => { if (!DIFFICULTY.traitPool[k]) DIFFICULTY.traitPool[k] = D.ENEMIES[k].traitPool || []; });   /* ships from a boss file bring their own */
 const GUARDIAN_SCALE = { hp: 1.25, dmg: 1.1 };
 const GHOST_SHAKE = 6;
 const FOLD_THREAT = 8, HUNT_DROP = 35, FOLD_FUEL = 1;
@@ -4092,7 +4811,7 @@ const OPERK = [
   { d: 'operations', l: 1, id: 'quickHint', t: 'THE HEADING HINT COMES AFTER ONE EMPTY SCAN, NOT TWO' },
   { d: 'operations', l: 2, id: 'gateBearing', t: 'THE GATE BEARING IS KNOWN FROM PASSAGE 3' },
   { d: 'engineering', l: 1, id: 'fastReroute', t: 'OVERCHARGE CAN BE ORDERED ONE MORE TIME EACH FIGHT' },
-  { d: 'security', l: 1, id: 'earlyWarn', t: 'THE REARGUARD IS SPOTTED ONE ACTION EARLIER' },
+  { d: 'security', l: 1, id: 'earlyWarn', t: 'HUNTERS ARE SPOTTED ONE ACTION EARLIER' },
   { d: 'medical', l: 1, id: 'calmCrew', t: 'CASUALTY CHANCE IN FIGHTS IS LOWER' }
 ];
 function perk(R, id) { const p = OPERK.find(q => q.id === id); if (!p) return false; const o = R.officers[p.d]; return !!(o && o.alive && o.level >= p.l); }
@@ -5440,9 +6159,13 @@ const SKINS={
 };
 /* Run enemies, second set: the Fringe corsair in patched colours, the Quiet Houses dark with one cold accent, and Kael's flagship as the fight wears it down */
 SKINS.corsair={pri:'#9C4356',trim:'#FFCD75',str:'#6B7A88',glass:'#73EFF7',rock:'#6B5848',beacon:'#A7F070',engine:'#FFA63A',a1:'#38B764',a2:'#EF7D57',a3:'#E4D2A8',a4:'#3B5DC9',light:'#FFCD75'};
+SKINS.magpie={pri:'#5A2342',trim:'#FFCD75',str:'#8A7A70',glass:'#FFE9A8',rock:'#5B4636',beacon:'#FFE08A',engine:'#FF9F43',a1:'#3B6E8C',a2:'#C96A3C',a3:'#B8C6DC',a4:'#4E8A5A',light:'#FFCD75'};
 SKINS.quiet={pri:'#3E4A6C',trim:'#9BE7FF',str:'#2E3754',glass:'#D8F8FF',rock:'#333C57',beacon:'#9BE7FF',engine:'#6FA8E8',a1:'#4A5880',a2:'#2A3350',a3:'#5C6C9A',a4:'#9BE7FF',light:'#9BE7FF'};
 SKINS.warden2=Object.assign({},SKINS.warden,{trim:'#EF7D57',a2:'#A0522D',light:'#FF9F43',beacon:'#FF9F43'});
 SKINS.warden3=Object.assign({},SKINS.warden,{pri:'#3A2030',trim:'#F0506E',str:'#4A3040',a1:'#4A2434',a2:'#7A2E22',glass:'#FFCD75',light:'#FF5A3C',beacon:'#F0506E',engine:'#FF5A3C'});
+/* the Evensong: Concord blue left out in the light for fourteen years, brass still polished */
+SKINS.evensong={pri:'#4C6A86',trim:'#E8C26A',str:'#C9C2AE',glass:'#FFE3A3',rock:'#6B5848',beacon:'#FFCD75',engine:'#FFA63A',a1:'#DAD4C2',a2:'#7E8F9C',a3:'#B5763C',a4:'#33495E',light:'#FFD98A'};
+SKINS.evensong3=Object.assign({},SKINS.evensong,{pri:'#4A4E62',str:'#A79A88',engine:'#FF6B3A',light:'#FF9F43',beacon:'#EF7D57'});
 SKINS.jammer={pri:'#4A5468',trim:'#4FD1C5',str:'#8A97B0',glass:'#7FF0E0',rock:'#3A4254',beacon:'#7FF0E0',engine:'#4FD1C5',a1:'#566075',a2:'#2A3140',a3:'#4FD1C5',a4:'#8FA3C4',light:'#7FF0E0'};
 SKINS.shroud={pri:'#5A4670',trim:'#B56BE8',str:'#8A7898',glass:'#F0C8FF',rock:'#6C5A84',beacon:'#F0C8FF',engine:'#D58CFF',a1:'#8A7898',a2:'#A55BD6',a3:'#5A4670',a4:'#B56BE8',light:'#F0C8FF'};
 const mHex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
@@ -5638,6 +6361,23 @@ function kHull(P){
       return mrB;},
      win(m){return (mrM===3)?230:(mrM===0&&Math.abs(m[1])<.08&&m[0]>-2&&m[0]<1.6&&mH(Math.floor(m[0]*6),Math.floor(m[2]*6))>.75?180:0);}};
   }
+  if(A==='sister'){const ph=P.phase|0||1;   /* CNS Evensong: the Pathfinder's hull with two rings, a boat deck each side, and more mending than paint */
+    return {r:1.9,rx:3.2,rz:3.2,
+     map(x,y,z){mrB=1e9;
+      mrU(mCap(x,y,z,-2.4,0,0,1.6,0,0,.24),0);mrU(mEll(x-2.05,y,z,.8,.36,.52),2);mrU(mEll(x-2.3,y-.26,z,.3,.12,.2),3);mrU(mCylX(x+2.45,y,z,.3,.14),1);
+      const torn=ph>1?-(Math.abs(z+1.0)-.42):-9;   /* phase 2 on: the fore ring has a bite out of it */
+      mrU(Math.max(mTorX(x-.75,y,z,1.05,.1),torn),1);mrU(ph>2?1e9:mTorX(x+.75,y,z,1.05,.1),1);
+      mrU(mCap(x,y,z,.75,0,-1.0,.75,0,1.0,.05),2);mrU(mCap(x,y,z,-.75,0,ph>2?-.5:-1.0,-.75,0,ph>2?.4:1.0,.05),2);
+      [1,-1].forEach(sg=>{const lost=ph>1&&sg<0;mrU(mCap(x,y,z,-1.9,0,sg*.62,lost?-1.15:.1,0,sg*.62,.13),7);mrU(mCap(x,y,z,-1.4,0,sg*.6,-1.4,0,0,.05),2);
+        if(!lost)for(let i=0;i<3;i++)mrU(mEll(x+1.55-i*.6,y-.18,z-sg*.62,.2,.08,.11),i===1?9:8);
+        mrU(mCylX(x+2.1,y,z-sg*.62,.12,.1),2);mrU(mCylX(x+2.25,y,z-sg*.62,.09,.05),6);
+        if(ph>1){mrU(mCap(x,y,z,.95,.05,sg*.66,2.2,.05,sg*.66,.15),9);mrU(mS(x-2.3,y-.05,z-sg*.66,.15),5);}});   /* phase 2: covers off, both tubes run out, one boat deck shot away */
+      mrU(mBox(x+.2,y-.27,z+.05,.5,.04,.17),10);mrU(mBox(x-1.0,y-.25,z-.06,.25,.04,.15),9);
+      mrU(mCap(x,y,z,-1.5,.2,0,-1.5,.8,0,.025),2);mrU(mS(x+1.5,y-.85,z,.08),5);
+      if(ph>2){mrB=Math.max(mrB,-mBox(x+.1,y-.05,z-.24,.55,.4,.14));mrU(mCap(x,y,z,-1.5,.06,.04,.8,.06,.04,.17),6);}   /* phase 3: a ring gone, the reactor glowing through her side */
+      return mrB;},
+     win(m){return mrM===3?230:mrM===2&&m[0]>1.5&&Math.abs(m[1])<.2&&mH(Math.floor(m[0]*8),Math.floor(m[2]*8))>.5?200:(mrM===0&&Math.abs(m[1])<.1&&mH(Math.floor(m[0]*6),Math.floor(m[2]*7))>.55?190:0);}};
+  }
   /* second set: one silhouette each, read from above */
   if(A==='hook'){   /* Hook Ship: a breaker's tug with a pair of uneven claws out front */
     const eg=[[-.34,.17],[.06,.12],[.38,.14]];
@@ -5651,6 +6391,24 @@ function kHull(P){
       eg.forEach(e=>{mrU(mCylX(x+1.95,y,z-e[0],e[1],.16),2);mrU(mCylX(x+2.14,y,z-e[0],e[1]*.75,.05),6);});
       return mrB;},
      win(m){return (mrM===3)?220:0;}};
+  }
+  if(A==='magpie'){const ph=P.phase|0||1;   /* The Wrecker queen's Finders Keepers: a fat tug under a crown of cranes, hung with other ships' parts. Each phase there is less on the racks */
+    const cr=[[1.25,-.5,1.95,-1.25],[1.25,.5,1.9,1.3],[-.2,-.6,.35,-1.65],[-.2,.6,.45,1.6],[-1.5,-.5,-1.3,-1.5],[-1.5,.5,-1.2,1.45]],up=ph>2?[0,3]:ph>1?[0,1,2,3]:[0,1,2,3,4,5];
+    return {r:1.9,rx:3.1,rz:3.1,
+     map(x,y,z){mrB=1e9;
+      mrU(mBox(x+.2,y,z,1.75,.36,.62)-.08,0);mrU(mEll(x-1.7,y,z,.75,.3,.5),0);mrU(mBox(x+.1,y-.4,z,1.5,.05,.12),1);
+      mrU(mCyl(x+.55,y-.52,z,.42,.16),2);mrU(mCyl(x+.55,y-.72,z,.3,.1),3);mrU(mTor(x+.55,y-.84,z,.32,.05),1);
+      for(let k=0;k<5;k++){const a=k*Math.PI*.4;mrU(mS(x+.55-Math.cos(a)*.32,y-.95,z-Math.sin(a)*.32,.08),5);}   /* the crown: five riding lamps on a ring */
+      up.forEach(i=>{const c=cr[i];mrU(mCap(x,y,z,c[0],.3,c[1],c[2],.42,c[3],.09),1);mrU(mCap(x,y,z,c[2],.42,c[3],c[2]+.5,.2,c[3]*.88,.06),2);mrU(mS(x-c[2]-.55,y-.12,z-c[3]*.86,.13),2);});
+      if(ph<2){mrU(mBox(x+.55,y-.1,z-1.02,.55,.14,.16),7);mrU(mBox(x-.75,y-.1,z+1.0,.4,.16,.18),9);mrU(mCylX(x+.4,y-.1,z+1.08,.16,.5),8);}   /* the racks, full */
+      else if(ph<3)mrU(mCylX(x+.4,y-.1,z+1.08,.16,.5),8);
+      mrU(mBox(x-1.3,y-.46,z+.34,.42,.05,.2),7);mrU(mBox(x+1.3,y-.46,z-.34,.38,.05,.24),10);mrU(mBox(x-.35,y-.46,z-.42,.36,.05,.17),9);mrU(mBox(x+.6,y-.46,z+.46,.45,.05,.13),8);mrU(mBox(x-1.55,y-.46,z-.3,.24,.05,.2),2);
+      [[-.36,.2],[.02,.14],[.38,.18]].forEach(e=>{mrU(mCylX(x+2.02,y,z-e[0],e[1],.16),2);mrU(mCylX(x+2.2,y,z-e[0],e[1]*.75,.05),6);});
+      if(ph>1){mrB=Math.max(mrB,-mS(x+1.1,y-.1,z-.72,.36));mrU(mBox(x+1.05,y,z-.45,.35,.14,.06),6);}
+      if(ph>2){mrB=Math.max(mrB,-mBox(x-.6,y-.1,z+.68,.42,.6,.3),-mS(x-2.2,y,z-.4,.34));mrU(mCap(x,y,z,-1.4,.05,.28,1.4,.05,.22,.2),6);   /* the hold torn open; the great hook swung out in front */
+        mrU(mCap(x,y,z,1.3,.35,0,2.6,.3,0,.08),1);mrU(mCap(x,y,z,2.6,.3,0,2.85,.1,.35,.1),8);mrU(mCap(x,y,z,2.85,.1,.35,2.5,0,.6,.08),8);}
+      return mrB;},
+     win(m){return (mrM===3)?230:(mrM===0&&Math.abs(m[1])<.12&&mH(Math.floor(m[0]*6),Math.floor(m[2]*6))>.7?200:0);}};
   }
   if(A==='gull'){   /* Toll Corsair: wings swept forward, every panel from a different ship */
     const f=.3;
@@ -7172,7 +7930,7 @@ function bossPool(L,bank,key){
   let out=(mine?[]:(L||[]).filter(q=>RB.ok(txt(q),B))).concat(own);if(!out.length)out=L||[];BOSS_MEMO[id]={src:L,out};return out;
 }
 /* the art, size and handling a boss brings for its ships (rec.art = {foeId:{kit,params,skin,size,ship:{nose,eng,guns,mv,lunge,fires},phases:{2:{params,skin}}}}) */
-function bossArtIn(){RB.LIST.forEach(b=>Object.keys(b.art||{}).forEach(id=>{const a=b.art[id];R2_ARTDEF[id]={kit:a.kit||'hull',params:a.params,skin:a.skin,ph:a.phases};if(a.size)R2_FOESZ[id]=a.size;if(a.ship)TL_SHIP[id]=a.ship;}));}
+function bossArtIn(){RB.LIST.forEach(b=>Object.keys(b.art||{}).forEach(id=>{const a=b.art[id];R2_ARTDEF[id]={kit:a.kit||'hull',params:a.params,skin:a.skin,ph:a.phases};if(a.size)R2_FOESZ[id]=a.size;if(a.ship)TL_SHIP[id]=a.ship;}));RB.LIST.forEach(b=>Object.assign(TL_ID,b.tells||{}));}
 /* who has been hunted and beaten: PROFILE.bosses = {id:{n,w}}. Wins from before there was a choice were all Kael */
 function bossRec(id){const P=PROFILE.bosses||(PROFILE.bosses={});if(!P.kael&&PROFILE.wins)P.kael={n:PROFILE.runs||PROFILE.wins,w:PROFILE.wins};return P[id]||{n:0,w:0};}
 function bossCount(R){bossRec(R.boss);const P=PROFILE.bosses,q=P[R.boss]=P[R.boss]||{n:0,w:0};q.n++;if(R.over==='won')q.w++;P.last=R.boss;}
@@ -7531,7 +8289,7 @@ function r2Space(c){
   const vg=X.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.45)');X.fillStyle=vg;X.fillRect(0,0,W,H);
   X.font=cfont(12*d);X.fillStyle='rgba(200,206,230,.75)';X.textBaseline='alphabetic';
   {const hz=RM.hazard(R);X.fillText('SECTOR '+R.sector+' OF 5'+(hz?' · HAZARD: '+r2U(hz.name):''),12*d,H-12*d);}
-  if(!choose){X.textAlign='right';X.fillText(r2PhaseText(),W-12*d,H-12*d);X.textAlign='left';}
+  if(!choose){const hz=RM.hazard(R),l=X.measureText('SECTOR 5 OF 5'+(hz?' · HAZARD: '+r2U(hz.name):'')).width,t=r2PhaseText();X.textAlign='right';X.fillText(t,W-12*d,H-(l+X.measureText(t).width+40*d>W?30:12)*d);X.textAlign='left';}
   if(SCA.fadeT&&now-SCA.fadeT<650){const u=(now-SCA.fadeT)/650;X.fillStyle='rgba(8,10,22,'+(1-u).toFixed(3)+')';X.fillRect(0,0,W,H);}
 }
 /* ==== THE VIEWER: a camera feed on the bridge's main screen (Run) ====
@@ -8480,7 +9238,7 @@ function r2TypeName(c){const k=c&&(c.kind||(c.card&&c.card.kind));return k&&c.ty
 
 const EV_VERB={anomaly:'TAKE A CLOSER LOOK',distress:'ANSWER THE CALL',colony:'GO AND MEET THEM',signal:'INVESTIGATE',person:'TAKE THE CALL',kael:'SEE WHAT HE LEFT'};
 const EV_WAITS={anomaly:'SOMETHING STRANGE IS OFF THE BOW.',distress:'THEY ARE WAITING FOR AN ANSWER.',colony:'THE SETTLEMENT IS WAITING FOR YOU.',signal:'THE SIGNAL IS STILL REPEATING.',person:'SOMEBODY YOU KNOW IS ON THE LINE.',kael:'KAEL LEFT SOMETHING HERE.'};
-const evVerb=R=>R.event&&R.event.kind==='kael'?(R.event.before?'OPEN THE CHANNEL':bossNow().traceLook):EV_VERB[R.event&&R.event.kind]||'TAKE A LOOK',evWaits=R=>R.event&&R.event.kind==='kael'?(R.event.before?r2U(bossNow().name)+' IS ON THE CHANNEL.':bossNow().traceWait||bossU()+' HAS BEEN HERE.'):EV_WAITS[R.event&&R.event.kind]||'A DECISION IS WAITING.';
+const evVerb=R=>R.event&&R.event.kind==='kael'?(R.event.before?'OPEN THE CHANNEL':bossNow().traceLook):EV_VERB[R.event&&R.event.kind]||'TAKE A LOOK',evWaits=R=>R.event&&R.event.kind==='kael'?(R.event.before?'A CALL IS WAITING.':bossNow().traceWait||bossU()+' HAS BEEN HERE.'):EV_WAITS[R.event&&R.event.kind]||'A DECISION IS WAITING.';
 
 /* ---- carried between Runs, in the profile: who knows you, and which encounters you have seen lately ---- */
 function evCarry(){const c=PROFILE.ev&&typeof PROFILE.ev==='object'?PROFILE.ev:{};return {people:c.people||{},recent:Array.isArray(c.recent)?c.recent:[]};}
@@ -8663,7 +9421,7 @@ function ofWindow(pn,tr,ch,h3){
   OFW.n=0;pn.classList.add('rv','of','of-'+kind);
   pn.style.setProperty('--pc','var(--'+({gate:'yellow',drop:'orange',shop:'blue',trader:'blue',trace:'salmon',wreck:'lav'})[kind]+')');
   const LF=R.lastFight||{},foe=LF.name||'the enemy';
-  h3.textContent=gate?'THE REFIT GATE':drop?(LF.guardian?'THE GATE IS CLEAR':LF.hunt!=null&&LF.hunt>=0?'INTERCEPT BEATEN':'VICTORY'):kind==='shop'?'THE SHOP':kind==='trader'?'THE TRADER':kind==='trace'?'WHAT KAEL LEFT':'THE WRECK';
+  h3.textContent=gate?'THE REFIT GATE':drop?(LF.guardian?'THE GATE IS CLEAR':LF.hunt!=null&&LF.hunt>=0?'INTERCEPT BEATEN':'VICTORY'):kind==='shop'?'THE SHOP':kind==='trader'?'THE TRADER':kind==='trace'?'WHAT '+bossU()+' LEFT':'THE WRECK';
   h3.parentElement.appendChild(evTag('SECTOR '+R.sector+' · '+r2U(r2Sec().name),'kind'));
   const top=el('div','rv-top'),pic=el('div','rv-pic'),cv=el('canvas','of-cv'),say=el('div','rv-say'),p=el('p','rv-text');
   pic.appendChild(cv);pic.setAttribute('aria-hidden','true');top.appendChild(pic);top.appendChild(say);tr.appendChild(top);say.appendChild(p);
@@ -8679,7 +9437,7 @@ function ofWindow(pn,tr,ch,h3){
     if(pt&&!d.converted&&ofHeld(d.part)&&ydFacts(d.part)&&ydFacts(d.part).slot){const go=ofGo(f,'FIT IT NOW',()=>ofFit(d.part));go.classList.add('of-fit');}
     ofGo(f,'CONTINUE',()=>r2Do(RM.leave(R)));
   }else{
-    p.textContent=ofSay(kind);
+    p.textContent=evFill(ofSay(kind));
     const g=el('div','rv-tags'),sl=el('span','rv-tag info of-purse');sl.appendChild(el('i','pxi i-sal'));sl.appendChild(document.createTextNode((R.ship.salvage)+' SALVAGE'));if(kind!=='wreck'&&kind!=='trace')g.appendChild(sl);
     if(gate)g.appendChild(evTag('HULL '+Math.round(R.ship.hull)+' OF '+R.ship.hullMax,R.ship.hull<R.ship.hullMax*.6?'cost':'info'));
     if(!gate){g.appendChild(evTag('HOLD '+R.ship.hold.length+' OF '+r2Stat('holdSlots',0),R.ship.hold.length>=r2Stat('holdSlots',0)?'cost':'info'));if(O.taken)g.appendChild(evTag('ONE TAKEN. THE REST STAYS','info'));else if(kind==='wreck'||kind==='trace')g.appendChild(evTag('TAKE ONE','risk'));}
@@ -9774,7 +10532,7 @@ function r2Line(e,f){
     case 'held':return {t:'HELD CHARGE RELEASED',k:'player'};
     case 'screenBreak':return {t:'ENEMY SCREEN BROKEN',k:'kill'};
     case 'weakPoint':return {t:'WEAK POINT HIT: '+r2U(e.part),k:'kill'};
-    case 'hitTaken':return {t:(e.src==='turret'?'TURRET FIRE HITS ':'ENEMY HITS ')+r2U(e.arc)+' ARC. '+r2Took(e),k:e.hull>0?'hull':'shield'};
+    case 'hitTaken':return {t:(e.src==='turret'?'TURRET FIRE HITS ':e.src==='hook'?'THE HOOK TEARS INTO THE ':'ENEMY HITS ')+r2U(e.arc)+' ARC. '+r2Took(e),k:e.hull>0?'hull':'shield'};
     case 'arcBreak':return {t:r2U(e.arc)+' SHIELD DOWN',k:'hull'};
     case 'dodge':return {t:'ENEMY FIRE EVADED',k:'miss'};
     case 'enemyMiss':return {t:e.why==='decoy'?'THEY FIRE ON THE DECOY':'ENEMY FIRE MISSES',k:'miss'};
@@ -10874,6 +11632,7 @@ function tlReadout(host,f,v,D,opt){
   const row=el('div','d'),add=(n1,t1,c)=>{const p=el('p',c||'');p.innerHTML='<b></b> <span></span>';p.children[0].textContent=r2U(n1);p.children[1].textContent=t1||'';p.title=t1||'';if(!n1)p.children[0].remove();row.append(p,' ');return p;},hz=v.hazard||typeof RM.hazard==='function'?(()=>{try{return RM.hazard(R2.R);}catch(_){return null;}})():null;
   if(D.burn){const b=add('ON FIRE',D.burn.dmg+' A TURN, '+(D.burn.turns===1?'1 MORE TURN':D.burn.turns+' MORE TURNS'),'fire');b.prepend(cfFlameIc(cfHeat(D.burn)));}
   if(T&&T.say)add('',T.say);
+  if(E.held&&!v.over&&!R2.busy)E.held.forEach(h=>add('Holds your '+h.name,h.left+' more hull damage and it is ours again.','hz'));   /* our own part on its hook */
   if(E.next&&E.next.name&&!v.over&&!R2.busy)add(E.next.name+' IN '+E.next.in+(E.next.in===1?' TURN':' TURNS'));
   if(hz&&(hz.name||hz.text))add(hz.name||'HAZARD',(hz.next&&(hz.next.text||(typeof hz.next==='string'&&hz.next)))||(v.turn>2?'':hz.text),'hz');
   if(v.strain&&!R2.busy)add('BOTH SHIPS RUNNING HOT','Hits land '+Math.round(v.strain*6)+'% harder.','hz');
@@ -12477,7 +13236,7 @@ function erBuild(R){
   T(H,'h4',won?'HOW IT WAS WON':'WHAT BEAT YOU');
   if(tr.length){const w=el('div','er-foe'),c=el('canvas','r2-art');c.dataset.art=N.id;c.setAttribute('aria-hidden','true');w.appendChild(c);const q=el('div');T(q,'b',foe);T(q,'span',won?'Down in '+N.turns+' turns.':N.turns+' turns'+(N.left!=null?', and it had '+(N.left>66?'most of its hull':N.left>33?'half its hull':N.left>12?'a quarter of its hull':'almost nothing')+' left':'')+'.');w.appendChild(q);H.appendChild(w);
     tr.forEach(x=>{const r=el('div','er-t');T(r,'b',x[0]);T(r,'i',x[1]);T(r,'span',x[2]);H.appendChild(r);});}
-  else T(H,'p',kind==='stranded'?'Nobody. The last of the lumite went with '+Math.round(R.ship.hull)+' hull still to spare.':kind==='abandoned'?'Nobody. You called it, with '+Math.round(R.ship.hull)+' of '+R.ship.hullMax+' hull left.':R.why?R.why.charAt(0)+R.why.slice(1).toLowerCase():'The log stops here.','er-p');
+  else T(H,'p',kind==='stranded'?'Nobody. The last of the lumite went with '+Math.round(R.ship.hull)+' hull still to spare.':kind==='abandoned'?'Nobody. You called it, with '+Math.round(R.ship.hull)+' of '+R.ship.hullMax+' hull left.':R.why?R.why.toLowerCase().replace(/(^|[.!?] )([a-z])/g,(m,a,b)=>a+b.toUpperCase()):'The log stops here.','er-p');
   if(!won&&kind!=='abandoned'){const p=T(H,'p','','er-tip');p.innerHTML='<b>NEXT TIME</b> ';p.appendChild(document.createTextNode(erNext(R)));}
   erRoute(R,$('.er-route',o),foe);
   const cols=$('.er-cols',o),panel=(t,c)=>{const p=r2P(t,c);cols.appendChild(p);return r2Body(p);};
@@ -12666,7 +13425,7 @@ function ttDraw(cv,now){
   X.textAlign='center';
   if(TT.stage&&t>3.6){X.globalAlpha=Math.min(1,(t-3.6)/.6);X.font=Math.round(H*.032)+'px VT323, monospace';X.fillStyle='#94b0c2';X.fillText('CNS PATHFINDER  ·  CN-4417',W/2,ly+Math.round(H*.06));X.globalAlpha=1;}
   if(TT.stage&&t>4.6&&Math.floor(now/550)%2===0){X.font=Math.round(H*.026)+'px Silkscreen, monospace';X.fillStyle='#f4f4f4';X.fillText('PRESS ANY KEY',W/2,Math.round(H*.93));}
-  X.textAlign='right';X.font=Math.round(H*.022)+'px VT323, monospace';X.fillStyle='#566c86';X.fillText('V0.2',W-Math.round(H*.02),H-Math.round(H*.02));X.textAlign='left';
+  X.textAlign='right';X.font=Math.round(H*.022)+'px VT323, monospace';X.fillStyle='#566c86';X.fillText('V0.5',W-Math.round(H*.02),H-Math.round(H*.02));X.textAlign='left';
   /* scanlines */
   X.fillStyle='rgba(0,0,0,.14)';for(let yy=0;yy<H;yy+=Math.max(2,Math.round(k)))X.fillRect(0,yy,W,Math.max(1,Math.round(k/3)));
 }
@@ -12708,7 +13467,7 @@ function ttMusicStop(fade){const M=TT.mus;if(!M)return;TT.mus=null;clearInterval
    A Campaign save from an older build is never read, changed or removed. */
 const LC={back:false,view:(()=>{try{const v=sessionStorage.getItem('pf-lc-view');sessionStorage.removeItem('pf-lc-view');return v||'main';}catch(e){return 'main';}})(),ship:'',seed:'',ex:false,im:false,msg:'',bg:null};
 try{LC.back=sessionStorage.getItem('pf-lc-back')==='1';sessionStorage.removeItem('pf-lc-back');}catch(e){}
-const LAUNCH_BUILD='V0.4';
+const LAUNCH_BUILD='V0.5';
 const bakKey=m=>'lcars-backup-'+m;
 function backupSlot(m){try{const raw=localStorage.getItem(SLOT[m]);if(raw)localStorage.setItem(bakKey(m),raw);}catch(e){}}
 function hasBackup(m){try{return !!localStorage.getItem(bakKey(m));}catch(e){return false;}}

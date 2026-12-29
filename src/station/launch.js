@@ -4,7 +4,7 @@
    A Campaign save from an older build is never read, changed or removed. */
 const LC={back:false,view:(()=>{try{const v=sessionStorage.getItem('pf-lc-view');sessionStorage.removeItem('pf-lc-view');return v||'main';}catch(e){return 'main';}})(),ship:'',seed:'',ex:false,im:false,msg:'',bg:null};
 try{LC.back=sessionStorage.getItem('pf-lc-back')==='1';sessionStorage.removeItem('pf-lc-back');}catch(e){}
-const LAUNCH_BUILD='V0.4';
+const LAUNCH_BUILD='V0.5';
 const bakKey=m=>'lcars-backup-'+m;
 function backupSlot(m){try{const raw=localStorage.getItem(SLOT[m]);if(raw)localStorage.setItem(bakKey(m),raw);}catch(e){}}
 function hasBackup(m){try{return !!localStorage.getItem(bakKey(m));}catch(e){return false;}}

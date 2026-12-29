@@ -17,6 +17,11 @@ B.LIST.filter(b => !only || b.id === only).forEach(b => {
   /* encounters: what the player meets */
   const R0 = M.newRun({ seed: 'BOSSTEST', boss: b.id }); if (R0.boss !== b.id) no(b, 'newRun did not take the boss');
   let mine = 0, all = 0, other = 0; for (let i = 0; i < 400; i++) { const R = M.newRun({ seed: 'B' + i, boss: b.id }); R.sector = 1 + i % 5; let x = i; const r = () => { x = (x * 16807 + 7) % 2147483647; return x / 2147483647; }; for (let k = 0; k < 4; k++) { const q = EV.pickEvent(R, r), e = EV.byId(q.ev); all++; if (e.boss === b.id) mine++; else if (e.boss) other++; R.evSeen.push(e.id); } }
+  /* no fight without an answer: at least one gun is always left, and every one of its fights ends */
+  const foes = [...new Set([].concat(...Object.values(b.hunters), Object.values(b.guardians || {}), b.foe))];
+  for (let i = 0; i < 60; i++) foes.forEach(foe => { const R = M.newRun({ seed: 'GUN' + i, boss: b.id }); R.sector = foe === b.foe ? 5 : 4; R.passage = 5; R.flags.before = 1; R.cards = [{ type: 'guardian', foe, id: 1, found: 1, p: [4, 0, 0], d: 4, fuel: 1, threat: 0 }]; M.fold(R, 0, { noIntercept: true }); const f = R.fight; let g = 0;
+    while (!f.over && g++ < 260) { const w = C.view(f).weapons.filter(x => x.ready); f.ship.hull = Math.max(f.ship.hull, 120); const r = C.act(f, w.length ? { type: 'fire', slot: w[g % w.length].slot } : { type: 'brace', arc: C.ARCS[g % 4] }); if (f.ship.offline.w1 && f.ship.offline.w2) { no(b, 'both weapons out against ' + foe); break; } }
+    if (!f.over && !(f.ship.offline.w1 && f.ship.offline.w2)) no(b, 'a fight with ' + foe + ' did not end'); });
   if (other) no(b, other + ' encounters from another boss'); console.log('     ' + b.id + ': ' + tr.length + ' traces, ' + own.length + ' encounters of its own, ' + Math.round(mine / all * 100) + '% of what you meet');
 });
 console.log(bad ? 'bosses: ' + bad + ' problems' : 'bosses: all good'); process.exit(bad ? 1 : 0);

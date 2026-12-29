@@ -46,6 +46,7 @@ const DIFFICULTY = { dial: 1.42, dmgDial: 1.38, hard: { hp: 1.12, dmg: 1.1 }, hp
   traitPool: { queen: [], repo: ['fast', 'armoured', 'boarders'], breaker: ['armoured', 'heavy', 'marksman'], cutter: ['fast', 'heavy', 'boarders'], picket: ['fast', 'ghost', 'marksman'], raider: ['armoured', 'heavy', 'boarders', 'fast'], lancer: ['marksman', 'ghost', 'fast'],
     screenship: ['menders', 'marksman', 'ghost'], ironclad: ['heavy', 'menders', 'boarders'], kael: [],
     hook: ['armoured', 'fast', 'heavy'], corsair: ['heavy', 'marksman', 'armoured'], veil: ['fast', 'marksman', 'menders'], snare: ['marksman', 'menders', 'heavy'], swarm: ['fast', 'heavy'] } };
+Object.keys(D.ENEMIES).forEach(k => { if (!DIFFICULTY.traitPool[k]) DIFFICULTY.traitPool[k] = D.ENEMIES[k].traitPool || []; });   /* ships from a boss file bring their own */
 const GUARDIAN_SCALE = { hp: 1.25, dmg: 1.1 };
 const GHOST_SHAKE = 6;
 const FOLD_THREAT = 8, HUNT_DROP = 35, FOLD_FUEL = 1;

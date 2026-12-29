@@ -282,3 +282,12 @@ This section wins where older sections disagree (slots, Mk tiers, part levels, t
 - **Encounters** hold their answers until the text has been read (`evReading`).
 - **Fights:** `r2Pick` only picks; `r2CommitKey` commits. Pace is `CF_PACE` calm, normal, fast (`pf-fight-pace`), and no longer speeds up with the turn count.
 - **Tests:** `python3 tests/say.py`. Other tests set `__NOSAY__` to skip reading.
+
+## Bosses (V0.5, 28 December 2026)
+Every Run hunts one boss (`R.boss`), drawn at random and never the same twice running; one you have beaten can be chosen.
+- `src/run/run-bosses.js` is the registry. One file each: `boss-kael.js`, `boss-queen.js` (Augusta Brack, the Finders Keepers), `boss-concord.js` (Captain Thea Ambry, CNS Evensong). A record brings enemies, moves, hunters, guards, contacts, encounters, traces, calls, endings and lines.
+- Shared text uses `{boss} {he} {him} {his} {He} {hunter} {Hunter}`; a line matching another boss's `mine` is never shown (`bossPool`, `RunBosses.ok`). Traces use event kind `kael` internally for every boss.
+- About half of all encounters belong to the boss (`BOSS_SHARE`). `ifKey`/`notKey` make an encounter depend on an earlier choice; `prep(f,R,kit)` changes the last fight; `before(R)` opens a conversation first.
+- `ui-boss.js` is the only door from the screens. `PROFILE.bosses` keeps who was hunted and beaten.
+- Add one: write the file, add it to the manifest and to the list at the end of run-bosses.js, then `node tests/bosses.js <id>` and `SOAK_BOSS=<id> python3 tests/soak.py`.
+- Measured (150 seeds, trained crew): boss fight won by the middling bot 63, 64 and 62% (Kael, Brack, Ambry); by the simple bot 31, 31 and 37%.

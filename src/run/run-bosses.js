@@ -28,7 +28,7 @@ function leaning(R) { const c = {}, O = of(R).hail.open; (R.keys || R.kael || []
 const has = (R, k) => (R.keys || R.kael || []).indexOf(k) >= 0;
 /* the last hail, from b.hail {open:{key:[...],none:[...]}, cas:[...], close:[...]}. n: any whole number, stable for a Run */
 function lastHail(R, n) {
-  const b = of(R), H = b.hail, at = (L, k) => L[Math.abs(Math.floor(n / k)) % L.length], o = H.open[leaning(R)] || H.open.none;
+  const b = of(R), H = b.hail.when && b.hail.when(R) || b.hail, at = (L, k) => L[Math.abs(Math.floor(n / k)) % L.length], o = H.open[leaning(R)] || H.open.none;
   return [at(o, 1), at(H.cas, 3), at(H.close, 13)];
 }
 const api = { LIST, add, get, of, byFoe, draw, ok, fill, leaning, has, lastHail };
